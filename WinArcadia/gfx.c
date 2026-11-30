@@ -729,17 +729,17 @@ EXPORT void apply_scale3x(void)
                 else           { COPYDISP(pp + 1                                , d2); }
                 if (sky == d3) { COPYSTAR(pp + 2                                    ); }
                 else           { COPYDISP(pp + 2                                , d3); }
-                if (sky == d4) { COPYSTAR(pp +     (machines[machine].width * 3),   ); }
+                if (sky == d4) { COPYSTAR(pp +     (machines[machine].width * 3)    ); }
                 else           { COPYDISP(pp +     (machines[machine].width * 3), d4); }
-                if (sky == d5) { COPYSTAR(pp + 1 + (machines[machine].width * 3),   ); }
+                if (sky == d5) { COPYSTAR(pp + 1 + (machines[machine].width * 3)    ); }
                 else           { COPYDISP(pp + 1 + (machines[machine].width * 3), d5); }
-                if (sky == d6) { COPYSTAR(pp + 2 + (machines[machine].width * 3),   ); }
+                if (sky == d6) { COPYSTAR(pp + 2 + (machines[machine].width * 3)    ); }
                 else           { COPYDISP(pp + 2 + (machines[machine].width * 3), d6); }
-                if (sky == d7) { COPYSTAR(pp +     (machines[machine].width * 6),   ); }
+                if (sky == d7) { COPYSTAR(pp +     (machines[machine].width * 6)    ); }
                 else           { COPYDISP(pp +     (machines[machine].width * 6), d7); }
-                if (sky == d8) { COPYSTAR(pp + 1 + (machines[machine].width * 6),   ); }
+                if (sky == d8) { COPYSTAR(pp + 1 + (machines[machine].width * 6)    ); }
                 else           { COPYDISP(pp + 1 + (machines[machine].width * 6), d8); }
-                if (sky == d9) { COPYSTAR(pp + 2 + (machines[machine].width * 6),   ); }
+                if (sky == d9) { COPYSTAR(pp + 2 + (machines[machine].width * 6)    ); }
                 else           { COPYDISP(pp + 2 + (machines[machine].width * 6), d9); }
 #endif
 #ifdef AMIGA
@@ -874,9 +874,9 @@ EXPORT void apply_scale4x(void)
                 else           { COPYDISP(pp                                    , d1); }
                 if (sky == d2) { COPYSTAR(pp + 1                                    ); }
                 else           { COPYDISP(pp + 1                                , d2); }
-                if (sky == d3) { COPYSTAR(pp +     (machines[machine].width * 4),   ); }
+                if (sky == d3) { COPYSTAR(pp +     (machines[machine].width * 4)    ); }
                 else           { COPYDISP(pp +     (machines[machine].width * 4), d3); }
-                if (sky == d4) { COPYSTAR(pp + 1 + (machines[machine].width * 4),   ); }
+                if (sky == d4) { COPYSTAR(pp + 1 + (machines[machine].width * 4)    ); }
                 else           { COPYDISP(pp + 1 + (machines[machine].width * 4), d4); }
 #endif
 #ifdef AMIGA
@@ -896,9 +896,9 @@ EXPORT void apply_scale4x(void)
                 else           { COPYWIDEDISP(pp                                    , d1); }
                 if (sky == d2) { COPYWIDESTAR(pp + 2                                    ); }
                 else           { COPYWIDEDISP(pp + 2                                , d2); }
-                if (sky == d3) { COPYWIDESTAR(pp +     (machines[machine].width * 8),   ); }
+                if (sky == d3) { COPYWIDESTAR(pp +     (machines[machine].width * 8)    ); }
                 else           { COPYWIDEDISP(pp +     (machines[machine].width * 8), d3); }
-                if (sky == d4) { COPYWIDESTAR(pp + 2 + (machines[machine].width * 8),   ); }
+                if (sky == d4) { COPYWIDESTAR(pp + 2 + (machines[machine].width * 8)    ); }
                 else           { COPYWIDEDISP(pp + 2 + (machines[machine].width * 8), d4); }
 #endif
 #ifdef AMIGA

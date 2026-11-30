@@ -431,7 +431,7 @@ EXPORT struct EquivalentStruct equivalents[EQUIVALENTS] = {
 {   0x1D, "EBUG"           , CODE   },
 {   0x22, "MBUG"           , CODE   },
 {   0x5B, "LINE"           , CODE   },
-{   0x60, "LLIN"           , CODE   },
+{   0x60, "LLIN"           , CODE   }, // 430
 {   0x79, "ALIN"           , CODE   },
 {   0x7D, "ELIN"           , CODE   },
 {   0x7F, "CLIN"           , CODE   },
@@ -441,7 +441,7 @@ EXPORT struct EquivalentStruct equivalents[EQUIVALENTS] = {
 {   0xA4, "STRT"           , CODE   },
 {   0xAB, "ALTE"           , CODE   }, // same as INCT
 {   0xAB, "INCT"           , CODE   }, // same as ALTE
-{   0xAE, "LALT"           , CODE   },
+{   0xAE, "LALT"           , CODE   }, // 440
 {   0xD2, "CALT"           , CODE   },
 {   0xE3, "DALT"           , CODE   },
 {   0xF4, "SREG"           , CODE   },
@@ -451,7 +451,7 @@ EXPORT struct EquivalentStruct equivalents[EQUIVALENTS] = {
 {  0x132, "CSRE"           , CODE   },
 {  0x13A, "GOTO"           , CODE   },
 {  0x160, "BK01"           , CODE   },
-{  0x16E, "BK02"           , CODE   },
+{  0x16E, "BK02"           , CODE   }, // 450
 {  0x17A, "BKEN"           , CODE   },
 {  0x1AB, "CLBK"           , CODE   },
 {  0x1CA, "CLR"            , CODE   },
@@ -461,10 +461,10 @@ EXPORT struct EquivalentStruct equivalents[EQUIVALENTS] = {
 {  0x224, "BIN"            , CODE   },
 {  0x23D, "CBCC"           , CODE   },
 {  0x246, "LKUP"           , CODE   },
-{  0x248, "ALKU"           , CODE   },
-{  0x250, "ABRT"           , CODE   },
-{  0x259, "ANSI"           , DATA   },
-{  0x269, "BOUT"           , CODE   },
+{  0x248, "ALKU"           , CODE   }, // 460
+{  0x250, "ABRT"           , CODE   }, // 461 (or $257 at 4800 baud)
+{  0x259, "ANSI"           , DATA   }, // 462 (or $260 at 4800 baud)
+{  0x269, "BOUT"           , CODE   }, // 463 (or $270 at 4800 baud)
 {  0x286, "CHIN"           , CODE   },
 {  0x28F, "ACHI"           , CODE   },
 {  0x296, "BCHI"           , CODE   },

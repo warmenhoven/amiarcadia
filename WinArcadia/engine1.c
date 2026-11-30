@@ -259,6 +259,7 @@ EXPORT int    aifffile                 = FALSE,
               frameskip                = FRAMESKIP_MIN,
               fromnum,
               foundgames               = 0,
+              fujinet                  = FALSE,
               fullscreen               = FALSE,
               game                     = FALSE,
               generate                 = FALSE,
@@ -324,7 +325,6 @@ EXPORT int    aifffile                 = FALSE,
               sidebar[FOUNDGAMES_MAX],
               size                     = 1,
               smusfile                 = FALSE,
-              Socket                   = INVALID_SOCKET,
               sortby                   = SORTBYNAME,
               springloaded             = FALSE,
               spritemode               = SPRITEMODE_VISIBLE,
@@ -394,6 +394,7 @@ EXPORT struct IOPortStruct     ioport[258];
 EXPORT struct PrinterStruct    printer[2];
 EXPORT UBYTE*                  IOBuffer     = NULL;
 EXPORT FILE*                   MacroHandle  = NULL;
+EXPORT SOCKET                  Socket       = INVALID_SOCKET;
 #ifdef AMIGA
     EXPORT int                 icons        = FALSE;
 #endif
@@ -681,6 +682,7 @@ IMPORT       int                      angles,
                                       speedup,
                                       step,
                                       stretch43,
+                                      twin_biosver,
                                       twin_dosver,
                                       useff[2],
                                       vdu_rows_total,
@@ -3030,10 +3032,10 @@ EXPORT void NetClose(void)
     }
 #endif
 
-    if (Socket >= 0)
+    if (Socket != INVALID_SOCKET)
     {   // assert(connected != NET_OFF);
 
-        DISCARD CloseSocket((unsigned int) Socket);
+        DISCARD CloseSocket(Socket);
         Socket = INVALID_SOCKET;
         connected = NET_OFF;
         zprintf
@@ -3059,7 +3061,7 @@ EXPORT FLAG NetSend(const char* Out, int N)
 
     // Send data
     for (I = J = N; (J >= 0) && I;)
-    {   J = (int) send((LONG) Socket, (APTR) Out, (LONG) I, 0); // OS4 needs the APTR cast!
+    {   J = (int) send(Socket, (APTR) Out, (LONG) I, 0); // OS4 needs the APTR cast!
         if (J > 0)
         {   Out += J;
             I   -= J;
@@ -3084,7 +3086,7 @@ EXPORT FLAG NetRecv(char* In, int N)
 
     // Receive data
     for (I = J = N; (J >= 0) && I;)
-    {   J = (int) recv((unsigned int) Socket, (UBYTE*) In, I, 0);
+    {   J = (int) recv(Socket, (UBYTE*) In, I, 0);
         if (J > 0)
         {   In += J;
             I  -= J;
@@ -3110,7 +3112,7 @@ EXPORT FLAG NetSendByte(UBYTE value)
     }
 
     /* Send data */
-    if (send((unsigned int) Socket, &value, 1, 0) > 0)
+    if (send(Socket, &value, 1, 0) > 0)
     {   return TRUE;
     } // implied else
     return FALSE;
@@ -3131,7 +3133,7 @@ EXPORT UBYTE NetReceiveByte(void)
     }
 
     /* Send data */
-    if (recv((unsigned int) Socket, &value, 1, 0) > 0)
+    if (recv(Socket, &value, 1, 0) > 0)
     {   return value;
     } // implied else
     return 0;
@@ -4250,6 +4252,9 @@ EXPORT void engine_quit(void)
     (   !upgrade
      && autosave
      && !crippled
+#ifdef _WIN64
+     && (!fujinet || machine != ARCADIA)
+#endif
     )
     {   changefilepart((STRPTR) fn_game, (STRPTR) path_games, (STRPTR) file_game, "AUTOSAVE.COS");
         engine_save(KIND_COS, FALSE);
@@ -4364,7 +4369,7 @@ MODULE void aserialize_str(STRPTR label, STRPTR contents)
 {   int i,
         length;
 
-    length = strlen(label);
+    length = (int) strlen(label);
 
     if (serializemode == SERIALIZE_READ)
     {   if
@@ -4386,7 +4391,7 @@ MODULE void aserialize_str(STRPTR label, STRPTR contents)
         {   IOBuffer[offset++] = label[i];
         }
         IOBuffer[offset++] = '=';
-        length = strlen(contents);
+        length = (int) strlen(contents);
         for (i = 0; i < length; i++)
         {   IOBuffer[offset++] = contents[i];
         }
@@ -4403,7 +4408,7 @@ MODULE void aserialize_colours(STRPTR label, UBYTE* red, UBYTE* green, UBYTE* bl
          tempgreen,
          tempblue;
 
-    length = strlen(label);
+    length = (int) strlen(label);
     strcpy((char*) formatstring, label);
     strcat((char*) formatstring, "=$%02X%02X%02X");
     if (serializemode == SERIALIZE_READ)
@@ -4517,7 +4522,7 @@ MODULE void aserialize_bool(STRPTR label, int* value)
 {   int i,
         length;
 
-    length = strlen(label);
+    length = (int) strlen(label);
 
     if (serializemode == SERIALIZE_READ)
     {   if
@@ -4590,6 +4595,10 @@ EXPORT void loadconfig(void)
     {   zprintf(TEXTPEN_VERBOSE, "Config file \"%s\" doesn't exist or is zero-sized.\n", fn_config);
     }
 #endif
+
+#ifndef _WIN64
+    fujinet = FALSE;
+#endif
 }
 
 EXPORT void saveconfig(void)
@@ -4605,6 +4614,7 @@ EXPORT void saveconfig(void)
     alloc_iobuffer(16 * KILOBYTE); // should check return code
     // assert(IOBuffer);
     serializeconfig();
+    cd_progdir(); // because FujiNet fucks up our current directory
     if ((TheLocalHandle = fopen((const char*) fn_config, "wb")))
     {   DISCARD fwrite(IOBuffer, offset, 1, TheLocalHandle);
         DISCARD fclose(TheLocalHandle);
@@ -4627,25 +4637,25 @@ MODULE void serializeconfig(void)
     offset = 0;
 
     if (serializemode == SERIALIZE_WRITE)
-    {   strcpy((char*) tempstring, NEWCONFIGVERSION);
+    {   strcpy((char*) tempstring, NEWERCONFIGVERSION);
     }
     aserialize_str( "version"             , (STRPTR) tempstring);
     if (serializemode == SERIALIZE_READ)
-    {   if     (!strcmp((char*) tempstring, NEWCONFIGVERSION))
+    {   if     (!strcmp((char*) tempstring, NEWERCONFIGVERSION))
         {
 #ifdef WIN32
             configversion = NEWER;
 #else
             ;
 #endif
-        } elif (!strcmp((char*) tempstring, OLDCONFIGVERSION))
+        } elif (!strcmp((char*) tempstring, OLDERCONFIGVERSION))
         {
 #ifdef WIN32
             configversion = OLDER;
 #else
             ;
 #endif
-        } elif (!strcmp((char*) tempstring, VERYOLDCONFIGVERSION))
+        } elif (!strcmp((char*) tempstring, OLDESTCONFIGVERSION))
         {
 #ifdef WIN32
             configversion = OLDEST;
@@ -4672,10 +4682,20 @@ MODULE void serializeconfig(void)
     aserialize_bool("2650b"               , &supercpu          );
     aserialize_bool("analog"              , (int*) &analog     );
 #ifdef WIN32
-    for (i = 0; i <= 23; i++) // 0..23
-    {   sprintf(tempstring, "associate_%d", i);
-        aserialize_bool(tempstring        , &assoc[i].flag     );
-    }
+    if (configversion == NEWER)
+    {   for (i = 0; i <= 24; i++) // 0..24
+        {   sprintf(tempstring, "associate_%d", i);
+            aserialize_bool(tempstring    , &assoc[i].flag     );
+    }   }
+    else
+    {   for (i = 0; i <= 17; i++) // 0..17
+        {   sprintf(tempstring, "associate_%d", i);
+            aserialize_bool(tempstring    , &assoc[i].flag     );
+        }
+        for (i = 18; i <= 23; i++) // 18..23 -> 19..24
+        {   sprintf(tempstring, "associate_%d", i);
+            aserialize_bool(tempstring    , &assoc[i + 1].flag );
+    }   }
 #endif
     aserialize_bool("artefacts"           , &undither          );
     aserialize_bool("autocoin"            , &autocoin          );
@@ -4727,6 +4747,11 @@ MODULE void serializeconfig(void)
     aserialize_bool("fastpipbug"          , &fastpipbug        );
     aserialize_bool("fastselbstbaucomputer",&fastselbst        );
     aserialize_bool("flagline"            , (int*) &flagline   );
+#ifdef WIN32
+    if (configversion == NEWER)
+    {   aserialize_bool("fujinet"         , &fujinet           );
+    }
+#endif
     aserialize_bool("invertflashed"       , &coomer            );
     aserialize_bool("forcefeedback_left"  , &useff[0]          );
     aserialize_bool("forcefeedback_right" , &useff[1]          );
@@ -4765,7 +4790,7 @@ MODULE void serializeconfig(void)
     aserialize_bool("logillegal"          , &log_illegal       );
     aserialize_bool("loginterrupts"       , &log_interrupts    );
     aserialize_bool("logreadwrites"       , &logreadwrites     );
-    if (configversion == NEWER)
+    if (configversion != OLDEST)
     {   aserialize_bool("logsprites"      , &log_sprites       );
     }
     aserialize_bool("logsubroutines"      , &logsubroutines    );
@@ -4889,12 +4914,7 @@ MODULE void serializeconfig(void)
 #ifdef WIN32
     aserialize_int(  "bitrate"            , &bitrate                ,             8, 16); // 8, 16
 #endif
-    if (configversion != OLDEST)
-    {   aserialize_int("cd2650_biosversion",&cd2650_biosver         ,             0, 3); // IPL 1.0, IPL 1.1, POPMON, Supervisor
-    } else
-    {   aserialize_int("cd2650_biosversion",&cd2650_biosver         ,             0, 2); // IPL 1.1, POPMON, Supervisor
-        cd2650_biosver++;
-    }
+    aserialize_int(  "cd2650_biosversion" , &cd2650_biosver         ,             0, 3); // IPL 1.0, IPL 1.1, POPMON, Supervisor
     aserialize_int(  "cd2650_dosversion"  , &cd2650_dosver          ,             0, 2); // Central Data DOS, P1 DOS, None
     aserialize_int(  "cd2650_userdrives"  , (int*) &cd2650_userdrives,            1, 4);
     aserialize_int(  "cd2650_vdu"         , &cd2650_vdu             ,             0, 2); // ASCII, chessmen, lowercase
@@ -5040,6 +5060,9 @@ MODULE void serializeconfig(void)
 #endif
     aserialize_ubyte("tapeskewage"        , &tapeskewage);
     aserialize_int("timeunit"             , &timeunit               ,             0, 2); // cycles, clocks, pixels
+    if (configversion == NEWER)
+    {   aserialize_int("twin_biosversion" , &twin_biosver         ,               0, 1); // old boot rom, new boot rom
+    }
     aserialize_int("twin_dosversion"      , &twin_dosver            ,             0, 6); // EXOS, SDOS 2.0, SDOS 4.0, SDOS 4.2, TOS, UDOS, None
     aserialize_int("twin_printerunit"     , &prtunit                ,             0, 1); // 1st, 2nd
     for (i = 0; i < 2; i++)
@@ -5651,7 +5674,7 @@ MODULE void ConnectAsClient_IPv4(const char* Server, unsigned short Port)
     Addr.sin_port   = htons(Port);
 
     // Open a socket
-    if ((Socket = (int) socket(AF_INET, SOCK_STREAM, 0)) < 0)
+    if ((Socket = socket(AF_INET, SOCK_STREAM, 0)) < 0)
     {   zprintf
         (   TEXTPEN_NET,
             LLL(
@@ -5664,11 +5687,11 @@ MODULE void ConnectAsClient_IPv4(const char* Server, unsigned short Port)
     // Connecting...
 
 #ifdef __amigaos4__
-    if (connect(               Socket, (      struct sockaddr*) &Addr,             sizeof(Addr)) < 0)
+    if (connect(Socket, (      struct sockaddr*) &Addr,             sizeof(Addr)) < 0)
 #else
-    if (connect((unsigned int) Socket, (const struct sockaddr*) &Addr, (LONG     ) sizeof(Addr)) < 0)
+    if (connect(Socket, (const struct sockaddr*) &Addr, (LONG     ) sizeof(Addr)) < 0)
 #endif
-    {   DISCARD CloseSocket((unsigned int) Socket);
+    {   DISCARD CloseSocket(Socket);
         Socket = INVALID_SOCKET;
         zprintf
         (   TEXTPEN_NET,
@@ -5680,8 +5703,8 @@ MODULE void ConnectAsClient_IPv4(const char* Server, unsigned short Port)
     } // implied else
 
     J = 0;
-    if (IoctlSocket((unsigned int) Socket, (long) FIONBIO, &J) < 0)
-    {   DISCARD CloseSocket((unsigned int) Socket);
+    if (IoctlSocket(Socket, (long) FIONBIO, &J) < 0)
+    {   DISCARD CloseSocket(Socket);
         Socket = INVALID_SOCKET;
         zprintf
         (   TEXTPEN_NET,
@@ -5702,18 +5725,18 @@ MODULE void ConnectAsClient_IPv4(const char* Server, unsigned short Port)
 }
 
 MODULE void ActAsServer_IPv4(unsigned short Port)
-{   struct hostent*     Host;
-    struct in_addr      addr;
-    int                 i,
-                        LSocket;
-    struct sockaddr_in  From;
+{   int                i;
+    SOCKET             LSocket;
+    struct hostent*    Host;
+    struct in_addr     addr;
+    struct sockaddr_in From;
 #ifdef WIN32
-    unsigned long       J;
-    int                 FromLength;
+    unsigned long      J;
+    int                FromLength;
 #endif
 #ifdef AMIGA
-    char                J;
-    long                FromLength;
+    char               J;
+    long               FromLength;
 
     if (!SocketBase)
     {   return;
@@ -5785,7 +5808,7 @@ MODULE void ActAsServer_IPv4(unsigned short Port)
     From.sin_port        = htons(Port);
 
     // Open a listening socket
-    if ((LSocket = (int) socket(AF_INET, SOCK_STREAM, 0)) < 0)
+    if ((LSocket = socket(AF_INET, SOCK_STREAM, 0)) < 0)
     {   zprintf
         (   TEXTPEN_NET,
             LLL(
@@ -5796,8 +5819,8 @@ MODULE void ActAsServer_IPv4(unsigned short Port)
     } // implied else
 
     // Bind listening socket
-    if (bind((unsigned int) LSocket, (struct sockaddr*) &From, FromLength) < 0)
-    {   DISCARD CloseSocket((unsigned int) LSocket);
+    if (bind(LSocket, (struct sockaddr*) &From, FromLength) < 0)
+    {   DISCARD CloseSocket(LSocket);
         // LSocket = INVALID_SOCKET;
         zprintf
         (   TEXTPEN_NET,
@@ -5810,8 +5833,8 @@ MODULE void ActAsServer_IPv4(unsigned short Port)
 
     // Make listening socket non-blocking
     J = 1;
-    if (IoctlSocket((unsigned int) LSocket, (long) FIONBIO, &J) < 0)
-    {   DISCARD CloseSocket((unsigned int) LSocket);
+    if (IoctlSocket(LSocket, (long) FIONBIO, &J) < 0)
+    {   DISCARD CloseSocket(LSocket);
         // LSocket = INVALID_SOCKET;
         zprintf
         (   TEXTPEN_NET,
@@ -5823,8 +5846,8 @@ MODULE void ActAsServer_IPv4(unsigned short Port)
     }
 
     // Listen for one client
-    if (listen((unsigned int) LSocket, 1) < 0)
-    {   DISCARD CloseSocket((unsigned int) LSocket);
+    if (listen(LSocket, 1) < 0)
+    {   DISCARD CloseSocket(LSocket);
         // LSocket = INVALID_SOCKET;
         zprintf
         (   TEXTPEN_NET,
@@ -5855,14 +5878,14 @@ MODULE void ActAsServer_IPv4(unsigned short Port)
         {   // Process all messages
 #ifdef WIN32
             clearmsgs();
-            Socket = (int) accept((unsigned int) LSocket, (struct sockaddr*) &From, &FromLength);
+            Socket = (int) accept(LSocket, (struct sockaddr*) &From, &FromLength);
 #endif
 #ifdef AMIGA
             listen_loop();
     #ifdef __amigaos4__
-            Socket = (int) accept((unsigned int) LSocket, (struct sockaddr*) &From, (socklen_t*) &FromLength);
+            Socket = (int) accept(LSocket, (struct sockaddr*) &From, (socklen_t*) &FromLength);
     #else
-            Socket = (int) accept((unsigned int) LSocket, (struct sockaddr*) &From, (long*     ) &FromLength);
+            Socket = (int) accept(LSocket, (struct sockaddr*) &From, (long*     ) &FromLength);
     #endif
 #endif
         } while (Socket < 0 && !aborting);
@@ -5875,7 +5898,7 @@ MODULE void ActAsServer_IPv4(unsigned short Port)
     listen_close();
     connected = NET_OFF;
 
-    DISCARD CloseSocket((unsigned int) LSocket);
+    DISCARD CloseSocket(LSocket);
     clearkybd();
     unlockgui();
 
@@ -5986,7 +6009,7 @@ EXPORT int scan_to_scan(int code)
     {   char *endptr;
 
         *lvalue = strtoul(in, &endptr, 16);
-        return endptr - in;
+        return (int) (endptr - in);
     }
     EXPORT int stcl_d(char* out, long lvalue)
     {   return sprintf(out, "%ld", lvalue);

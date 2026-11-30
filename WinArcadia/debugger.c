@@ -1498,7 +1498,7 @@ EXPORT FLAG debug_command(void)
                 {   if (machine == MIKIT)
                     {   zprintf(TEXTPEN_CLIOUTPUT, "%s\n\n", LLL(MSG_WRONGGUEST, "Wrong guest machine!"));
                     } else
-                    {   length = strlen((const char*) extraarg);
+                    {   length = (int) strlen((const char*) extraarg);
                         if (length >= 2 && extraarg[length - 1] == '"')
                         {   extraarg[--length] = EOS;
                         }
@@ -3595,7 +3595,7 @@ MODULE void help_commands(int which)
                     {   strcat(gtempstring, "|");
                         strcat(gtempstring, menuinfo1[i].command_str3);
             }   }   }
-            length = strlen(gtempstring);
+            length = (int) strlen(gtempstring);
             if (length < 32)
             {   for (j = length; j < 32; j++)
                 {   strcat(gtempstring, " ");
@@ -3609,7 +3609,7 @@ MODULE void help_commands(int which)
     for (i = 0; i < MENUOPTS; i++)
     {   if (menuinfo2[i].submenu == which)
         {   strcpy(gtempstring, menuinfo2[i].usage_str);
-            length = strlen(gtempstring);
+            length = (int) strlen(gtempstring);
             if (length < 32)
             {   for (j = length; j < 32; j++)
                 {   strcat(gtempstring, " ");
@@ -3737,7 +3737,7 @@ EXPORT void adduserlabel(STRPTR name, UWORD address, TEXT kind)
          length;
     TEXT errorstring[80 + 1];
 
-    length = strlen(name);
+    length = (int) strlen(name);
     if (length == 0)
     {   strcpy((char*) errorstring, "symbol has zero-length name");
         goto PRINTERROR;
@@ -4426,7 +4426,7 @@ EXPORT void handletab(void)
            wordstart = 0;
     STRPTR matchptr  = NULL; // initialized to avoid a spurious SAS/C warning
 
-    length = strlen((const char*) userinput);
+    length = (int) strlen((const char*) userinput);
     for (i = length - 1; i >= 0; i--)
     {   if (userinput[i] == ' ')
         {   wordstart = i + 1;
@@ -5133,7 +5133,7 @@ EXPORT int readbase(STRPTR input, FLAG maskable)
                     length;
     FAST      TEXT  thenewstring[80 + 1];
 
-    length = strlen(input);
+    length = (int) strlen(input);
     if (length == 0) return OUTOFRANGE;
 
     strcpy((char*) thenewstring, input);
@@ -5179,7 +5179,7 @@ EXPORT int parse_expression(STRPTR thestring, int max, FLAG maskable)
     {   thestring[0] = EOS;
         return OUTOFRANGE;
     }
-    length = strlen(thestring);
+    length = (int) strlen(thestring);
     if (length < 1 || length > 80)
     {   thestring[0] = EOS;
         return OUTOFRANGE;

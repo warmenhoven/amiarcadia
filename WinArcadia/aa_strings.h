@@ -1812,7 +1812,7 @@
 #define MSG_HAIL_SCREENMODE_STR "Choose Screenmode"
 #define MSG_PROCESSNUMBER_STR "Process number:"
 #define MSG_AUDITRESULTS_STR "Audit Results"
-#define MSG_AUDITTEXT_STR "In directory \"%s\":\n\n%d known AOF/BIN/TVC file(s).\n%d unknown AOF/BIN/TVC file(s).\n%d state(s)/recording(s).\n%d ASM/CMD/EOF/HEX/IMAG/MOD/SYM file(s).\n%d IMG/RAW/TWIN file(s).\n%d 8SVX/16SV/AIFF/MDCR/WAV file(s).\n%d screenshot/animation/MIDI/PSG/SMUS/TXT/YM file(s).\n%d icon(s).\n%d unknown file(s).\n%d directory/ies.\n"
+#define MSG_AUDITTEXT_STR "In directory \"%s\":\n\n%d known AOF/BIN/TVC file(s).\n%d unknown AOF/BIN/TVC file(s).\n%d state(s)/recording(s).\n%d ASM/CMD/EOF/HEX/IMAG/MOD/SYM file(s).\n%d IMG/RAW/TWIN file(s).\n%d 8SVX/16SV/AIFF/MDCR/WAV file(s).\n%d screenshot/animation/MIDI/PSG/SMUS/TXT/YM file(s).\n%d REXX scripts.\n%d icon(s).\n%d unknown file(s).\n%d directory/ies.\n"
 #define MSG_SWITCH1_STR "1 (normal play)"
 #define MSG_SWITCH4_STR "4 (change settings)"
 #define MSG_SOUND_RETUNE_STR "Retune tones?"

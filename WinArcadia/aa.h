@@ -1,15 +1,15 @@
-#define DECIMALVERSION       "36.82"
-#define INTEGERVERSION       "36.82"
-#define MAJORVERSION         0x36
-#define MINORVERSION         0x82
-#define VERSIONSTRING        "\0$VER: AmiArcadia " INTEGERVERSION " (22.11.2026)" // d.m.yyyy format
-#define RELEASEDATE          "22-11-26" // dd-mm-yy format. Year *must* be only 2 digits!
-#define LONGDATE             "22 November 2026" // full month and year
+#define DECIMALVERSION       "37.0"
+#define INTEGERVERSION       "37.0"
+#define MAJORVERSION         0x37
+#define MINORVERSION         0x00
+#define VERSIONSTRING        "\0$VER: AmiArcadia " INTEGERVERSION " (30.11.2026)" // d.m.yyyy format
+#define RELEASEDATE          "30-11-26" // dd-mm-yy format. Year *must* be only 2 digits!
+#define LONGDATE             "30 November 2026" // full month and year
 #define COPYRIGHT            "© 2006-2026 James Jacobs of Amigan Software"
 // VERSIONSTRING needs a leading NUL for OS4 to correctly find it
-#define NEWCONFIGVERSION     "36.8"  // V36.8       +
-#define OLDCONFIGVERSION     "36.73" // V36.73 beta -36.75 beta
-#define VERYOLDCONFIGVERSION "36.7"  // V36.7       -36.72
+#define NEWERCONFIGVERSION   "37.0"  // V37.0  beta+
+#define OLDERCONFIGVERSION   "36.8"  // V36.8      -36.82
+#define OLDESTCONFIGVERSION  "36.73" // V36.73 beta-36.75 beta
 #define RELEASING
 // comment this out during development
 
@@ -776,11 +776,15 @@ C306C:
 #define KIND_BPNF              36
 #define KIND_SMS               37
 #define KIND_PAP               38
-#define KINDS                  39 // counting from 1
+#define KIND_REXX              39
+#define KINDS                  40 // counting from 1
 #define KIND_NIL               (KINDS + 1)
 
 #define ELEKTOR_PHILIPS         0
 #define ELEKTOR_HOBBYMODULE     1
+
+#define TWIN_OLDBIOS            0
+#define TWIN_NEWBIOS            1
 
 #define TWIN_EXOS               0
 #define TWIN_SDOS20             1
@@ -1798,7 +1802,11 @@ typedef UWORD MEMFLAG;
 #define MENUMENU_SPRITES          316
 #define MENUMENU_TRAINERS         317
 #define MENUMENU_VDU              318
-#define MENUITEMS                 319 // counting from 1 (ie. last entry is [MENUITEMS-1])
+// new ones
+#define MENUFAKE_TWINBIOS         319 // new for V37.0
+#define MENUITEM_FUJINET          320 // new for V37.0
+#define MENUITEM_FUJINETWEBUI     321 // new for V37.0
+#define MENUITEMS                 322 // counting from 1 (ie. last entry is [MENUITEMS-1])
 
 // "View" menu
 #define MENUOPT_SORTBYNAME          0
@@ -1906,9 +1914,9 @@ typedef UWORD MEMFLAG;
 #define MENUOPT_P1DOS              93
 #define MENUOPT_NOCD2650DOS        94
 // "Settings|BIOS »" submenu (again)
-#define MENUOPT_BIOS_IPL10         95
+#define MENUOPT_BIOS_IPL10         95 // new for V36.73
+#define MENUOPT_BIOS_OLDTWIN       96 // new for V36.83
 // "Settings|Emulator »" submenu
-// spare                           96
 #define MENUOPT_APPEND             97
 #define MENUOPT_IGNORE             98
 #define MENUOPT_REPLACE            99
@@ -1985,7 +1993,9 @@ typedef UWORD MEMFLAG;
 #define MENUOPT_ASCIIVDU          161
 #define MENUOPT_CHESSMEN          162
 #define MENUOPT_LOWERCASEVDU      163
-#define MENUOPTS                  164 // counting from 1 (ie. last entry is [MENUOPTS - 1])
+// new ones
+#define MENUOPT_BIOS_NEWTWIN      164 // new for V36.83
+#define MENUOPTS                  165 // counting from 1 (ie. last entry is [MENUOPTS - 1])
 
 // small gadget positions, left to right, on GID_SB2
 // input
@@ -2128,7 +2138,7 @@ typedef UWORD MEMFLAG;
 #define FRAMESKIP_MAX         10
 #define FRAMESKIP_INFINITE    11
 
-#define OVERLAYS            (289 + 1)
+#define OVERLAYS            (290 + 1)
 #define ARCADIA_OVERLAY        0
 #define ELEKTOR_OVERLAY        1
 #define SI50_OVERLAY           2
@@ -2150,7 +2160,7 @@ typedef UWORD MEMFLAG;
 #define GALAXIA_OVERLAY      231
 #define TYPERIGHT_OVERLAY    236
 
-#define KNOWNGAMES          (871 + 1)
+#define KNOWNGAMES          (872 + 1)
 #define LARGESTKNOWN       59796 // size of largest known game in bytes (AOF version of Pattern)
 
 // Arcadia                           0..  29
@@ -2408,6 +2418,7 @@ typedef UWORD MEMFLAG;
 #define HOMERUNPOS            855
 #define KOTONOHAPOS           857
 #define WINDWORLDPOS          865
+#define CONFIGPOS             872
 // Interton
 #define SHOOTOUTPOS           130
 #define SUPERINVPOS           131
@@ -3528,7 +3539,6 @@ EXPORT struct KeyNameStruct
 EXPORT struct KindStruct
 {   const STRPTR extension[3],
                  pattern;
-    const FLAG   auditable;
 #ifdef WIN32
     const STRPTR extname,
                  desc;
@@ -4295,7 +4305,7 @@ EXPORT void fixextension(STRPTR extension, STRPTR passedfn, FLAG force, STRPTR s
 EXPORT void project_open(void);
 EXPORT void settapespeed(void);
 EXPORT void settitle_engine(void);
-// config
+// config file
 EXPORT void loadconfig(void);
 EXPORT void saveconfig(void);
 // crcs
@@ -4427,6 +4437,8 @@ EXPORT void endofframe(UNUSED int newsky);
 // i/o buffer
 EXPORT void alloc_iobuffer(ULONG thesize);
 EXPORT void free_iobuffer(void);
+// localization
+EXPORT void engine_translate(void);
 // mouse
 EXPORT void axes_mousedown(int side, int mousex, int mousey);
 // network
@@ -4479,6 +4491,7 @@ EXPORT void longcomma(ULONG value, STRPTR out);
 EXPORT void set_filename(void);
 EXPORT FLAG wantellipse(int localkey);
 EXPORT void zstrncpy(char* to, const char* from, size_t n);
+EXPORT void configure(void);
 // cpu monitor
 EXPORT void expect_cpu(int expected);
 EXPORT FLAG getmoncolour(int whichmongad, ULONG* whichemupen, int* whichemubrush);
@@ -4802,6 +4815,7 @@ EXPORT void twin_reset(void);
 EXPORT void twin_inject_file(STRPTR thefilename);
 EXPORT void twin_view_dos(void);
 EXPORT void twin_get_commands(int whichdrive, int whichfile, FLAG multiline);
+EXPORT void twin_changebios(void);
 // exos.c
 EXPORT void exos_to_disk(int whichdrive);
 EXPORT void exos_to_ram(void);
@@ -4997,9 +5011,9 @@ EXPORT void update_menuheight(void);
 
 // wa-modal.c
 EXPORT void subreq(int whichkey, int player);
-EXPORT BOOL CALLBACK   RearrangeDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
-EXPORT BOOL CALLBACK    RedefineDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
-EXPORT BOOL CALLBACK SensitivityDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
+EXPORT INT_PTR CALLBACK   RearrangeDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
+EXPORT INT_PTR CALLBACK    RedefineDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
+EXPORT INT_PTR CALLBACK SensitivityDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
 
 // wa-sound.c
 EXPORT void sound_die(void);
@@ -5034,10 +5048,22 @@ EXPORT void adjust_sound(void);
     EXPORT void ff_ReadJoystick(UWORD joynum);
     EXPORT void ff_uninitjoys(void);
     EXPORT void ff_die(void);
+
 // speech
     EXPORT void speech_init(void);
     EXPORT void speech_setrate(int rate);
     EXPORT void speech_die(void);
+
+// fujinet.c
+    EXPORT void fujinet_loadconfig(void);;
+    EXPORT int fn_arcadia_init(void);
+    EXPORT int fn_arcadia_read(int address, UBYTE* value);
+    EXPORT void fn_arcadia_set_ticks(ULONG ticks);
+    EXPORT int fujinet_load(void);
+    EXPORT int fujinet_start(void);
+    EXPORT void fujinet_stop(void);
+    EXPORT int fn_arcadia_load_image(const UBYTE* image, unsigned size);
+    EXPORT void fn_arcadia_reset(void);
 #endif
 
 #ifdef AMIGA

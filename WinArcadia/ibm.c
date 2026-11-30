@@ -1,8 +1,13 @@
 // INCLUDES---------------------------------------------------------------
 
+#if _MSC_VER >= 1400
+    #include <winsock2.h>
+    #include <ws2tcpip.h>
+#endif
 #include "ibm.h"
-
-#include "ws2tcpip.h"
+#if _MSC_VER < 1400
+    #include "ws2tcpip.h"
+#endif
 #include <commctrl.h>
 #include <richedit.h>
 #include <vfw.h>       // for eg. PAVIFILE
@@ -60,14 +65,23 @@ typedef unsigned char bool;
 // LODZ,r0 is considered legal in this context,
 //  but other illegal instructions are not.
 
-#define UISF_HIDEACCEL           2
+#ifndef UISF_HIDEACCEL
+    #define UISF_HIDEACCEL       2
+#endif
 #define UIS_CLEAR                2
-#define WM_CHANGEUISTATE     0x127
+#ifndef WM_CHANGEUISTATE
+    #define WM_CHANGEUISTATE 0x127
+#endif
 #define SPI_GETKEYBOARDCUES 0x100A
 #define SPI_SETKEYBOARDCUES 0x100B
-#define LVS_EX_LABELTIP     0x4000
+#ifndef LVS_EX_LABELTIP
+    #define LVS_EX_LABELTIP 0x4000
+#endif
 #define SIDEBARWIDTH           118
 #define CAPSLOCKWIDTH           57 // this value is the same for Win9x as for WinXP
+#ifndef WM_MOUSEWHEEL
+    #define WM_MOUSEWHEEL   0x020A
+#endif
 
 #define BELOW_NORMAL_PRIORITY_CLASS 0x00004000
 #define ABOVE_NORMAL_PRIORITY_CLASS 0x00008000
@@ -108,12 +122,14 @@ typedef unsigned char bool;
 #define _SS_PAD1SIZE  (_SS_ALIGNSIZE - sizeof (short))
 #define _SS_PAD2SIZE  (_SS_MAXSIZE - (sizeof (short) + _SS_PAD1SIZE \
                                                      + _SS_ALIGNSIZE))
+#if _MSC_VER < 1400
 typedef struct sockaddr_storage
 {   short   ss_family;
     char    __ss_pad1[_SS_PAD1SIZE];
     __int64 __ss_align;
     char    __ss_pad2[_SS_PAD2SIZE];
 } SOCKADDR_STORAGE, *PSOCKADDR_STORAGE;
+#endif
 
 // EXPORTED VARIABLES ----------------------------------------------------
 
@@ -657,6 +673,10 @@ EXPORT const int menucode[MENUITEMS] = {
     -1, // MENUMENU_SPRITES
     -1, // MENUMENU_TRAINERS
     -1, // MENUMENU_VDU             318
+// new ones
+    -1, // MENUFAKE_TWINBIOS        319
+    ID_PERIPHERALS_FUJINET,      // 320
+    ID_PERIPHERALS_FUJINETWEBUI, // 321
 }, menuopt[MENUOPTS] = {
     ID_SORTBY_NAME,              //   0 "View" menu
     ID_SORTBY_MACHINE,
@@ -754,7 +774,7 @@ EXPORT const int menucode[MENUITEMS] = {
     ID_DOS_P1DOS,
     ID_DOS_NOCD2650DOS,
     ID_BIOS_IPL10,
-    -1, // spare
+    ID_BIOS_OLDTWIN,
     ID_LOG_APPEND,               //  97 "Settings|Emulator »" submenu
     ID_LOG_IGNORE,
     ID_LOG_REPLACE,
@@ -821,7 +841,9 @@ EXPORT const int menucode[MENUITEMS] = {
     ID_VDU_VT100,                // 160
     ID_VDU_ASCII,
     ID_VDU_CHESSMEN,
-    ID_VDU_LOWERCASE,            // 163
+    ID_VDU_LOWERCASE,
+// new ones
+    ID_BIOS_NEWTWIN,             // 164
 };
 
 // MODULE VARIABLES ------------------------------------------------------
@@ -859,7 +881,7 @@ MODULE HMENU                   SystemMenuPtr       = NULL,
                                TrayMenuPtr         = NULL;
 MODULE WNDPROC                 wpOldEditProc; // Stores the old original window procedure for the edit control
 
-#define MIBS 107 // counting from 1 (ie. items go from 0..MIBS-1)
+#define MIBS 109 // counting from 1 (ie. items go from 0..MIBS-1)
 MODULE struct
 {   const DWORD   menuitem,
                   resource;
@@ -976,6 +998,8 @@ MODULE struct
   { ID_BIOS_ARTEMIS         , IDB_M_PIPBUG        , TRUE , -1      }, // 104
   { ID_TOOLS_MUSIC          , IDB_M_MUSIC         , FALSE, -1      }, // 105
   { ID_BIOS_IPL10           , IDB_M_CD2650        , TRUE , -1      }, // 106
+  { ID_BIOS_OLDTWIN         , IDB_M_TWIN          , TRUE , -1      }, // 107
+  { ID_BIOS_NEWTWIN         , IDB_M_TWIN          , TRUE , -1      }, // 108
 };
 
 MODULE const int gadgetcode[] =
@@ -1254,6 +1278,7 @@ IMPORT       int                         absymin,
                                          found_dirs,
                                          foundgames,
                                          frameskip,
+                                         fujinet,
                                          fullscreen,
                                          game,
                                          generate,
@@ -1299,7 +1324,6 @@ IMPORT       int                         absymin,
                                          showtoolbars[2],
                                          sidebar[FOUNDGAMES_MAX],
                                          size,
-                                         Socket,
                                          sortby,
                                          speedup,
                                          spritesvisible,
@@ -1346,6 +1370,7 @@ IMPORT const int                         gadgetimage[10][2];
 IMPORT const STRPTR                      pongvarname[VARIANTS];
 IMPORT IDirect3D9*                       Direct3DInterface;
 IMPORT       HWND                        RichTextGadget;
+IMPORT       SOCKET                      Socket;
 #ifdef WIN32
     IMPORT   TEXT                        file_bkgrnd[MAX_PATH + 1],
                                          path_bkgrnd[MAX_PATH + 1];
@@ -1800,7 +1825,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         return 0; // important!
     acase WM_DESTROY:
         if (hDebugger)
-        {   SetWindowLong(hDebugger, GWL_WNDPROC, (LONG) wpOldEditProc);
+        {   ZSetWindowLong(hDebugger, ZGWL_WNDPROC, (ZLONG_PTR) wpOldEditProc);
         }
         PostQuitMessage(0);
     acase WM_MOUSEMOVE:
@@ -2158,7 +2183,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
                 {   newgame = lpnmlv->iItem;
         }   }   }
     acase WM_CTLCOLOREDIT:
-        gid = GetWindowLong((HWND) lParam, GWL_ID);
+        gid = (LONG) ZGetWindowLong((HWND) lParam, GWL_ID);
         switch (gid)
         {
         case IDC_DEBUGGER:
@@ -2744,6 +2769,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     if (!gotfilename)
     {   set_filename();
     }
+
     change_machine(machine, memmap, FALSE);
 
     allglyphs = (langs[language].codepage == CODEPAGE_ENG) ? TRUE : FALSE;
@@ -2783,7 +2809,12 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     }   }
     else
     {   strcpy(fn_game, path_games);
-        if (autosave)
+        if
+        (   autosave
+#ifdef _WIN64
+         && (!fujinet || machine != ARCADIA)
+#endif
+        )
         {   changefilepart(fn_game, path_games, file_game, "AUTOSAVE.COS");
             if (!engine_load(TRUE))
             {   // don't beep
@@ -2972,10 +3003,9 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     } elif (showtod)
     {   showthetod();
     }
-
     reset_fps();
     emulating = TRUE;
-    for (;;)
+	for (;;)
     {   if (paused)
         {   wa_checkinput();
             process_code();
@@ -3031,7 +3061,7 @@ EXPORT void wa_checkinput(void)
     {   switch (Msg.message)
         {
         case WM_KEYDOWN:
-            scancode = (Msg.lParam & 33488896) >> 16;
+            scancode = (ULONG) ((Msg.lParam & 33488896) >> 16);
             if
             (   (subwin[SUBWINDOW_TAPEDECK  ].hwnd && GetActiveWindow() == subwin[SUBWINDOW_TAPEDECK  ].hwnd)
              || (subwin[SUBWINDOW_INDUSTRIAL].hwnd && GetActiveWindow() == subwin[SUBWINDOW_INDUSTRIAL].hwnd)
@@ -3048,7 +3078,7 @@ EXPORT void wa_checkinput(void)
             {   handle_keydown(scancode);
             }
         acase WM_SYSKEYDOWN:
-            scancode = (Msg.lParam & 33488896) >> 16;
+            scancode = (ULONG) ((Msg.lParam & 33488896) >> 16);
             if (Msg.lParam & (1 << 29))
             {   storedaltcode = scancode;
             } elif
@@ -3061,7 +3091,7 @@ EXPORT void wa_checkinput(void)
             {   handle_keydown(scancode);
             }
         acase WM_KEYUP:
-            scancode = (Msg.lParam & 33488896) >> 16;
+            scancode = (ULONG) ((Msg.lParam & 33488896) >> 16);
             if
             (   (subwin[SUBWINDOW_TAPEDECK  ].hwnd && GetActiveWindow() == subwin[SUBWINDOW_TAPEDECK  ].hwnd)
              || (subwin[SUBWINDOW_INDUSTRIAL].hwnd && GetActiveWindow() == subwin[SUBWINDOW_INDUSTRIAL].hwnd)
@@ -3223,6 +3253,11 @@ EXPORT void freeall(void)
         cheevos = TRUE; // we turn it back on so that it is saved correctly in .ini file
     }
     EXITING(8);
+#ifdef _WIN64
+    if (fujinet)
+    {   fujinet_stop();
+    }
+#endif
     DISCARD ClipCursor(NULL);
     EXITING(9);
     if (DisHandle)
@@ -3418,9 +3453,7 @@ MODULE void upgradeconfigs(void)
 }
 
 EXPORT void cleanexit(SBYTE rc)
-{   TEXT buffer[MAX_PATH];
-
-    if (rc == EXIT_SUCCESS && cheevos)
+{   if (rc == EXIT_SUCCESS && cheevos)
     {
 #ifdef LOGCHEEVOS
         zprintf(TEXTPEN_VERBOSE, "RA_ConfirmLoadNewRom(TRUE)\n");
@@ -3430,8 +3463,8 @@ EXPORT void cleanexit(SBYTE rc)
     }   }
 
     if (subwin[SUBWINDOW_OUTPUT].hwnd)
-    {   quitting = TRUE;
-        zprintf(TEXTPEN_DEFAULT, "%s.\n", LLL(MSG_QUITTING, "Quitting"));
+    {   zprintf(TEXTPEN_DEFAULT, "%s.\n", LLL(MSG_QUITTING, "Quitting"));
+        quitting = TRUE;
     }
 
     freeall();
@@ -3439,8 +3472,8 @@ EXPORT void cleanexit(SBYTE rc)
     DestroyWindow(MainWindowPtr); // this will also destroy all child windows
     // MainWindowPtr = NULL;
 
-    if (consoleopened && GetCurrentDirectory(MAX_PATH, buffer))
-    {   printf("%s>", buffer); // because Windows isn't showing the command prompt for some reason
+    if (consoleopened && GetCurrentDirectoryA(MAX_PATH, gtempstring))
+    {   printf("%s>", gtempstring); // because Windows isn't showing the command prompt for some reason
     }
 
     exit(rc);
@@ -4166,10 +4199,10 @@ EXPORT void openwindow(FLAG reopen)
             0
         );
 
-        wpOldEditProc = (WNDPROC) SetWindowLong
+        wpOldEditProc = (WNDPROC) ZSetWindowLong
         (   hDebugger,
-            GWL_WNDPROC,
-            (LONG) CustomEditProc
+            ZGWL_WNDPROC,
+            (ZLONG_PTR) CustomEditProc
         );
 
         switch (language)
@@ -4480,7 +4513,7 @@ EXPORT void break_pathname(STRPTR pathname, STRPTR path, STRPTR filename)
 
     // Splits a complete pathname into path and filename components.
 
-    length = strlen(pathname);
+    length = (int) strlen(pathname);
     if (length >= 1)
     {   for (i = length - 1; i >= 0; i--)
         {   if (pathname[i] == '\\')
@@ -4796,27 +4829,7 @@ MODULE void translate(void)
 //  keyname[SCAN_WHLDN   ].name = LLL(MSG_KEY_WHLDN           , "WhlDn"                         );
 //  keyname[SCAN_WHLUP   ].name = LLL(MSG_KEY_WHLUP           , "WhlUp"                         );
 
-    filekind[KIND_ILBM ].hail   = LLL(MSG_HAIL_SAVEILBM       , "Save Screenshot as IFF ILBM"   );
-    filekind[KIND_ACBM ].hail   = LLL(MSG_HAIL_SAVEACBM       , "Save Screenshot as IFF ACBM"   );
-    filekind[KIND_BMP  ].hail   = LLL(MSG_HAIL_SAVEBMP        , "Save Screenshot as BMP"        );
-    filekind[KIND_GIF  ].hail   = LLL(MSG_HAIL_SAVEGIF        , "Save Screenshot as GIF"        );
-    filekind[KIND_PCX  ].hail   = LLL(MSG_HAIL_SAVEPCX        , "Save Screenshot as PCX"        );
-    filekind[KIND_TIFF ].hail   = LLL(MSG_HAIL_SAVETIFF       , "Save Screenshot as TIFF"       );
-    filekind[KIND_PNG  ].hail   = LLL(MSG_HAIL_SAVEPNG        , "Save Screenshot as PNG"        );
-    filekind[KIND_BIN  ].hail   = LLL(MSG_HAIL_SAVEBIN        , "Save Game ROM (BIN)"           );
-    filekind[KIND_COS  ].hail   = LLL(MSG_HAIL_SAVECOS        , "Save State"                    );
-    filekind[KIND_COR  ].hail   = LLL(MSG_HAIL_SAVECOR        , "Start Recording"               );
-    filekind[KIND_WAV  ].hail   = LLL(MSG_HAIL_CREATEWAV      , "Create WAV Tape"               );
-    filekind[KIND_8SVX ].hail   = LLL(MSG_HAIL_CREATE8SVX     , "Create IFF 8SVX Tape"          );
-    filekind[KIND_AIFF ].hail   = LLL(MSG_HAIL_CREATEAIFF     , "Create IFF AIFF Tape"          );
-    filekind[KIND_ASCII].hail   = LLL(MSG_HAIL_SAVEASCII      , "Save as ASCII Text"            );
-    filekind[KIND_TVC  ].hail   = LLL(MSG_HAIL_SAVETVC        , "Save Program (TVC)"            );
-    filekind[KIND_MDCR ].hail   = LLL(MSG_HAIL_CREATEMDCR     , "Create MDCR Tape"              );
-    filekind[KIND_RAW  ].hail   = LLL(MSG_HAIL_SAVERAW        , "Save BINGUG Floppy Disk"       );
-    filekind[KIND_ASM  ].hail   = LLL(MSG_HAIL_SAVEASM        , "Save Assembler Source Code"    );
-    filekind[KIND_PAP  ].hail   = LLL(MSG_HAIL_CREATEPAPERTAPE, "Create Papertape"              );
- // hails of ANIM/AOF/CMD/EOF/IFF/MOD/MNG/PSG/SMUS/YM/ZIP aren't used
-
+    engine_translate();
     changetimeunitnames();
     keynames_from_overlay();
     change_colour_names();
@@ -5355,7 +5368,13 @@ EXPORT void process_code(void)
             }   }
             else
             {   if (!crippled)
-                {   project_reset(FALSE); // F5
+                {
+#ifdef _WIN64
+                    if (fujinet && machine == ARCADIA)
+                    {   change_machine(machine, MEMMAP_G, FALSE); // ie. reinitialize machine
+                    } else
+#endif
+                        project_reset(FALSE); // F5
         }   }   }
     acase SCAN_F6:
         if (ctrl())
@@ -5733,7 +5752,7 @@ EXPORT void changefilepart(STRPTR pathname, STRPTR path, STRPTR filename, STRPTR
 
     strcpy(filename, newfilename);
     strcpy(pathname, path);
-    length = strlen(path);
+    length = (int) strlen(path);
     if (length >= 1 && path[length - 1] == '\\')
     {   ;
     } else
@@ -6662,7 +6681,7 @@ EXPORT void ActAsServer_IPv6(unsigned short Port)
             continue;
         }
         // Bind listening socket
-        if (bind(LSocket[i], AI->ai_addr, AI->ai_addrlen) == SOCKET_ERROR)
+        if (bind(LSocket[i], AI->ai_addr, (int) AI->ai_addrlen) == SOCKET_ERROR)
         {   CloseSocket(LSocket[i]);
             LSocket[i] = INVALID_SOCKET;
             zprintf
@@ -6675,8 +6694,8 @@ EXPORT void ActAsServer_IPv6(unsigned short Port)
         }
         // Make listening socket non-blocking
         J = 1;
-        if (IoctlSocket((unsigned int) LSocket[i], (long) FIONBIO, &J) < 0)
-        {   DISCARD CloseSocket((unsigned int) LSocket);
+        if (IoctlSocket(LSocket[i], (long) FIONBIO, &J) < 0)
+        {   DISCARD CloseSocket(LSocket[i]);
             LSocket[i] = INVALID_SOCKET;
             zprintf
             (   TEXTPEN_NET,
@@ -6738,7 +6757,7 @@ EXPORT void ActAsServer_IPv6(unsigned short Port)
 
     for (i = 0; i < NumSocks; i++)
     {   if (LSocket[i] != INVALID_SOCKET)
-        {   DISCARD CloseSocket((unsigned int) LSocket[i]);
+        {   DISCARD CloseSocket(LSocket[i]);
             // LSocket[i] = INVALID_SOCKET;
     }   }
 
@@ -6765,7 +6784,7 @@ EXPORT void ActAsServer_IPv6(unsigned short Port)
     (   TEXTPEN_NET,
         LLL
         (   MSG_NET_SERVERCONNECTED,
-            "The client at %s has successfully connected to your server!\n",
+            "The client at %s has successfully connected to your server!\n"
         ),
         hostname
     );
@@ -6826,8 +6845,8 @@ EXPORT void ConnectAsClient_IPv6(const char* Server, unsigned short Port)
     freeaddrinfo(AddrInfo);
 
     J = 0;
-    if (IoctlSocket((unsigned int) Socket, (long) FIONBIO, &J) < 0)
-    {   DISCARD CloseSocket((unsigned int) Socket);
+    if (IoctlSocket(Socket, (long) FIONBIO, &J) < 0)
+    {   DISCARD CloseSocket(Socket);
         Socket = INVALID_SOCKET;
         zprintf
         (   TEXTPEN_NET,
@@ -6984,7 +7003,7 @@ EXPORT double zatof(STRPTR inputstr)
     {   start = 0;
     }
 
-    length = strlen(inputstr);
+    length = (int) strlen(inputstr);
     for (i = start; i < length; i++)
     {   if (inputstr[i] == '.')
         {   decpoint = i;
@@ -7036,7 +7055,7 @@ MODULE void dragndrop(HDROP wParam)
 
     DISCARD DragQueryFile((HDROP) wParam, 0, tempstring, MAX_PATH);
     DragFinish((HDROP) wParam);
-    length = strlen(tempstring);
+    length = (int) strlen(tempstring);
     // assert(length <= MAX_PATH);
     FindHandle = FindFirstFile(tempstring, &FindData);
     if (FindHandle == INVALID_HANDLE_VALUE)
@@ -7202,10 +7221,10 @@ EXPORT void drawitem(LPDRAWITEMSTRUCT lpDIS, FLAG pushed)
 	}
 
     DISCARD GetTextExtentPoint32
-    (   hdc,                // handle to device context
-        stringptr1,         // pointer to text string
-        strlen(stringptr1), // number of characters in string
-        &localsize          // pointer to structure for string size
+    (   hdc,                      // handle to device context
+        stringptr1,               // pointer to text string
+        (int) strlen(stringptr1), // number of characters in string
+        &localsize                // pointer to structure for string size
     );
 
     SetBkColor(hdc, GetSysColor(COLOR_3DFACE)); // this helps for
@@ -7302,7 +7321,7 @@ EXPORT void fix_paths(void)
     if (path_disks[1] == ':' && path_disks[2] == '\\' && path_disks[3] == EOS)
     {   ; // C:\ or similar, which is OK
     } else
-    {   length = strlen(path_disks);
+    {   length = (int) strlen(path_disks);
         if (length >= 1 && path_disks[length - 1] == '\\')
         {   path_disks[length - 1] = EOS; // remove trailing backslash
     }   }
@@ -7310,7 +7329,7 @@ EXPORT void fix_paths(void)
     if (path_games[1] == ':' && path_games[2] == '\\' && path_games[3] == EOS)
     {   ; // C:\ or similar, which is OK
     } else
-    {   length = strlen(path_games);
+    {   length = (int) strlen(path_games);
         if (length >= 1 && path_games[length - 1] == '\\')
         {   path_games[length - 1] = EOS; // remove trailing backslash
     }   }
@@ -7318,7 +7337,7 @@ EXPORT void fix_paths(void)
     if (path_projects[1] == ':' && path_projects[2] == '\\' && path_projects[3] == EOS)
     {   ; // C:\ or similar, which is OK
     } else
-    {   length = strlen(path_projects);
+    {   length = (int) strlen(path_projects);
         if (length >= 1 && path_projects[length - 1] == '\\')
         {   path_projects[length - 1] = EOS; // remove trailing backslash
     }   }
@@ -7326,7 +7345,7 @@ EXPORT void fix_paths(void)
     if (path_screenshots[1] == ':' && path_screenshots[2] == '\\' && path_screenshots[3] == EOS)
     {   ; // C:\ or similar, which is OK
     } else
-    {   length = strlen(path_screenshots);
+    {   length = (int) strlen(path_screenshots);
         if (length >= 1 && path_screenshots[length - 1] == '\\')
         {   path_screenshots[length - 1] = EOS; // remove trailing backslash
     }   }
@@ -7334,7 +7353,7 @@ EXPORT void fix_paths(void)
     if (path_scripts[1] == ':' && path_scripts[2] == '\\' && path_scripts[3] == EOS)
     {   ; // C:\ or similar, which is OK
     } else
-    {   length = strlen(path_scripts);
+    {   length = (int) strlen(path_scripts);
         if (length >= 1 && path_scripts[length - 1] == '\\')
         {   path_scripts[length - 1] = EOS; // remove trailing backslash
     }   }
@@ -7342,7 +7361,7 @@ EXPORT void fix_paths(void)
     if (path_tapes[1] == ':' && path_tapes[2] == '\\' && path_tapes[3] == EOS)
     {   ; // C:\ or similar, which is OK
     } else
-    {   length = strlen(path_tapes);
+    {   length = (int) strlen(path_tapes);
         if (length >= 1 && path_tapes[length - 1] == '\\')
         {   path_tapes[length - 1] = EOS; // remove trailing backslash
 }   }   }
@@ -7524,21 +7543,21 @@ APIRET APIENTRY rexx_getcredits(CONST CHAR* name, ULONG numargs, RXSTRING args[]
     } else
     {   strcpy(retstr->strptr, "?");
     }
-    retstr->strlength = strlen(retstr->strptr);
+    retstr->strlength = (ULONG) strlen(retstr->strptr);
 
     return RXFUNC_OK;
 }
 
 APIRET APIENTRY rexx_gethostname(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
 {   strcpy(retstr->strptr, hostname);
-    retstr->strlength = strlen(retstr->strptr);
+    retstr->strlength = (ULONG) strlen(retstr->strptr);
 
     return RXFUNC_OK;
 }
 
 APIRET APIENTRY rexx_getmachine(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
 {   strcpy(retstr->strptr, machines[machine].cli);
-    retstr->strlength = strlen(retstr->strptr);
+    retstr->strlength = (ULONG) strlen(retstr->strptr);
 
     return RXFUNC_OK;
 }
@@ -7557,14 +7576,14 @@ APIRET APIENTRY rexx_getname(CONST CHAR* name, ULONG numargs, RXSTRING args[], C
     } else
     {   strcpy(retstr->strptr, "?");
     }
-    retstr->strlength = strlen(retstr->strptr);
+    retstr->strlength = (ULONG) strlen(retstr->strptr);
 
     return RXFUNC_OK;
 }
 
 APIRET APIENTRY rexx_getport(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
 {   sprintf(retstr->strptr, "%d", (int) netport);
-    retstr->strlength = strlen(retstr->strptr);
+    retstr->strlength = (ULONG) strlen(retstr->strptr);
 
     return RXFUNC_OK;
 }
@@ -7575,7 +7594,7 @@ APIRET APIENTRY rexx_getreference(CONST CHAR* name, ULONG numargs, RXSTRING args
     } else
     {   strcpy(retstr->strptr, "?");
     }
-    retstr->strlength = strlen(retstr->strptr);
+    retstr->strlength = (ULONG) strlen(retstr->strptr);
 
     return RXFUNC_OK;
 }
@@ -7584,14 +7603,14 @@ APIRET APIENTRY rexx_getversion(CONST CHAR* name, ULONG numargs, RXSTRING args[]
 {   if (numargs >= 1)
     {   if (!stricmp(args[0].strptr, "DECIMAL"))
         {   strcpy(retstr->strptr, DECIMALVERSION);
-            retstr->strlength = strlen(retstr->strptr);
+            retstr->strlength = (ULONG) strlen(retstr->strptr);
         } elif (!stricmp(args[0].strptr, "INTEGER"))
         {   strcpy(retstr->strptr, INTEGERVERSION);
-            retstr->strlength = strlen(retstr->strptr);
+            retstr->strlength = (ULONG) strlen(retstr->strptr);
     }   }
     else
     {   strcpy(retstr->strptr, DECIMALVERSION);
-        retstr->strlength = strlen(retstr->strptr);
+        retstr->strlength = (ULONG) strlen(retstr->strptr);
     }
 
     return RXFUNC_OK;
@@ -7748,7 +7767,7 @@ APIRET APIENTRY rexx_new(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST
     }
 
     strcpy(retstr->strptr, "WINARCADIA");
-    retstr->strlength = strlen(retstr->strptr);
+    retstr->strlength = (ULONG) strlen(retstr->strptr);
 
     return RXFUNC_OK;
 }
@@ -7789,7 +7808,7 @@ APIRET APIENTRY rexx_peek(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONS
     {   address = atoi(args[0].strptr);
         if (address >= 0 && address <= 32767)
         {   sprintf(args[0].strptr, "%d", memory[address]);
-            retstr->strlength = strlen(retstr->strptr);
+            retstr->strlength = (ULONG) strlen(retstr->strptr);
     }   }
 
     return RXFUNC_OK;
@@ -8044,7 +8063,7 @@ LONG APIENTRY rexx_rxsio(LONG ExitNumber, LONG Subfunction, PEXIT ParmBlock)
     acase RXSIOTRD:
         rexxwhere = rxstring->strptr;
         rexx_input();
-        rxstring->strlength = strlen(rxstring->strptr);
+        rxstring->strlength = (ULONG) strlen(rxstring->strptr);
     adefault:
         return RXEXIT_NOT_HANDLED;
     }
@@ -8407,7 +8426,7 @@ ULONG APIENTRY rexx_any(PRXSTRING command, PUSHORT flags, PRXSTRING retstr)
             p++;
         }
         args[numargs].strptr = start;
-        args[numargs].strlength = strlen(start);
+        args[numargs].strlength = (ULONG) strlen(start);
         numargs++;
     }
 

@@ -3852,7 +3852,7 @@ EXPORT void tracecpu_2650(FLAG full, FLAG quiet)
             maybe = TRUE;
     }   }
 
-    length = strlen(mn);
+    length = (int) strlen(mn);
     if (disassembling || verbosity == VERBOSITY_MINIMUM) // don't show total cycle count
     {   for (i = length; i <= 48; i++)
         {   mn[i] = ' ';
@@ -5250,7 +5250,7 @@ EXPORT void dec_to_bin(UBYTE number)
         length = 1;
     } else
     {   strcpy(v, binchars[style]);
-        length = strlen(v);
+        length = (int) strlen(v);
     }
     for (i = 0; i < 8; i++)
     {   v[length + i] = (number & (0x80 >> i)) ? '1' : '0';

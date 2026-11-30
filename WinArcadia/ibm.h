@@ -1,10 +1,11 @@
 #define _WIN32_WINNT 0x0501
-#ifndef ATTACH_PARENT_PROCESS
-    #define ATTACH_PARENT_PROCESS ((DWORD) -1)
-#endif
 
 #include <windows.h>
 #include <mmreg.h>
+
+#ifndef ATTACH_PARENT_PROCESS
+    #define ATTACH_PARENT_PROCESS ((DWORD) -1)
+#endif
 
 typedef unsigned char       UBYTE;
 typedef unsigned char       TEXT;
@@ -501,7 +502,7 @@ struct LangStruct
 #define DRAWCANVAS( a, x, y, z)      canvas[a].display[((y) * canvas[a].maxwidth) + (x)] = z
 #endif
 
-#define ASSOCIATIONS    24 // 0..23
+#define ASSOCIATIONS    25 // 0..24
 
 #define BEZELABLE             ((machine == TWIN || (machine == PIPBUG && pipbug_vdu == VDU_VT100) || machine == ZACCARIA) && !fullscreen)
 #define BEZEL_VT100             0
@@ -543,3 +544,15 @@ struct LangStruct
 #define IDC_SCORE            0
 
 #define FIRSTSPOOLANIMIMAGE  0
+
+#ifdef _WIN64
+    #define ZGetWindowLong GetWindowLongPtr
+    #define ZSetWindowLong SetWindowLongPtr
+    #define ZGWL_WNDPROC GWLP_WNDPROC
+    typedef LONG_PTR ZLONG_PTR;
+#else
+    #define ZGetWindowLong GetWindowLong
+    #define ZSetWindowLong SetWindowLong
+    #define ZGWL_WNDPROC GWL_WNDPROC
+    typedef LONG ZLONG_PTR;
+#endif

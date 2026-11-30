@@ -804,8 +804,7 @@ MODULE void ghost_notes(void);
 // CODE-------------------------------------------------------------------
 
 EXPORT void change_machine(int whichmachine, int whichmemmap, FLAG user)
-{   int  i,
-         oldwide,
+{   int  oldwide,
          oldwidth, oldheight,
          x, y;
 #ifdef WIN32
@@ -885,232 +884,10 @@ EXPORT void change_machine(int whichmachine, int whichmemmap, FLAG user)
     }
 #endif
 
-    // now reconfigure the machine according to sensed game
-
-    switch (machine)
-    {
-    case INTERTON:
-        if
-        (   whichgame == I_TETRISPOS1
-         || whichgame == I_TETRISPOS2
-         || whichgame == I_TETRISPOS3
-        )
-        {   machines[machine].digipos[0] = 0x0C;
-            machines[machine].digipos[1] = 0x34;
-            machines[machine].digipos[2] = 0x58;
-        } else
-        {   machines[machine].digipos[0] =    1;
-            machines[machine].digipos[1] =  112;
-            machines[machine].digipos[2] =  225;
-        }
-    acase ELEKTOR:
-        if
-        (   whichgame == ENTERPRISE1POS1
-         || whichgame == ENTERPRISE1POS2
-         || whichgame == HAMISH1POS1
-         || whichgame == HAMISH1POS2
-         || whichgame == HAMISH1POS3
-         || whichgame == LAUNCHINGPOS1
-         || whichgame == LAUNCHINGPOS2
-        )
-        {   machines[machine].digipos[0] =   0;
-            machines[machine].digipos[1] =   1;
-         // machines[machine].digipos[2] = 225;
-        } else
-        {   machines[machine].digipos[0] =   1;
-            machines[machine].digipos[1] = 111;
-         // machines[machine].digipos[2] = 225;
-    }   }
-
-    ppc = machines[machine].ppc;
-    if (whichgame == -1)
-    {   if (machine == ARCADIA || machine == INTERTON)
-        {   cpl = 227;
-        } elif (machine == ELEKTOR)
-        {   cpl = 226;
-        }
-        for (i = 0; i < 6; i++)
-        {   p1sprcol[i] =
-            p2sprcol[i] = 0;
-        }
-        for (i = 0; i < 4; i++)
-        {   p1bgcol[i]  =
-            p2bgcol[i]  = 0;
-        }
-        key1            = GUESTKEY_2;
-        key2            = GUESTKEY_1;
-        key3            = GUESTKEY_3;
-        key4            = GUESTKEY_0;
-        sensitivity[0]  =
-        sensitivity[1]  = SENSITIVITY_DEFAULT;
-        firstrow        = 26;
-        lastrow         = -1;
-        udgflips        =
-        spriteflips     = 0;
-        for (i = 0; i < 4; i++)
-        {   protect[    i] =
-            multisprite[i] = FALSE;
-        }
-        pipbug_periph   = PERIPH_PRINTER;
-        whichoverlay    = memmapinfo[memmap].overlay;
-        /* We don't set these:
-            elektor_biosver
-            pipbug_biosver
-            pipbug_baudrate
-            pipbug_vdu
-            binbug_biosver
-            binbug_baudrate
-            cpb
-            cd2650_biosver
-            cd2650_vdu
-            phunsy_biosver
-            selbst_biosver
-            region
-            flagline
-            darkenbg
-            si50_io
-            si50_is
-            si50_id
-            fastselbst */
-    } else
-    {   switch (machine)
-        {
-        case ARCADIA:
-            if (known[whichgame].bios != REGION_ANY)
-            {   region    = (ULONG) known[whichgame].bios;
-            }
-            flagline      =         known[whichgame].flagline;
-        acase INTERTON:
-            darkenbg      =         known[whichgame].flagline;
-        acase ELEKTOR:
-            elektor_biosver =       known[whichgame].bios;
-            darkenbg      =         known[whichgame].flagline;
-            if (whichgame == SUBMARINESRACINGPOS)
-            {   ppc       = 2;
-            }
-        acase PIPBUG: pipbug_biosver  = known[whichgame].bios;
-                      if (known[whichgame].swapped == PIPBUG_BAUDRATE_ANY)
-                      {   switch (pipbug_biosver)
-                          {
-                          case  PIPBUG_ARTEMIS:     pipbug_baudrate = PIPBUG_BAUDRATE_4800;
-                          acase PIPBUG_HYBUG:       pipbug_baudrate = PIPBUG_BAUDRATE_300;
-                          acase PIPBUG_PIPBUG1BIOS: pipbug_baudrate = BAUDRATE_DEFAULTPIPBUG1;
-                          acase PIPBUG_PIPBUG2BIOS: pipbug_baudrate = BAUDRATE_DEFAULTPIPBUG2;
-                      }   }
-                      else
-                      {   pipbug_baudrate = known[whichgame].swapped;
-                      }
-                      if (known[whichgame].flagline != VDU_ANY)
-                      {   pipbug_vdu      = known[whichgame].flagline;
-                      }
-                      switch (pipbug_vdu)
-                      {
-                      case  VDU_ELEKTERMINAL:  docommand2(MENUOPT_ELEKTERMINAL);
-                      acase VDU_LCVDU_NARROW:  docommand2(MENUOPT_LCVDU_NARROW);
-                      acase VDU_LCVDU_WIDE:    docommand2(MENUOPT_LCVDU_WIDE);
-                      acase VDU_RADIOBULLETIN: docommand2(MENUOPT_RADIOBULLETIN);
-                      acase VDU_SVT100:        docommand2(MENUOPT_SVT100);
-                      acase VDU_VT100:         docommand2(MENUOPT_VT100);
-                      }
-                      switch (whichgame)
-                      {
-                      case  FURNACEPOS1:
-                      case  FURNACEPOS2:
-                      case  FURNACEPOS3:      pipbug_periph = PERIPH_FURNACE;
-                      acase LINEARISATIEPOS1:
-                      case  LINEARISATIEPOS2: pipbug_periph = PERIPH_LINEARISATIE;
-                      acase MAGNETOMETERPOS:  pipbug_periph = PERIPH_MAGNETOMETER;
-                      adefault:               pipbug_periph = PERIPH_PRINTER;
-                      }
-        acase BINBUG: binbug_biosver  = known[whichgame].bios;
-                      if (known[whichgame].swapped == BINBUG_BAUDRATE_ANY)
-                      {   switch (binbug_biosver)
-                          {
-                          case BINBUG_61:  binbug_baudrate = BINBUG_BAUDRATE_150;
-                                           cpb             = 6667; // 6666.6' CPU cycles per teletype bit (150 baud at 1 MHz or 300 baud at 2 MHz)
-                          adefault:        binbug_baudrate = BINBUG_BAUDRATE_300;
-                                           cpb             = 3333; // 3333.3' CPU cycles per teletype bit (300 baud at 1 MHz or 600 baud at 2 MHz)
-                      }   }
-                      else
-                      {   binbug_baudrate = known[whichgame].swapped;
-                      }
-        acase INSTRUCTOR:
-            si50_id        = (int)    known[whichgame].spriteflips;
-            si50_is        = (int)    known[whichgame].udgflips;
-            si50_io        =          known[whichgame].flagline;
-        acase CD2650:
-            cd2650_biosver =          known[whichgame].bios;
-            cd2650_vdu     =          known[whichgame].flagline;
-        acase PHUNSY:
-            phunsy_biosver =          known[whichgame].bios;
-            startaddr_h    = (UBYTE) (known[whichgame].startaddr / 256);
-            startaddr_l    = (UBYTE) (known[whichgame].startaddr % 256);
-        acase SELBST:
-            selbst_biosver =          known[whichgame].bios;
-            fastselbst     =          known[whichgame].flagline ? FALSE : TRUE;
-            machines[SELBST].cpf = fastselbst ? 20000.0 : 0.02;
-            // is update_speed() needed?
-        }
-        sensitivity[0]    =
-        sensitivity[1]    = (int)   known[whichgame].sensitivity;
-        analog            = (ULONG) known[whichgame].analog;
-        if (machine != PIPBUG)
-        {   swapped       = (ULONG) known[whichgame].swapped;
-        }
-        key1              = (int)   known[whichgame].key1;
-        key2              = (int)   known[whichgame].key2;
-        key3              = (int)   known[whichgame].key3;
-        key4              = (int)   known[whichgame].key4;
-        for (i = 0; i < 4; i++)
-        {   p1bgcol[i]    = (int)   known[whichgame].p1bgcol[i];
-            p2bgcol[i]    = (int)   known[whichgame].p2bgcol[i];
-        }
-        for (i = 0; i < 6; i++)
-        {   p1sprcol[i]   = (int)   known[whichgame].p1sprcol[i];
-            p2sprcol[i]   = (int)   known[whichgame].p2sprcol[i];
-        }
-        if (known[whichgame].firstcodecomment != -1)
-        {   // assert(known[whichgame].lastcodecomment != -1);
-            for (i = known[whichgame].firstcodecomment; i <= known[whichgame].lastcodecomment; i++)
-            {   memflags[codecomment[i].address] |= COMMENTED;
-        }   }
-        whichoverlay      = (int)   known[whichgame].whichoverlay;
-        if ((machine == ARCADIA || machine == INTERTON || machine == ELEKTOR) && known[whichgame].cpl)
-        {   cpl           = (int)   known[whichgame].cpl;
-        } else
-        {   cpl           = 227;
-        }
-
-        if (machine != PIPBUG && machine != INSTRUCTOR) // because these machines use these known[] structure fields for other purposes
-        {   if (known[whichgame].demultiplex || known[whichgame].spriteflips || known[whichgame].udgflips)
-            {   firstrow    =  known[whichgame].firstrow;
-                lastrow     =  known[whichgame].lastrow;
-                udgflips    =  known[whichgame].udgflips;
-                spriteflips =  known[whichgame].spriteflips;
-                if (machine == INTERTON || machine == ELEKTOR)
-                {   multisprite[0] = (known[whichgame].demultiplex & 0x80) ? TRUE : FALSE;
-                    multisprite[1] = (known[whichgame].demultiplex & 0x40) ? TRUE : FALSE;
-                    multisprite[2] = (known[whichgame].demultiplex & 0x20) ? TRUE : FALSE;
-                    multisprite[3] = (known[whichgame].demultiplex & 0x10) ? TRUE : FALSE;
-                    protect[    0] = (known[whichgame].demultiplex & 0x08) ? FALSE : TRUE;
-                    protect[    1] = (known[whichgame].demultiplex & 0x04) ? FALSE : TRUE;
-                    protect[    2] = (known[whichgame].demultiplex & 0x02) ? FALSE : TRUE;
-                    protect[    3] = (known[whichgame].demultiplex & 0x01) ? FALSE : TRUE;
-                } elif (machine == ARCADIA)
-                {   protect[0]     = (known[whichgame].demultiplex & 0x08) ? TRUE : FALSE;
-                    protect[1]     = (known[whichgame].demultiplex & 0x04) ? TRUE : FALSE;
-                    protect[2]     = (known[whichgame].demultiplex & 0x02) ? TRUE : FALSE;
-                    protect[3]     = (known[whichgame].demultiplex & 0x01) ? TRUE : FALSE;
-            }   }
-            else
-            {   spriteflips = 0;
-                udgflips = 0;
-        }   }
-
 #ifdef VERBOSE
-        zprintf(TEXTPEN_VERBOSE, "Autosensed game #%d.\n", whichgame);
+    zprintf(TEXTPEN_VERBOSE, "Autosensed game #%d.\n", whichgame);
 #endif
-    }
+    configure();
 
     if (machines[machine].drives < 1)
     {   drive[0].inserted = FALSE;
@@ -2856,7 +2633,7 @@ EXPORT void papertape_settitle(void)
 
     for (k = 0; k < ((machine == TWIN) ? 2 : 1); k++) // these parentheses are needed!
     {   if (papertapemode[k] != TAPEMODE_NONE && fn_tape[2 + k])
-        {   length = strlen(fn_tape[2 + k]);
+        {   length = (int) strlen(fn_tape[2 + k]);
             j = 0;
             for (i = length - 1; i >= 0; i--)
             {   if (fn_tape[2 + k][i] == '\\' || fn_tape[2 + k][i] == '/' || fn_tape[2 + k][i] == ':')
@@ -4678,7 +4455,7 @@ EXPORT void handle_keydown(UWORD code)
             {   queuekeystrokes = TRUE;
                 updatemenu(MENUITEM_QUEUEKEYSTROKES);
             }
-            length = strlen(hostmachines[machine].titlebartext);
+            length = (int) strlen(hostmachines[machine].titlebartext);
             for (i = 0; i < length; i++)
             {   if (machine != TWIN && lowercase)
                 {   thequeue[queuepos++] = hostmachines[machine].titlebartext[i];
@@ -5031,7 +4808,7 @@ EXPORT void update_memory(FLAG force)
     }
 
     oldregionstart = regionstart;
-    regionlevel = SendMessage
+    regionlevel = (ULONG) SendMessage
     (   GetDlgItem(subwin[SUBWINDOW_MEMORY].hwnd, IDC_MEMREGION),
         TBM_GETPOS,
         0,
@@ -6955,3 +6732,226 @@ EXPORT void expect_cpu(int expected)
         }
         tt = iar; iar = other_iar; other_iar = tt;
 }   }
+
+EXPORT void configure(void)
+{   int i;
+
+    switch (machine)
+    {
+    case INTERTON:
+        if
+        (   whichgame == I_TETRISPOS1
+         || whichgame == I_TETRISPOS2
+         || whichgame == I_TETRISPOS3
+        )
+        {   machines[machine].digipos[0] = 0x0C;
+            machines[machine].digipos[1] = 0x34;
+            machines[machine].digipos[2] = 0x58;
+        } else
+        {   machines[machine].digipos[0] =    1;
+            machines[machine].digipos[1] =  112;
+            machines[machine].digipos[2] =  225;
+        }
+    acase ELEKTOR:
+        if
+        (   whichgame == ENTERPRISE1POS1
+         || whichgame == ENTERPRISE1POS2
+         || whichgame == HAMISH1POS1
+         || whichgame == HAMISH1POS2
+         || whichgame == HAMISH1POS3
+         || whichgame == LAUNCHINGPOS1
+         || whichgame == LAUNCHINGPOS2
+        )
+        {   machines[machine].digipos[0] =   0;
+            machines[machine].digipos[1] =   1;
+         // machines[machine].digipos[2] = 225;
+        } else
+        {   machines[machine].digipos[0] =   1;
+            machines[machine].digipos[1] = 111;
+         // machines[machine].digipos[2] = 225;
+    }   }
+
+    ppc = machines[machine].ppc;
+    if (whichgame == -1)
+    {   if (machine == ARCADIA || machine == INTERTON)
+        {   cpl = 227;
+        } elif (machine == ELEKTOR)
+        {   cpl = 226;
+        }
+        for (i = 0; i < 6; i++)
+        {   p1sprcol[i] =
+            p2sprcol[i] = 0;
+        }
+        for (i = 0; i < 4; i++)
+        {   p1bgcol[i]  =
+            p2bgcol[i]  = 0;
+        }
+        key1            = GUESTKEY_2;
+        key2            = GUESTKEY_1;
+        key3            = GUESTKEY_3;
+        key4            = GUESTKEY_0;
+        sensitivity[0]  =
+        sensitivity[1]  = SENSITIVITY_DEFAULT;
+        firstrow        = 26;
+        lastrow         = -1;
+        udgflips        =
+        spriteflips     = 0;
+        for (i = 0; i < 4; i++)
+        {   protect[    i] =
+            multisprite[i] = FALSE;
+        }
+        pipbug_periph   = PERIPH_PRINTER;
+        whichoverlay    = memmapinfo[memmap].overlay;
+        /* We don't set these:
+            elektor_biosver
+            pipbug_biosver
+            pipbug_baudrate
+            pipbug_vdu
+            binbug_biosver
+            binbug_baudrate
+            cpb
+            cd2650_biosver
+            cd2650_vdu
+            phunsy_biosver
+            selbst_biosver
+            region
+            flagline
+            darkenbg
+            si50_io
+            si50_is
+            si50_id
+            fastselbst */
+    } else
+    {   switch (machine)
+        {
+        case ARCADIA:
+            if (known[whichgame].bios != REGION_ANY)
+            {   region    = (ULONG) known[whichgame].bios;
+            }
+            flagline      =         known[whichgame].flagline;
+        acase INTERTON:
+            darkenbg      =         known[whichgame].flagline;
+        acase ELEKTOR:
+            elektor_biosver =       known[whichgame].bios;
+            darkenbg      =         known[whichgame].flagline;
+            if (whichgame == SUBMARINESRACINGPOS)
+            {   ppc       = 2;
+            }
+        acase PIPBUG: pipbug_biosver  = known[whichgame].bios;
+                      if (known[whichgame].swapped == PIPBUG_BAUDRATE_ANY)
+                      {   switch (pipbug_biosver)
+                          {
+                          case  PIPBUG_ARTEMIS:     pipbug_baudrate = PIPBUG_BAUDRATE_4800;
+                          acase PIPBUG_HYBUG:       pipbug_baudrate = PIPBUG_BAUDRATE_300;
+                          acase PIPBUG_PIPBUG1BIOS: pipbug_baudrate = BAUDRATE_DEFAULTPIPBUG1;
+                          acase PIPBUG_PIPBUG2BIOS: pipbug_baudrate = BAUDRATE_DEFAULTPIPBUG2;
+                      }   }
+                      else
+                      {   pipbug_baudrate = known[whichgame].swapped;
+                      }
+                      if (known[whichgame].flagline != VDU_ANY)
+                      {   pipbug_vdu      = known[whichgame].flagline;
+                      }
+                      switch (pipbug_vdu)
+                      {
+                      case  VDU_ELEKTERMINAL:  docommand2(MENUOPT_ELEKTERMINAL);
+                      acase VDU_LCVDU_NARROW:  docommand2(MENUOPT_LCVDU_NARROW);
+                      acase VDU_LCVDU_WIDE:    docommand2(MENUOPT_LCVDU_WIDE);
+                      acase VDU_RADIOBULLETIN: docommand2(MENUOPT_RADIOBULLETIN);
+                      acase VDU_SVT100:        docommand2(MENUOPT_SVT100);
+                      acase VDU_VT100:         docommand2(MENUOPT_VT100);
+                      }
+                      switch (whichgame)
+                      {
+                      case  FURNACEPOS1:
+                      case  FURNACEPOS2:
+                      case  FURNACEPOS3:      pipbug_periph = PERIPH_FURNACE;
+                      acase LINEARISATIEPOS1:
+                      case  LINEARISATIEPOS2: pipbug_periph = PERIPH_LINEARISATIE;
+                      acase MAGNETOMETERPOS:  pipbug_periph = PERIPH_MAGNETOMETER;
+                      adefault:               pipbug_periph = PERIPH_PRINTER;
+                      }
+        acase BINBUG: binbug_biosver  = known[whichgame].bios;
+                      if (known[whichgame].swapped == BINBUG_BAUDRATE_ANY)
+                      {   switch (binbug_biosver)
+                          {
+                          case BINBUG_61:  binbug_baudrate = BINBUG_BAUDRATE_150;
+                                           cpb             = 6667; // 6666.6' CPU cycles per teletype bit (150 baud at 1 MHz or 300 baud at 2 MHz)
+                          adefault:        binbug_baudrate = BINBUG_BAUDRATE_300;
+                                           cpb             = 3333; // 3333.3' CPU cycles per teletype bit (300 baud at 1 MHz or 600 baud at 2 MHz)
+                      }   }
+                      else
+                      {   binbug_baudrate = known[whichgame].swapped;
+                      }
+        acase INSTRUCTOR:
+            si50_id        = (int)    known[whichgame].spriteflips;
+            si50_is        = (int)    known[whichgame].udgflips;
+            si50_io        =          known[whichgame].flagline;
+        acase CD2650:
+            cd2650_biosver =          known[whichgame].bios;
+            cd2650_vdu     =          known[whichgame].flagline;
+        acase PHUNSY:
+            phunsy_biosver =          known[whichgame].bios;
+            startaddr_h    = (UBYTE) (known[whichgame].startaddr / 256);
+            startaddr_l    = (UBYTE) (known[whichgame].startaddr % 256);
+        acase SELBST:
+            selbst_biosver =          known[whichgame].bios;
+            fastselbst     =          known[whichgame].flagline ? FALSE : TRUE;
+            machines[SELBST].cpf = fastselbst ? 20000.0 : 0.02;
+            // is update_speed() needed?
+        }
+        sensitivity[0]    =
+        sensitivity[1]    = (int)   known[whichgame].sensitivity;
+        analog            = (ULONG) known[whichgame].analog;
+        if (machine != PIPBUG)
+        {   swapped       = (ULONG) known[whichgame].swapped;
+        }
+        key1              = (int)   known[whichgame].key1;
+        key2              = (int)   known[whichgame].key2;
+        key3              = (int)   known[whichgame].key3;
+        key4              = (int)   known[whichgame].key4;
+        for (i = 0; i < 4; i++)
+        {   p1bgcol[i]    = (int)   known[whichgame].p1bgcol[i];
+            p2bgcol[i]    = (int)   known[whichgame].p2bgcol[i];
+        }
+        for (i = 0; i < 6; i++)
+        {   p1sprcol[i]   = (int)   known[whichgame].p1sprcol[i];
+            p2sprcol[i]   = (int)   known[whichgame].p2sprcol[i];
+        }
+        if (known[whichgame].firstcodecomment != -1)
+        {   // assert(known[whichgame].lastcodecomment != -1);
+            for (i = known[whichgame].firstcodecomment; i <= known[whichgame].lastcodecomment; i++)
+            {   memflags[codecomment[i].address] |= COMMENTED;
+        }   }
+        whichoverlay      = (int)   known[whichgame].whichoverlay;
+        if ((machine == ARCADIA || machine == INTERTON || machine == ELEKTOR) && known[whichgame].cpl)
+        {   cpl           = (int)   known[whichgame].cpl;
+        } else
+        {   cpl           = 227;
+        }
+
+        if (machine != PIPBUG && machine != INSTRUCTOR) // because these machines use these known[] structure fields for other purposes
+        {   if (known[whichgame].demultiplex || known[whichgame].spriteflips || known[whichgame].udgflips)
+            {   firstrow    =  known[whichgame].firstrow;
+                lastrow     =  known[whichgame].lastrow;
+                udgflips    =  known[whichgame].udgflips;
+                spriteflips =  known[whichgame].spriteflips;
+                if (machine == INTERTON || machine == ELEKTOR)
+                {   multisprite[0] = (known[whichgame].demultiplex & 0x80) ? TRUE : FALSE;
+                    multisprite[1] = (known[whichgame].demultiplex & 0x40) ? TRUE : FALSE;
+                    multisprite[2] = (known[whichgame].demultiplex & 0x20) ? TRUE : FALSE;
+                    multisprite[3] = (known[whichgame].demultiplex & 0x10) ? TRUE : FALSE;
+                    protect[    0] = (known[whichgame].demultiplex & 0x08) ? FALSE : TRUE;
+                    protect[    1] = (known[whichgame].demultiplex & 0x04) ? FALSE : TRUE;
+                    protect[    2] = (known[whichgame].demultiplex & 0x02) ? FALSE : TRUE;
+                    protect[    3] = (known[whichgame].demultiplex & 0x01) ? FALSE : TRUE;
+                } elif (machine == ARCADIA)
+                {   protect[0]     = (known[whichgame].demultiplex & 0x08) ? TRUE : FALSE;
+                    protect[1]     = (known[whichgame].demultiplex & 0x04) ? TRUE : FALSE;
+                    protect[2]     = (known[whichgame].demultiplex & 0x02) ? TRUE : FALSE;
+                    protect[3]     = (known[whichgame].demultiplex & 0x01) ? TRUE : FALSE;
+            }   }
+            else
+            {   spriteflips = 0;
+                udgflips = 0;
+}   }   }   }

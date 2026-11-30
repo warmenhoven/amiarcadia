@@ -76,6 +76,7 @@ IMPORT       int                   absxmin, absxmax,
                                    editscreen,
                                    filesize,
                                    firstrow,
+                                   fujinet,
                                    game,
                                    hidetop,
                                    hostcontroller[2],
@@ -424,6 +425,12 @@ MODULE void arcadia_endofframe(void)
     {   arcadia_drawhelpgrid();
     }
 
+#ifdef _WIN64
+    if (fujinet)
+    {   fn_arcadia_set_ticks(cycles_2650);
+    }
+#endif
+
     endofframe(bgc);
 }
 
@@ -726,7 +733,7 @@ MODULE __inline void a_emuinput(void)
                    |  (memory[A_P1PALLADIUM ] & 0x0F);       // bits 3..0 -> bits  3..0 (masking not really needed)
         thesend[2] =   memory[A_P1PADDLE];                   // bits 7..0 -> bits  7..0
         thesend[3] =   memory[A_CONSOLE];                    // bits 7..0 -> bits  7..0
-        thesend[4] = strlen((const char*) netmsg_out);
+        thesend[4] = (UBYTE) strlen((const char*) netmsg_out);
 #ifdef LOGNETWORK
         zprintf(TEXTPEN_VERBOSE, "Server: Sending  $%02X, $%02X, $%02X, $%02X, %d.\n", thesend[0], thesend[1], thesend[2], thesend[3], thesend[4]);
 #endif
@@ -754,7 +761,7 @@ MODULE __inline void a_emuinput(void)
                    |  (memory[A_P2PALLADIUM ] & 0x0F);       // bits 3..0 -> bits  3..0 (masking not really needed)
         thesend[2] =   memory[A_P2PADDLE];                   // bits 7..0 -> bits  7..0
         thesend[3] = 0; // not used
-        thesend[4] = strlen((const char*) netmsg_out);
+        thesend[4] = (UBYTE) strlen((const char*) netmsg_out);
 #ifdef LOGNETWORK
         zprintf(TEXTPEN_VERBOSE, "Client: Sending  $%02X, $%02X, $%02X, $%02X, %d.\n", thesend[0], thesend[1], thesend[2], thesend[3], thesend[4]);
 #endif
@@ -856,7 +863,22 @@ EXPORT void arcadia_setmemmap(void)
         {   memory[i] = 0x40;
     }   }
 
-    if (usestubs)
+#ifdef _WIN64
+    if (fujinet)
+    {   if (fujinet_load())
+        {   whichgame = CONFIGPOS;
+            configure();
+            fujinet_loadconfig();
+            fn_arcadia_init();
+            DISCARD fn_arcadia_load_image(fujinet_config, 8192);
+        } else
+        {   say("Can't initialize FujiNet!");
+            fujinet = FALSE;
+            updatemenu(MENUITEM_FUJINET);
+    }   }
+#endif
+
+    if (!fujinet && usestubs)
     {   for (i = 0; i < 348; i++)
         {   memory[i] = a_bios[i];
     }   }
@@ -2330,6 +2352,12 @@ EXPORT void arcadia_stringchar(UBYTE data, int address)
 EXPORT void arcadia_reset(void)
 {   int i;
 
+#ifdef _WIN64
+    if (fujinet && fn_arcadia_reset)
+    {   fn_arcadia_reset();
+    }
+#endif
+
     spriteflip   =
     udgflip      = 0;
     /* This clearing helps avoid these problems:
@@ -2747,3 +2775,10 @@ EXPORT void arcadia_anypixel(void)
     else
     {   cpux++;
 }   }
+
+#ifdef _WIN64
+EXPORT void fujinet_loadconfig(void)
+{   memcpy( memory        ,  fujinet_config        , 4 * KILOBYTE);
+    memcpy(&memory[0x2000], &fujinet_config[0x1000], 4 * KILOBYTE);
+}
+#endif

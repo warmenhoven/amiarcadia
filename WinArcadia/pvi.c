@@ -1606,7 +1606,7 @@ MODULE void ie_emuinput(void)
         thesend[1] =  (memory[IE_P1RIGHTKEYS ] & 0x0F)        // bits 3..0 -> bits  3..0
                    |  (memory[IE_CONSOLE     ] & 0xF0);       // bits 7..4 -> bits  7..4
         thesend[2] =   pviread(PVI_P1PADDLE);                 // bits 7..0 -> bits  7..0
-        thesend[3] = strlen((const char*) netmsg_out);
+        thesend[3] = (UBYTE) strlen((const char*) netmsg_out);
 #ifdef LOGNETWORK
         zprintf(TEXTPEN_VERBOSE, "Server: Sending  $%02X, $%02X, $%02X, %d.\n", thesend[0], thesend[1], thesend[2], thesend[3]);
 #endif
@@ -1631,7 +1631,7 @@ MODULE void ie_emuinput(void)
                    |  (memory[IE_P2MIDDLEKEYS] & 0x0F);       // bits 3..0 -> bits  3..0
         thesend[1] =  (memory[IE_P2RIGHTKEYS ] & 0x0F);       // bits 3..0 -> bits  3..0
         thesend[2] =   pviread(PVI_P2PADDLE);                 // bits 7..0 -> bits  7..0
-        thesend[3] = strlen((const char*) netmsg_out);
+        thesend[3] = (UBYTE) strlen((const char*) netmsg_out);
 #ifdef LOGNETWORK
         zprintf(TEXTPEN_VERBOSE, "Client: Sending  $%02X, $%02X, $%02X, %d.\n", thesend[0], thesend[1], thesend[2], thesend[3]);
 #endif

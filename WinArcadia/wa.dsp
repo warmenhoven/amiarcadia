@@ -164,6 +164,18 @@ SOURCE=.\arcadia1.ico
 # End Source File
 # Begin Source File
 
+SOURCE=.\arcapp.h
+# End Source File
+# Begin Source File
+
+SOURCE=.\arcmap.c
+# End Source File
+# Begin Source File
+
+SOURCE=.\arcmap.h
+# End Source File
+# Begin Source File
+
 SOURCE=.\assembler.c
 # End Source File
 # Begin Source File
@@ -1397,6 +1409,50 @@ SOURCE=.\formats.c
 # Begin Source File
 
 SOURCE=.\frogger.ico
+# End Source File
+# Begin Source File
+
+SOURCE=.\fuji_mailbox.h
+# End Source File
+# Begin Source File
+
+SOURCE=.\fuji_mailbox_check.h
+# End Source File
+# Begin Source File
+
+SOURCE=.\fuji_mailbox_proto.h
+# End Source File
+# Begin Source File
+
+SOURCE=.\fujibus.c
+# End Source File
+# Begin Source File
+
+SOURCE=.\fujibus.h
+# End Source File
+# Begin Source File
+
+SOURCE=.\fujimail.c
+# End Source File
+# Begin Source File
+
+SOURCE=.\fujimail.h
+# End Source File
+# Begin Source File
+
+SOURCE=.\fujinet.c
+# End Source File
+# Begin Source File
+
+SOURCE=.\fujinet.h
+# End Source File
+# Begin Source File
+
+SOURCE=.\fujitcp.c
+# End Source File
+# Begin Source File
+
+SOURCE=.\fujitcp.h
 # End Source File
 # Begin Source File
 

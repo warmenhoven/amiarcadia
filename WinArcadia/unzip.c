@@ -55,7 +55,7 @@
 #define TRY_FREE(s, p)            { if (p) ZFREE(s, p); }
 #define MANY                      1440
 #define UPDBITS {s->bitb=b;s->bitk=k;}
-#define UPDIN {z->avail_in=n;z->total_in+=p-z->next_in;z->next_in=p;}
+#define UPDIN {z->avail_in=n;z->total_in+=(ULONG)(p-z->next_in);z->next_in=p;}
 #define UPDOUT {s->write=q;}
 #define UPDATE {UPDBITS UPDIN UPDOUT}
 #define LEAVE {UPDATE return inflate_flush(s,z,r);}
@@ -806,7 +806,7 @@ EXPORT unzFile unzOpen(const char* path)
 
 MODULE int unzlocal_getByte(FILE* fin, int* pi)
 {   unsigned char c;
-    int           err = fread(&c, 1, 1, fin);
+    int           err = (int) fread(&c, 1, 1, fin);
 
     if (err==1)
     {   *pi = (int) c;

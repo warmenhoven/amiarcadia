@@ -609,7 +609,7 @@ START:
         {   return FALSE;
         }
         if (pass == 2)
-        {   length = strlen(GraphBuffer);
+        {   length = (int) strlen(GraphBuffer);
             graphnesting++;
             for (i = 0; i < graphnesting; i++)
             {   GraphBuffer[length + i] = ' ';
@@ -629,7 +629,7 @@ START:
         {   return FALSE;
         }
         if (pass == 2)
-        {   length = strlen(GraphBuffer);
+        {   length = (int) strlen(GraphBuffer);
             graphnesting++;
             for (i = 0; i < graphnesting; i++)
             {   GraphBuffer[length + i] = ' ';
@@ -1964,7 +1964,7 @@ MODULE FLAG asm_calmdirective(void)
         {   return FALSE;
         }
         if (pass == 2)
-        {   length = strlen(GraphBuffer);
+        {   length = (int) strlen(GraphBuffer);
             graphnesting++;
             for (i = 0; i < graphnesting; i++)
             {   GraphBuffer[length + i] = ' ';
@@ -3542,7 +3542,7 @@ EXPORT int parsenumber(STRPTR stringptr)
     evalstring = stringptr;
     value = expr();
     if (assembling)
-    {   linecursor += evalstring - stringptr;
+    {   linecursor += (int) (evalstring - stringptr);
     }
 
     if
@@ -3676,7 +3676,7 @@ MODULE int factor(void) // this can be called recursively!
 MODULE FLAG compareit(STRPTR target, FLAG needspace)
 {   int length;
 
-    length = strlen(target);
+    length = (int) strlen(target);
 
     if
     (   !strnicmp((const char*) &LineBuffer[linecursor], target, length)
@@ -3970,7 +3970,7 @@ EXPORT void asmerror(STRPTR errorstring)
         zprintf(TEXTPEN_CLIOUTPUT, (const char*) entirestring);
         fwrite(entirestring, strlen((const char*) entirestring), 1, ListFileHandle);
         zprintf(TEXTPEN_CLIOUTPUT, "$%04X: ", ocursor);
-        thelength = strlen(LineBuffer);
+        thelength = (int) strlen(LineBuffer);
         if (thelength)
         {   for (i = 0; i < thelength; i++)
             {   if (LineBuffer[i] == HT)
@@ -4277,9 +4277,9 @@ DONE:
         i++;
     }
     strcpy((char*) &IncBuffer[incsize2], ENDMARKER);
-    incsize2 += strlen(ENDMARKER);
+    incsize2 += (int) strlen(ENDMARKER);
     strcpy((char*) &IncBuffer[incsize2], fn_inc);
-    incsize2 += strlen(fn_inc);
+    incsize2 += (int) strlen(fn_inc);
     IncBuffer[incsize2++] = LF;
     // don't add a null terminator!
 
@@ -4454,13 +4454,13 @@ EXPORT int parse_literal(STRPTR passedstring, int length)
     } elif (passedstring[0] == '0' && toupper(passedstring[1]) >= 'A' && toupper(passedstring[1]) <= 'F')          // 0FFFF format (MicroByte)
     {   return readnum_hex(    (STRPTR) &passedstring[1], length - 1);
     } elif (!strnicmp(passedstring, hexchars[style],  strlen(hexchars[style])))                                    // 'H'/16'/H' prefix
-    {   return readnum_hex(    (STRPTR) &passedstring[strlen(hexchars[style])], length - strlen(hexchars[style]));
+    {   return readnum_hex(    (STRPTR) &passedstring[strlen(hexchars[style])], length - (int) strlen(hexchars[style]));
     } elif (!strnicmp(passedstring, decchars[style],  strlen(decchars[style])))                                    // 'D'/10'/D' prefix
-    {   return readnum_decimal((STRPTR) &passedstring[strlen(decchars[style])], length - strlen(decchars[style]));
+    {   return readnum_decimal((STRPTR) &passedstring[strlen(decchars[style])], length - (int) strlen(decchars[style]));
     } elif (!strnicmp(passedstring, octchars[style],  strlen(octchars[style])))                                    // 'O'/8'/Q' prefix
-    {   return readnum_octal(  (STRPTR) &passedstring[strlen(octchars[style])], length - strlen(octchars[style]));
+    {   return readnum_octal(  (STRPTR) &passedstring[strlen(octchars[style])], length - (int) strlen(octchars[style]));
     } elif (!strnicmp(passedstring, binchars[style],  strlen(binchars[style])))                                    // 'B'/2'/B' prefix
-    {   return readnum_binary( (STRPTR) &passedstring[strlen(binchars[style])], length - strlen(binchars[style]));
+    {   return readnum_binary( (STRPTR) &passedstring[strlen(binchars[style])], length - (int) strlen(binchars[style]));
     } elif (passedstring[0] == '$' && length >= 2)                                                                 // $ prefix
     {   return readnum_hex(    (STRPTR) &passedstring[                      1], length -                       1);
     } elif (passedstring[0] == '!')                                                                                // ! prefix
@@ -4546,25 +4546,25 @@ MODULE int parseonenumber(STRPTR passedstring, int length)
         {   value = ocursor - 1;
     }   }
     elif (length > (int) strlen(hexchars[style]) && !strnicmp(passedstring, hexchars[style], strlen(hexchars[style])))
-    {   value = readnum_hex(    &passedstring[strlen(hexchars[style])], length - strlen(hexchars[style]));
+    {   value = readnum_hex(    &passedstring[strlen(hexchars[style])], length - (int) strlen(hexchars[style]));
         if (value == OUTOFRANGE)
         {   asmerror("invalid hex number");
             value = 0;
     }   }
     elif (length > (int) strlen(decchars[style]) && !strnicmp(passedstring, decchars[style], strlen(decchars[style])))
-    {   value = readnum_decimal(&passedstring[strlen(decchars[style])], length - strlen(decchars[style]));
+    {   value = readnum_decimal(&passedstring[strlen(decchars[style])], length - (int) strlen(decchars[style]));
         if (value == OUTOFRANGE)
         {   asmerror("invalid decimal number");
             value = 0;
     }   }
     elif (length > (int) strlen(octchars[style]) && !strnicmp(passedstring, octchars[style], strlen(octchars[style])))
-    {   value = readnum_octal(  &passedstring[strlen(octchars[style])], length - strlen(octchars[style]));
+    {   value = readnum_octal(  &passedstring[strlen(octchars[style])], length - (int) strlen(octchars[style]));
         if (value == OUTOFRANGE)
         {   asmerror("invalid octal number");
             value = 0;
     }   }
     elif (length > (int) strlen(binchars[style]) && !strnicmp(passedstring, binchars[style], strlen(binchars[style])))
-    {   value = readnum_binary( &passedstring[strlen(binchars[style])], length - strlen(binchars[style]));
+    {   value = readnum_binary( &passedstring[strlen(binchars[style])], length - (int) strlen(binchars[style]));
         if (value == OUTOFRANGE)
         {   asmerror("invalid binary number");
             value = 0;

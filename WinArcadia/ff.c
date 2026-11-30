@@ -1,7 +1,13 @@
 // INCLUDES---------------------------------------------------------------
 
 #include <windows.h>
-#include "dinput.h"
+#ifdef _WIN64
+    #include <initguid.h>
+    #define DIRECTINPUT_VERSION 0x0800
+    #include <dinput.h>
+#else
+    #include "dinput.h"
+#endif
 
 #include "ibm.h"
 
@@ -64,17 +70,20 @@ MODULE void acquire(int joy);
 
 EXPORT void ff_init(void)
 {   HRESULT hr;
-
+#ifdef _WIN64
+    hr = DirectInput8Create(GetModuleHandle(NULL), DIRECTINPUT_VERSION, &IID_IDirectInput8A, (void **) &lpdi, NULL);
+#else
     hr = DirectInputCreate(InstancePtr, DIRECTINPUT_VERSION, &lpdi, NULL);
+#endif
 #ifdef FFVERBOSE
     switch (hr)
     {
     case  DI_OK:                        zprintf(TEXTPEN_VERBOSE, "Opened DirectInput.\n");
-    acase DIERR_BETADIRECTINPUTVERSION: zprintf(TEXTPEN_ERROR,   "DirectInputCreate(): Beta version!\n");
-    acase DIERR_INVALIDPARAM:           zprintf(TEXTPEN_ERROR,   "DirectInputCreate(): Invalid parameter!\n");
-    acase DIERR_OLDDIRECTINPUTVERSION:  zprintf(TEXTPEN_ERROR,   "DirectInputCreate(): Old version!\n");
-    acase DIERR_OUTOFMEMORY:            zprintf(TEXTPEN_ERROR,   "DirectInputCreate(): Out of memory!\n");
-    adefault:                           zprintf(TEXTPEN_ERROR,   "DirectInputCreate(): Unknown error!\n");
+    acase DIERR_BETADIRECTINPUTVERSION: zprintf(TEXTPEN_ERROR,   "DirectInputCreate/DirectInput8Create(): Beta version!\n");
+    acase DIERR_INVALIDPARAM:           zprintf(TEXTPEN_ERROR,   "DirectInputCreate/DirectInput8Create(): Invalid parameter!\n");
+    acase DIERR_OLDDIRECTINPUTVERSION:  zprintf(TEXTPEN_ERROR,   "DirectInputCreate/DirectInput8Create(): Old version!\n");
+    acase DIERR_OUTOFMEMORY:            zprintf(TEXTPEN_ERROR,   "DirectInputCreate/DirectInput8Create(): Out of memory!\n");
+    adefault:                           zprintf(TEXTPEN_ERROR,   "DirectInputCreate/DirectInput8Create(): Unknown error!\n");
     }
 #endif
     if (hr != DI_OK)
@@ -87,10 +96,19 @@ EXPORT void ff_initjoys(void)
     joys    = 0;
     unit[0] =
     unit[1] = FALSE;
-    lpdi->lpVtbl->EnumDevices
+
+	if (lpdi == NULL || lpdi->lpVtbl == NULL)
+    {   // say("DirectInput interface is NULL!");
+        return;
+    }
+	lpdi->lpVtbl->EnumDevices
     (   lpdi,
+#ifdef _WIN64
+        DI8DEVTYPE_JOYSTICK,
+#else
         DIDEVTYPE_JOYSTICK,
-        DIEnumDevicesProc,
+#endif
+	    DIEnumDevicesProc,
         NULL,
         DIEDFL_ATTACHEDONLY
     );
@@ -154,7 +172,7 @@ BOOL CALLBACK DIEnumDevicesProc(LPCDIDEVICEINSTANCE lpddi, LPVOID pvRef)
 
     strcpy(joyname[joys], lpddi->tszProductName);
     // now remove trailing spaces
-    length = strlen(joyname[joys]);
+    length = (int) strlen(joyname[joys]);
     if (length >= 1)
     {   for (i = length - 1; i >= 0; i--)
         {   if (joyname[joys][i] == ' ')

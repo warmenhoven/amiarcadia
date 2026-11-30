@@ -1849,11 +1849,11 @@ DONE1:
 
 DONE2:
     memset(&drive[debugdrive].contents[whichfile * 64], 0, 12);
-    thelength = strlen(filepart);
+    thelength = (int) strlen(filepart);
     for (i = 0; i < thelength; i++)
     {   drive[debugdrive].contents[(whichfile * 64)     + i] = toupper(filepart[i]);
     }
-    thelength = strlen(extpart);
+    thelength = (int) strlen(extpart);
     for (i = 0; i < thelength; i++)
     {   drive[debugdrive].contents[(whichfile * 64) + 8 + i] = toupper(extpart[i]);
     }
@@ -2346,11 +2346,11 @@ DONE3:
     }
 
     memset(&drive[debugdrive].contents[whichfile * 64], 0, 64); // filename and extension in particular need clearing
-    thelength = strlen(filepart);
+    thelength = (int) strlen(filepart);
     for (i = 0; i < thelength; i++)
     {   drive[debugdrive].contents[(whichfile * 64)     + i] = toupper(filepart[i]);
     }
-    thelength = strlen(extpart);
+    thelength = (int) strlen(extpart);
     for (i = 0; i < thelength; i++)
     {   drive[debugdrive].contents[(whichfile * 64) + 8 + i] = toupper(extpart[i]);
     }

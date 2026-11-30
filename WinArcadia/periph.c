@@ -462,7 +462,7 @@ EXPORT void update_floppydrive(FLAG force, int whichdrive)
         }
         ch2_set(SUBWINDOW_FLOPPYDRIVE, IDC_DRIVE, whichdrive); // ordinal number in list
         if (drive[whichdrive].inserted && drive[whichdrive].fn_disk[0])
-        {   length = strlen(drive[whichdrive].fn_disk);
+        {   length = (int) strlen(drive[whichdrive].fn_disk);
             j = 0;
             for (i = length - 1; i >= 0; i--)
             {   if (drive[whichdrive].fn_disk[i] == ':' || drive[whichdrive].fn_disk[i] == CHAR_PARENT)

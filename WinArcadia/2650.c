@@ -309,6 +309,7 @@ IMPORT       int                      binbug_baudrate,
                                       connected,
                                       cpux, cpuy,
                                       fastcd2650,
+                                      fujinet,
                                       logbios,
                                       loginefficient,
                                       log_illegal,
@@ -1986,9 +1987,7 @@ MODULE __inline void cpu_emu(void)
                     friendly
                 );
                 set_pause(TYPE_LOG);
-        }   }
-        else
-        {   if ((psu & PSU_II) && !(r[0] & PSU_II))
+            } elif ((psu & PSU_II) && !(r[0] & PSU_II))
             {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
                 zprintf
                 (   TEXTPEN_LOG,
@@ -3236,8 +3235,9 @@ MODULE UBYTE cpuread_2650(int address)
 
     Reads to memory from the UVI/PVI do not go through this routine.
     Strictly speaking, we should use this routine for ALL CPU read
-    accesses, eg. reading opcodes/operands, relative addresses, etc.
-    Currently, we only use it for absolute accesses: LODA, STRA, etc.
+    accesses, eg. reading opcodes/operands, etc.
+    Currently, we only use it for absolute and relative accesses:
+    LODA/LODR, STRA/STRR, etc.
 
     Testing on an authentic Emerson Arcadia 2001 console has been
     undertaken to make the read/write property emulation as accurate as
@@ -3248,6 +3248,12 @@ MODULE UBYTE cpuread_2650(int address)
 
     Reads of unused ROM areas (eg. $0800..$0FFF for 2K ROMs) are not
     logged as illegal reads. */
+
+#ifdef _WIN64
+    if (fujinet && machine == ARCADIA && fn_arcadia_read(address, &t))
+    {   return t;
+    }
+#endif
 
 #ifdef GAMER
     address = (int) mirror_r[address];

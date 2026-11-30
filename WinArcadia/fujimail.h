@@ -1,0 +1,109 @@
+/* fujimail.h -- the mailbox service: hotspot decode, the SEQ/ACKSEQ interlock, and the DBC
+ * ROM-push receiver. The cartridge firmware and the MAME cart model share it; the port
+ * supplies what differs between them.
+ */
+
+#ifndef FUJIMAIL_H
+#define FUJIMAIL_H
+
+// stdbool.h
+typedef unsigned char bool;
+#define true 1
+#define false 0
+
+// stdint.h
+typedef signed char     int8_t;
+typedef unsigned char   uint8_t;
+typedef signed short    int16_t;
+typedef unsigned short  uint16_t;
+typedef signed long     int32_t;
+typedef unsigned long   uint32_t;
+#ifdef _MSC_VER
+typedef signed __int64   int64_t;
+typedef unsigned __int64 uint64_t;
+#else
+typedef signed long long int64_t;
+typedef unsigned long long uint64_t;
+#endif
+typedef unsigned char   uint8_t;
+typedef unsigned short  uint_least16_t;
+typedef unsigned long   uint_least32_t;
+#define INT8_MIN    (-127 - 1)
+#define INT8_MAX    127
+#define UINT8_MAX   255
+#define INT16_MIN   (-32767 - 1)
+#define INT16_MAX   32767
+#define UINT16_MAX  65535
+#define INT32_MIN   (-2147483647L - 1)
+#define INT32_MAX   2147483647L
+#define UINT32_MAX  4294967295UL
+
+#include "fujibus.h"
+
+#define FUJIMAIL_RX_MAX    1024
+
+/* Reported to the port purely so it can log; nothing depends on it. */
+typedef struct {
+    uint8_t device, command, nparam, seq, reply_cmd;
+    uint16_t txlen, rxlen;
+    int status;                 /* fb_status_t */
+    const uint8_t *rx;
+} fujimail_txn_t;
+
+typedef enum {
+    FUJIMAIL_DBC_OPEN,
+    FUJIMAIL_DBC_CLOSE,
+} fujimail_dbc_ev_t;
+
+typedef struct {
+    /* Publish one mailbox byte into the served cartridge window. */
+    void (*poke)(unsigned offset, uint8_t value);
+
+    bool (*link_up)(void);
+
+    fb_status_t (*transact)(uint8_t device, uint8_t command,
+                            const fb_param_t *params, unsigned nparams,
+                            const uint8_t *payload, uint16_t payload_len,
+                            uint32_t timeout_ms, fb_reply_t *reply);
+
+    /* No reply expected; ACKs push frames. */
+    void (*send_bare)(uint8_t device, uint8_t command,
+                      const uint8_t *payload, uint16_t payload_len);
+
+    /* A push stream is open(size) -> write* -> close; the port owns its storage. `stream`
+     * is FN_STREAM_ROM or FN_STREAM_CFG. open returns 0 or the FN_BOOT_ERR_* refusing it,
+     * before the ESP32 reads the file. close returns 0 once a stream-0 image is mapped and
+     * staged, else the FN_BOOT_ERR_*; READY is published only on 0. The staged image must
+     * not be served yet: the console is still running the client. */
+    uint8_t (*stream_open)(int stream, uint32_t size);
+    void (*stream_write)(int stream, const uint8_t *chunk, unsigned len);
+    uint8_t (*stream_close)(int stream, uint32_t got, bool aborted);
+
+    /* The client wrote FN_REG_BOOTLOCK = FN_BOOTLOCK_MAGIC: from now on
+     * FN_HOT_SWAP loads the staged image. */
+    void (*arm_swap)(void);
+
+    /* Optional. */
+    void (*wait_link_ms)(uint32_t ms);
+    void (*bootsel)(void);
+    void (*on_txn)(const fujimail_txn_t *txn);
+    void (*on_dbc)(fujimail_dbc_ev_t ev, int stream, uint32_t expect,
+                   unsigned got, bool aborted);
+    /* Optional: a write to one of the platform's registers (FN_REG_PLATFORM up).
+     * Keep new members last: the MAME devices fill this struct in order. */
+    void (*own_reg)(uint8_t reg, uint8_t value);
+} fujimail_port_t;
+
+void fujimail_init(const fujimail_port_t *port);
+
+/* Paint the magic bytes and clear the rest of the status pages. */
+void fujimail_paint(void);
+
+/* An arena offset in [FN_H_REGSEL, FN_H_DATA + 0xFF], already filtered by range and by
+ * whether the mailbox is live. FN_HOT_* are the caller's. */
+void fujimail_read_hotspot(uint16_t offset);
+
+/* Offer an inbound frame; true if it was a push frame and was consumed. */
+bool fujimail_inbound(const fb_reply_t *frame);
+
+#endif /* FUJIMAIL_H */

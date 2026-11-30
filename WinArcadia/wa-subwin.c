@@ -604,18 +604,17 @@ MODULE void clear_preview(HWND hwnd);
 MODULE void draw_note(int whichnote, int colour);
 MODULE void make_moretips(int kind, int elements, int firstgad, int howmany);
 
-MODULE BOOL CALLBACK   CPUMonitorDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
-MODULE BOOL CALLBACK       MemoryDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
-MODULE BOOL CALLBACK        MusicDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
-MODULE BOOL CALLBACK       OutputDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
-MODULE BOOL CALLBACK      PaletteDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
-MODULE BOOL CALLBACK  PSGsMonitorDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
-MODULE BOOL CALLBACK        SpeedDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
-MODULE BOOL CALLBACK       SpriteDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
-MODULE BOOL CALLBACK   XVIMonitorDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
+MODULE INT_PTR CALLBACK   CPUMonitorDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
+MODULE INT_PTR CALLBACK       MemoryDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
+MODULE INT_PTR CALLBACK        MusicDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
+MODULE INT_PTR CALLBACK       OutputDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
+MODULE INT_PTR CALLBACK      PaletteDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
+MODULE INT_PTR CALLBACK  PSGsMonitorDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
+MODULE INT_PTR CALLBACK        SpeedDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
+MODULE INT_PTR CALLBACK       SpriteDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
+MODULE INT_PTR CALLBACK   XVIMonitorDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
 
 LRESULT CALLBACK RichEditProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
-
 // CODE-------------------------------------------------------------------
 
 EXPORT void view_monitor(int kind)
@@ -1315,7 +1314,7 @@ EXPORT void update_notation(void)
     update_monitor(TRUE);
 }
 
-MODULE BOOL CALLBACK MemoryDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
+MODULE INT_PTR CALLBACK MemoryDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {   TRANSIENT PAINTSTRUCT localps;
     PERSIST   LONG        gid;
     PERSIST   int         i,
@@ -1415,13 +1414,13 @@ MODULE BOOL CALLBACK MemoryDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARA
         repaintmemmap = TRUE;
     return FALSE;
     case WM_HSCROLL:
-        gid = GetWindowLong((HWND) lParam, GWL_ID);
+        gid = (LONG) ZGetWindowLong((HWND) lParam, GWL_ID);
         if (gid == IDC_MEMREGION)
         {   update_memory(TRUE);
         }
     return FALSE;
     case WM_CTLCOLORSTATIC:
-        gid = GetWindowLong((HWND) lParam, GWL_ID);
+        gid = (LONG) ZGetWindowLong((HWND) lParam, GWL_ID);
         switch (gid)
         {
         case IDL_MEM_1ST:
@@ -1549,7 +1548,7 @@ MODULE BOOL CALLBACK MemoryDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARA
     return TRUE;
 }
 
-MODULE BOOL CALLBACK CPUMonitorDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
+MODULE INT_PTR CALLBACK CPUMonitorDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {   TRANSIENT PAINTSTRUCT localps;
     PERSIST   LONG        gid;
     PERSIST   int         i,
@@ -1643,7 +1642,7 @@ MODULE BOOL CALLBACK CPUMonitorDlgProc(HWND hwnd, UINT Message, WPARAM wParam, L
         DISCARD EndPaint(hwnd, &localps);
     return FALSE; // important!
     case WM_CTLCOLORSTATIC:
-        gid = GetWindowLong((HWND) lParam, GWL_ID);
+        gid = (LONG) ZGetWindowLong((HWND) lParam, GWL_ID);
         for (i = CPU_FIRSTMONGAD; i <= CPU_LASTMONGAD; i++)
         {   if (ibmgad[i] == gid)
             {   if (getmoncolour(i, &whichemupen, &whichemubrush))
@@ -1740,7 +1739,7 @@ MODULE BOOL CALLBACK CPUMonitorDlgProc(HWND hwnd, UINT Message, WPARAM wParam, L
     return TRUE;
 }
 
-MODULE BOOL CALLBACK PSGsMonitorDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
+MODULE INT_PTR CALLBACK PSGsMonitorDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {   TRANSIENT PAINTSTRUCT localps;
     PERSIST   LONG        gid;
     PERSIST   int         address,
@@ -1823,7 +1822,7 @@ MODULE BOOL CALLBACK PSGsMonitorDlgProc(HWND hwnd, UINT Message, WPARAM wParam, 
                 break; // for speed
         }   }
     acase WM_CTLCOLORSTATIC:
-        gid = GetWindowLong((HWND) lParam, GWL_ID);
+        gid = (LONG) ZGetWindowLong((HWND) lParam, GWL_ID);
 
         whichaddr = OUTOFRANGE;
         for (i = PSGS_FIRSTMONGAD; i <= PSGS_LASTMONGAD; i++)
@@ -1901,7 +1900,7 @@ MODULE BOOL CALLBACK PSGsMonitorDlgProc(HWND hwnd, UINT Message, WPARAM wParam, 
     return TRUE;
 }
 
-MODULE BOOL CALLBACK XVIMonitorDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
+MODULE INT_PTR CALLBACK XVIMonitorDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {   TRANSIENT PAINTSTRUCT localps;
     PERSIST   LONG        gid;
     PERSIST   int         i,
@@ -2043,7 +2042,7 @@ MODULE BOOL CALLBACK XVIMonitorDlgProc(HWND hwnd, UINT Message, WPARAM wParam, L
                 break; // for speed
         }   }
     acase WM_CTLCOLORSTATIC:
-        gid = GetWindowLong((HWND) lParam, GWL_ID);
+        gid = (LONG) ZGetWindowLong((HWND) lParam, GWL_ID);
 
         whichaddr = OUTOFRANGE;
         for (i = XVI_FIRSTMONGAD; i <= XVI_LASTMONGAD; i++)
@@ -2134,7 +2133,7 @@ MODULE BOOL CALLBACK XVIMonitorDlgProc(HWND hwnd, UINT Message, WPARAM wParam, L
     return TRUE;
 }
 
-MODULE BOOL CALLBACK PaletteDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
+MODULE INT_PTR CALLBACK PaletteDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {   TRANSIENT int    i,
                      number;
     TRANSIENT LONG   gid;
@@ -2373,7 +2372,7 @@ MODULE BOOL CALLBACK PaletteDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPAR
         do_autopause(wParam, lParam);
     return TRUE;
     case WM_CTLCOLORSTATIC:
-        gid = GetWindowLong((HWND) lParam, GWL_ID);
+        gid = (LONG) ZGetWindowLong((HWND) lParam, GWL_ID);
 
         if (gid == IDC_PALETTEPREVIEW)
         {   wincolour = ((pencolours[colourset][palettepen] & 0x00FF0000) >> 16)
@@ -2400,7 +2399,7 @@ MODULE BOOL CALLBACK PaletteDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPAR
     return FALSE;
 }   }
 
-MODULE BOOL CALLBACK SpeedDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
+MODULE INT_PTR CALLBACK SpeedDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {   FAST    HICON localhicon;
     PERSIST int   oldspeed, newspeed;
 
@@ -2517,7 +2516,7 @@ MODULE BOOL CALLBACK SpeedDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM
             if (pipbug_biosver != PIPBUG_HYBUG && pipbug_biosver != PIPBUG_PIPBUG1BIOS && pipbug_biosver != PIPBUG_PIPBUG2BIOS)
             {   EnableWindow(GetDlgItem(hwnd, IDC_PIPBUG_300BAUD), FALSE);
             }
-            if (pipbug_biosver != PIPBUG_ARTEMIS && PIPBUG_PIPBUG1BIOS)
+            if (pipbug_biosver != PIPBUG_ARTEMIS && pipbug_biosver != PIPBUG_PIPBUG1BIOS)
             {   EnableWindow(GetDlgItem(hwnd, IDC_PIPBUG_4800BAUD), FALSE);
             }
         acase BINBUG:
@@ -2537,7 +2536,7 @@ MODULE BOOL CALLBACK SpeedDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM
         do_autopause(wParam, lParam);
     acase WM_HSCROLL:
         if (lParam == (long) GetDlgItem(hwnd, IDC_ADJUSTSPEED))
-        {   speedup = SendMessage
+        {   speedup = (int) SendMessage
             (   GetDlgItem(hwnd, IDC_ADJUSTSPEED),
                 TBM_GETPOS,
                 0,
@@ -2557,7 +2556,7 @@ MODULE BOOL CALLBACK SpeedDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM
 
             settitle();
         } elif (lParam == (long) GetDlgItem(hwnd, IDC_FRAMESKIP))
-        {   frameskip = SendMessage
+        {   frameskip = (int) SendMessage
             (   GetDlgItem(hwnd, IDC_FRAMESKIP),
                 TBM_GETPOS,
                 0,
@@ -2570,7 +2569,7 @@ MODULE BOOL CALLBACK SpeedDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM
                 SetDlgItemText(hwnd, IDC_FRAMESKIP_NUM, gtempstring);
         }   }
         elif (lParam == (long) GetDlgItem(hwnd, IDC_CPL))
-        {   cpl = SendMessage
+        {   cpl = (int) SendMessage
             (   GetDlgItem(hwnd, IDC_CPL),
                 TBM_GETPOS,
                 0,
@@ -2639,7 +2638,7 @@ MODULE BOOL CALLBACK SpeedDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM
     return TRUE;
 }
 
-MODULE BOOL CALLBACK SpriteDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
+MODULE INT_PTR CALLBACK SpriteDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {   TRANSIENT LONG        gid;
     TRANSIENT FLAG        ok           = FALSE;
     TRANSIENT PAINTSTRUCT localps;
@@ -2761,7 +2760,7 @@ MODULE BOOL CALLBACK SpriteDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARA
         move_subwindow(SUBWINDOW_SPRITES);
     return FALSE;
     case WM_CTLCOLORSTATIC:
-        gid = GetWindowLong((HWND) lParam, GWL_ID);
+        gid = (LONG) ZGetWindowLong((HWND) lParam, GWL_ID);
         x = (gid - IDC_SPR_11) % 8;
         y = (gid - IDC_SPR_11) / 8;
 
@@ -2874,9 +2873,9 @@ MODULE BOOL CALLBACK SpriteDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARA
         palettepen = sprviewcolour;
         edit_palette();
     acase WM_HSCROLL:
-        gid = GetWindowLong((HWND) lParam, GWL_ID);
+        gid = (LONG) ZGetWindowLong((HWND) lParam, GWL_ID);
         if (gid == IDC_WHICHSPRITE)
-        {   viewingsprite = SendMessage
+        {   viewingsprite = (int) SendMessage
             (   GetDlgItem(subwin[SUBWINDOW_SPRITES].hwnd, IDC_WHICHSPRITE),
                 TBM_GETPOS,
                 0,
@@ -3004,7 +3003,7 @@ EXPORT void setfont(HWND hwnd, int gid)
     adefault:           DISCARD SendMessage(GetDlgItem(hwnd, gid), WM_SETFONT, (WPARAM) hFont,        MAKELPARAM(FALSE, 0));
 }   }
 
-MODULE BOOL CALLBACK MusicDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
+MODULE INT_PTR CALLBACK MusicDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {   PAINTSTRUCT localps;
     ULONG       scancode;
 
@@ -3052,11 +3051,11 @@ MODULE BOOL CALLBACK MusicDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM
         reghost = TRUE;
     return FALSE; // important!
     case WM_KEYDOWN:
-        scancode = (lParam & 33488896) >> 16;
+        scancode = (ULONG) ((lParam & 33488896) >> 16);
         handle_keydown(scancode);
     return FALSE;
     case WM_KEYUP:
-        scancode = (lParam & 33488896) >> 16;
+        scancode = (ULONG) ((lParam & 33488896) >> 16);
         handle_keyup(scancode);
     return FALSE;
     case WM_MOVE:
@@ -3232,7 +3231,7 @@ EXPORT void ghost_bar(int whichbar)
     ReleaseDC(GetDlgItem(subwin[SUBWINDOW_MUSIC].hwnd, IDC_STAVE), StaveRastPtr);
 }
 
-MODULE BOOL CALLBACK OutputDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
+MODULE INT_PTR CALLBACK OutputDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {   int         gid,
                 length,
                 value;
@@ -3361,7 +3360,7 @@ MODULE BOOL CALLBACK OutputDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARA
             clip_close();
             free(clipstring);
         acase IDC_COPYSELECTION:
-            sel   = SendMessage(RichTextGadget, EM_GETSEL, 0, 0);
+            sel   = (DWORD) SendMessage(RichTextGadget, EM_GETSEL, 0, 0);
             start = LOWORD(sel);
             end   = HIWORD(sel);
             if (start != end)
@@ -3375,7 +3374,7 @@ MODULE BOOL CALLBACK OutputDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARA
             }
         acase IDC_CONSOLEBG:
             if (HIWORD(wParam) == CBN_SELCHANGE)
-            {   value = SendMessage(GetDlgItem(hwnd, IDC_CONSOLEBG), CB_GETCURSEL, 0, 0);
+            {   value = (int) SendMessage(GetDlgItem(hwnd, IDC_CONSOLEBG), CB_GETCURSEL, 0, 0);
                 if (consolebg != value)
                 {   consolebg = value;
                     switch (consolebg)
@@ -3403,7 +3402,7 @@ MODULE BOOL CALLBACK OutputDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARA
         reset_fps();
     return FALSE;
     case WM_KEYUP:
-        scancode = (lParam & 33488896) >> 16;
+        scancode = (ULONG) ((lParam & 33488896) >> 16);
         handle_keyup(scancode);
     return FALSE;
     case WM_DRAWITEM:
@@ -3436,8 +3435,8 @@ EXPORT void open_output(FLAG clear)
     }   }   }   }
     else
     {   open_subwindow(SUBWINDOW_OUTPUT, MAKEINTRESOURCE(IDD_OUTPUT), OutputDlgProc);
-        OldRichEditProc = (WNDPROC) GetWindowLong(RichTextGadget, GWL_WNDPROC);
-        SetWindowLong(RichTextGadget, GWL_WNDPROC, (LONG) RichEditProc);
+        OldRichEditProc = (WNDPROC) ZGetWindowLong(RichTextGadget, ZGWL_WNDPROC);
+        ZSetWindowLong(RichTextGadget, ZGWL_WNDPROC, (ZLONG_PTR) RichEditProc);
         if (clear)
         {   outputpos = 0;
         } elif (outputpos)

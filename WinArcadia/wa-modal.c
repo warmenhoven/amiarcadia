@@ -27,266 +27,233 @@ EXPORT WCHAR voicename[80 + 1] = L"";
 EXPORT HWND  RedefineWindowPtr = NULL;
 
 EXPORT struct AssociationStruct assoc[ASSOCIATIONS] = {
-{ TRUE , IDC_8SVX, KIND_8SVX }, //  0 8SV,8SVX
-{ TRUE , IDC_AIFF, KIND_AIFF }, //  1 AIF,AIFF
-{ TRUE , IDC_AOF , KIND_AOF  }, //  2 AOF,OBJ
-{ TRUE , IDC_ASM , KIND_ASM  }, //  3 ASM
-{ TRUE , IDC_BIN , KIND_BIN  }, //  4 BIN
-{ FALSE, IDC_BMP , KIND_BMP  }, //  5 BMP
-{ TRUE , IDC_BPNF, KIND_BPNF }, //  6 BPNF
-{ TRUE , IDC_CMD , KIND_CMD  }, //  7 CMD
-{ TRUE , IDC_COR , KIND_COR  }, //  8 COR
-{ TRUE , IDC_COS , KIND_COS  }, //  9 COS
-{ TRUE , IDC_EOF , KIND_EOF  }, // 10 EOF
-{ TRUE , IDC_HEX , KIND_HEX  }, // 11 HEX
-{ TRUE , IDC_IMAG, KIND_IMAG }, // 12 IMAG
-{ TRUE , IDC_IMG , KIND_IMG  }, // 13 IMG
-{ TRUE , IDC_MDCR, KIND_MDCR }, // 14 MDCR
-{ TRUE , IDC_MOD , KIND_MOD  }, // 15 MOD
-{ TRUE , IDC_PAP , KIND_PAP  }, // 16 PAP
-{ TRUE , IDC_RAW , KIND_RAW  }, // 17 RAW
-{ FALSE, IDC_SMS , KIND_SMS  }, // 18 SMS
-{ TRUE , IDC_SYM , KIND_SYM  }, // 19 SYM
-{ TRUE , IDC_TVC , KIND_TVC  }, // 20 TVC
-{ TRUE , IDC_TWIN, KIND_TWIN }, // 21 TWIN
-{ FALSE, IDC_WAV , KIND_WAV  }, // 22 WAV
-{ FALSE, IDC_ZIP , KIND_ZIP  }, // 23 ZIP
+{ TRUE , IDC_8SVX      , KIND_8SVX }, //  0 8SV,8SVX
+{ TRUE , IDC_AIFF      , KIND_AIFF }, //  1 AIF,AIFF
+{ TRUE , IDC_AOF       , KIND_AOF  }, //  2 AOF,OBJ
+{ TRUE , IDC_ASM       , KIND_ASM  }, //  3 ASM,2650
+{ TRUE , IDC_BIN       , KIND_BIN  }, //  4 BIN
+{ FALSE, IDC_BMP       , KIND_BMP  }, //  5 BMP
+{ TRUE , IDC_BPNF      , KIND_BPNF }, //  6 BPNF
+{ TRUE , IDC_CMD       , KIND_CMD  }, //  7 CMD
+{ TRUE , IDC_COR       , KIND_COR  }, //  8 COR
+{ TRUE , IDC_COS       , KIND_COS  }, //  9 COS
+{ TRUE , IDC_EOF       , KIND_EOF  }, // 10 EOF
+{ TRUE , IDC_HEX       , KIND_HEX  }, // 11 HEX
+{ TRUE , IDC_IMAG      , KIND_IMAG }, // 12 IMAG
+{ TRUE , IDC_IMG       , KIND_IMG  }, // 13 IMG
+{ TRUE , IDC_MDCR      , KIND_MDCR }, // 14 MDCR
+{ TRUE , IDC_MOD       , KIND_MOD  }, // 15 MOD
+{ TRUE , IDC_PAP       , KIND_PAP  }, // 16 PAP
+{ TRUE , IDC_RAW       , KIND_RAW  }, // 17 RAW
+{ FALSE, IDC_ASSOC_REXX, KIND_REXX }, // 18 REXX,REX,RX
+{ FALSE, IDC_SMS       , KIND_SMS  }, // 19 SMS
+{ TRUE , IDC_SYM       , KIND_SYM  }, // 20 SYM
+{ TRUE , IDC_TVC       , KIND_TVC  }, // 21 TVC
+{ TRUE , IDC_TWIN      , KIND_TWIN }, // 22 TWIN
+{ FALSE, IDC_WAV       , KIND_WAV  }, // 23 WAV
+{ FALSE, IDC_ZIP       , KIND_ZIP  }, // 24 ZIP
 };
 
 EXPORT struct KindStruct filekind[KINDS] =
 { { { ".ilbm", ".lbm", NULL },
     "IFF ILBM (*.ILBM, *.LBM)\0*.ILBM;*.LBM\0All files (*.*)\0*.*\0",
-    FALSE,
     NULL,
     NULL
   },
   { { ".acbm", NULL, NULL },
     "IFF ACBM (*.ACBM)\0*.ACBM\0All files (*.*)\0*.*\0",
-    FALSE,
     NULL,
     NULL
   },
   { { ".bmp", NULL, NULL },
     "BMP (*.BMP)\0*.BMP\0All files (*.*)\0*.*\0",
-    FALSE,
     "bmp_ext",
     "Bitmap",
   },
   { { ".pcx", NULL, NULL },
     "PCX (*.PCX)\0*.PCX\0All files (*.*)\0*.*\0",
-    FALSE,
     NULL,
     NULL
   },
   { { ".gif", NULL, NULL },
     "GIF (*.GIF)\0*.GIF\0All files (*.*)\0*.*\0",
-    FALSE,
     NULL,
     NULL
   },
   { { ".tif", ".tiff", NULL },
     "TIFF (*.TIF, *.TIFF)\0*.TIF;*.TIFF\0All files (*.*)\0*.*\0",
-    FALSE,
     NULL,
     NULL
   },
   { { ".png", ".apng", NULL },
     "PNG (*.PNG, *.APNG)\0*.PNG;*.APNG\0All files (*.*)\0*.*\0",
-    FALSE,
     NULL,
     NULL
   },
   { { ".bin", ".rom", NULL },
     "Arcadia/Interton/SI50/PHUNSY Program (*.BIN, *.ROM)\0*.BIN;*.ROM\0All files (*.*)\0*.*\0",
-    TRUE,
     "bin_ext",
     "Program"
   },
   { { ".cos", NULL, NULL },
     "Saved State (*.COS)\0*.COS\0All files (*.*)\0*.*\0",
-    TRUE,
     "cos_ext",
     "COmmon State format"
   },
   { { ".cor", NULL, NULL },
     "Recording (*.COR)\0*.COR\0All files (*.*)\0*.*\0",
-    TRUE,
     "cor_ext",
     "COmmon Recording format"
   },
   { { ".anim", NULL, NULL },
     "IFF ANIM (*.ANIM)\0*.ANIM\0All files (*.*)\0*.*\0",
-    FALSE,
     NULL,
     NULL
   },
   { { ".zip", NULL, NULL },
     "ZIP Archive (*.ZIP)\0*.ZIP\0All files (*.*)\0*.*\0",
-    TRUE,
     "zip_ext",
     "ZIP archived Signetics-based game"
   },
   { { ".aof", ".obj", NULL },
     "Absolute Object Format (*.AOF, *.OBJ)\0*.AOF;*.OBJ\0All files (*.*)\0*.*\0",
-    TRUE,
     "aof_ext",
     "Signetics Absolute Object Format"
   },
   { { ".eof", NULL, NULL },
     "Elektor Object Format (*.EOF)\0*.EOF\0All files (*.*)\0*.*\0",
-    TRUE,
     "eof_ext",
     "Elektor Object Format"
   },
   { { ".hex", NULL, NULL },
     "Intel Hex Format (*.HEX)\0*.HEX\0All files (*.*)\0*.*\0",
-    TRUE,
     "hex_ext",
     "Intel Hex Format"
   },
   { { ".wav", NULL, NULL },
     "RIFF WAVe (*.WAV)\0*.WAV\0All files (*.*)\0*.*\0",
-    FALSE,
     "wav_ext",
     "RIFF WAVe"
   },
   { { ".psg", NULL, NULL },
     "Programmable Sound Generator output (*.PSG)\0*.PSG\0All files (*.*)\0*.*\0",
-    FALSE,
     "psg_ext",
     "AY-3-8910 Programmable Sound Generator output"
   },
   { { ".ym", NULL, NULL },
     "Programmable Sound Generator output (*.YM)\0*.YM\0All files (*.*)\0*.*\0",
-    FALSE,
     "ym_ext",
     "AY-3-8910 Yamaha Music"
   },
   { { ".asm", ".2650", ".inc" },
     "Assembler source code (*.ASM, *.2650, *.INC)\0*.ASM;*.2650;*.INC\0All files (*.*)\0*.*\0",
-    FALSE,
     "asm_ext",
     "2650 assembler source code"
   },
   { { ".8svx", ".8sv", NULL },
     "IFF 8SVX (*.8SVX, *.8SV)\0*.8SVX;*.8SV\0All files (*.*)\0*.*\0",
-    FALSE,
     "8svx_ext",
     "8-bit sampled sound",
   },
   { { ".aiff", ".aif", NULL },
     "Audio IFF (*.AIFF, *.AIF)\0*.AIFF;*.AIF\0All files (*.*)\0*.*\0",
-    FALSE,
     "aiff_ext",
     "Audio IFF sampled sound",
   },
   { { ".mng", NULL, NULL },
     "MNG (*.MNG)\0*.MNG\0All files (*.*)\0*.*\0",
-    FALSE,
     NULL,
     NULL
   },
   { { ".mid", ".midi", NULL },
     "Musical Instrument Digital Interface (*.MID, *.MIDI)\0*.MID;*.MIDI\0All files (*.*)\0*.*\0",
-    FALSE,
     NULL,
     NULL
   },
   { { ".smus", NULL, NULL },
     "IFF SMUS (*.SMUS)\0*.SMUS\0All files (*.*)\0*.*\0",
-    FALSE,
     NULL,
     NULL
   },
   { { ".txt", NULL, NULL },
     "ASCII text (*.TXT)\0*.TXT\0All files (*.*)\0*.*\0",
-    FALSE,
     NULL,
     NULL
   },
   { { ".tvc", NULL, NULL },
     "Elektor Program (*.TVC)\0*.TVC\0All files (*.*)\0*.*\0",
-    TRUE,
     "tvc_ext",
     "Elektor TV Games Computer program"
   },
   { { ".mdcr", NULL, NULL },
     "Mini Digital Cassette Recorder tape (*.MDCR)\0*.MDCR\0All files (*.*)\0*.*\0",
-    FALSE,
     "mdcr_ext",
     "Philips Mini Digital Cassette Recorder tape"
   },
   { { ".raw", NULL, NULL },
     "BINBUG/CD2650 floppy disk (*.RAW)\0*.RAW\0All files (*.*)\0*.*\0",
-    FALSE,
     "raw_ext",
     "BINBUG/CD2650 floppy disk"
   },
   { { ".cmd", NULL, NULL },
     "BINBUG command (*.CMD)\0*.CMD\0All files (*.*)\0*.*\0",
-    FALSE,
     "cmd_ext",
     "BINBUG command"
   },
   { { ".img", NULL, NULL },
     "TWIN floppy disk (*.IMG)\0*.IMG\0All files (*.*)\0*.*\0",
-    FALSE,
     "img_ext",
     "TWIN floppy disk"
   },
   { { ".twin", NULL, NULL },
     "TWIN floppy disk (*.TWIN)\0*.TWIN\0All files (*.*)\0*.*\0",
-    FALSE,
     "twin_ext",
     "TWIN floppy disk"
   },
   { { ".mod", NULL, NULL },
     "TWIN command (*.MOD)\0*.MOD\0All files (*.*)\0*.*\0",
-    FALSE,
     "mod_ext",
     "TWIN command"
   },
   { { ".sym", NULL, NULL },
     "Symbol table (*.SYM)\0*.SYM\0All files (*.*)\0*.*\0",
-    FALSE,
     "sym_ext",
     "Symbol table"
   },
   { { ".imag", NULL, NULL },
     "CD2650 command (*.IMAG)\0*.SYM\0All files (*.*)\0*.*\0",
-    FALSE,
     "imag_ext",
     "CD2650 command"
   },
   { { ".ico", ".info", NULL },
     "Icon (*.ICO, *.INFO)\0*.ICO;*.INFO\0All files (*.*)\0*.*\0",
-    FALSE,
     "ico_ext",
     "Icon"
   },
   { { ".16sv", NULL, NULL },
     "IFF 16SV (*.16SV)\0*.16SV\0All files (*.*)\0*.*\0",
-    FALSE,
     "16sv_ext",
     "16-bit sampled sound",
   },
   { { ".bpnf", ".bnpf", NULL },
     "Begin Plus Negative Finish (*.BPNF, *.BNPF)\0*.BPNF;*.BNPF\0All files (*.*)\0*.*\0",
-    FALSE,
     "bpnf_ext",
     "Begin Plus Negative Finish file"
   },
   { { ".sms", NULL, NULL },
     "PROM burner file (*.SMS)\0*.SMS\0All files (*.*)\0*.*\0",
-    FALSE,
     "sms_ext",
     "PROM burner file",
   },
   { { ".pap", NULL, NULL },
     "Papertape (*.PAP)\0*.PAP\0All files (*.*)\0*.*\0",
-    FALSE,
     "pap_ext",
     "Papertape",
+  },
+  { { ".rexx", ".rex", ".rx" },
+    "REXX Script (*.REXX, *.REX, *.RX)\0*.REXX;*.REX;*.RX\0All files (*.*)\0*.*\0", // .CMD can also be REXX scripts (but we already use this extension for BINBUG CMD files)
+    "rexx_ext",
+    "REXX script"
 } };
 // filekind[] *must* be fully populated (on both hosts)!
 
@@ -461,23 +428,23 @@ MODULE FLAG zgetpath(STRPTR buffer);
 MODULE void update_rearrange(void);
 MODULE void drawhiscores(void);
 
-MODULE BOOL CALLBACK       AboutDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
-MODULE BOOL CALLBACK        BPNFDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
-MODULE BOOL CALLBACK     ConfirmDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
-MODULE BOOL CALLBACK        EditDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
-MODULE BOOL CALLBACK    HiScoresDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
-MODULE BOOL CALLBACK    HostNameDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
-MODULE BOOL CALLBACK   ListeningDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
-MODULE BOOL CALLBACK       PathsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
-MODULE BOOL CALLBACK RedefineSubDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
-MODULE BOOL CALLBACK    RegisterDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
-MODULE BOOL CALLBACK        REXXDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
-MODULE BOOL CALLBACK       SoundDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
-MODULE BOOL CALLBACK    TipOfDayDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
+MODULE INT_PTR CALLBACK       AboutDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
+MODULE INT_PTR CALLBACK        BPNFDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
+MODULE INT_PTR CALLBACK     ConfirmDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
+MODULE INT_PTR CALLBACK        EditDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
+MODULE INT_PTR CALLBACK    HiScoresDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
+MODULE INT_PTR CALLBACK    HostNameDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
+MODULE INT_PTR CALLBACK   ListeningDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
+MODULE INT_PTR CALLBACK       PathsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
+MODULE INT_PTR CALLBACK RedefineSubDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
+MODULE INT_PTR CALLBACK    RegisterDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
+MODULE INT_PTR CALLBACK        REXXDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
+MODULE INT_PTR CALLBACK       SoundDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
+MODULE INT_PTR CALLBACK    TipOfDayDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
 
 // CODE-------------------------------------------------------------------
 
-MODULE BOOL CALLBACK AboutDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
+MODULE INT_PTR CALLBACK AboutDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {   HKEY hKey;
     int  localsize = MAX_PATH;
  // TEXT portstr[80 + 1];
@@ -485,11 +452,13 @@ MODULE BOOL CALLBACK AboutDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM
     switch (Message)
     {
     case WM_INITDIALOG:
-        DISCARD SetWindowText(hwnd, LLL( MSG_HAIL_ABOUT2,        "About WinArcadia"));
-        setdlgtext(hwnd, IDC_DESC,       MSG_DESC,               "An emulator of Signetics-based machines");
-        setdlgtext(hwnd, IDC_TRANSLATOR, MSG_TRANSLATOR,         "English translation by James Jacobs");
-        setdlgtext(hwnd, IDC_SYSINFO,    MSG_SYSTEM_INFORMATION, "System information...");
-        setdlgtext(hwnd, IDOK,           MSG_OK2,                "&OK");
+        DISCARD SetWindowText(hwnd, LLL(   MSG_HAIL_ABOUT2,        "About WinArcadia"));
+        setdlgtext(hwnd, IDC_DESC        , MSG_DESC,               "An emulator of Signetics-based machines");
+        setdlgtext(hwnd, IDC_TRANSLATOR  , MSG_TRANSLATOR,         "English translation by James Jacobs");
+        setdlgtext(hwnd, IDL_COMPILEDFOR , MSG_COMPILEDFOR,        "Compiled for:");
+        setdlgtext(hwnd, IDL_COMPILEDWITH, MSG_COMPILEDWITH,       "Compiled with:");
+        setdlgtext(hwnd, IDC_SYSINFO     , MSG_SYSTEM_INFORMATION, "System information...");
+        setdlgtext(hwnd, IDOK            , MSG_OK2,                "&OK");
         setfont(   hwnd, IDC_ABOUT);
         DISCARD SetDlgItemText(hwnd, IDC_ABOUT,      TITLEBARTEXT);
         DISCARD SetDlgItemText(hwnd, IDL_DATE,       LONGDATE);
@@ -500,6 +469,24 @@ MODULE BOOL CALLBACK AboutDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM
             "James Jacobs"
         );
         DISCARD SetDlgItemText(hwnd, IDC_PORTER, LLL(MSG_PORTER, portstr)); */
+
+        setfont(   hwnd, IDC_COMPILEDFOR);
+#ifdef _WIN64
+        SetDlgItemText(hwnd, IDC_COMPILEDFOR, "x64");
+#else
+        SetDlgItemText(hwnd, IDC_COMPILEDFOR, "x86");
+#endif
+
+        setfont(   hwnd, IDC_COMPILEDWITH);
+#if _MSC_VER == 1400
+        SetDlgItemText(hwnd, IDC_COMPILEDWITH, "Visual C 2005");
+#else
+    #if _MSC_VER == 1200
+        SetDlgItemText(hwnd, IDC_COMPILEDWITH, "Visual C 6.0+SP6");
+    #else
+        SetDlgItemText(hwnd, IDC_COMPILEDWITH, "?");
+    #endif
+#endif
 
         if (RegOpenKeyEx
         (   HKEY_LOCAL_MACHINE,
@@ -733,7 +720,7 @@ EXPORT FLAG associate(int kind)
             0,
             REG_SZ,
             filekind[kind].extname,
-            strlen(filekind[kind].extname) + 1
+            (DWORD) (strlen(filekind[kind].extname) + 1)
         );
         if (rc != ERROR_SUCCESS)
         {   FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM, NULL, rc, 0, errormsg, 80, NULL);
@@ -767,7 +754,7 @@ EXPORT FLAG associate(int kind)
             0,
             REG_SZ,
             filekind[kind].desc,
-            strlen(filekind[kind].desc) + 1
+            (DWORD) (strlen(filekind[kind].desc) + 1)
         );
         if (rc != ERROR_SUCCESS)
         {   FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM, NULL, rc, 0, errormsg, 80, NULL);
@@ -805,7 +792,7 @@ EXPORT FLAG associate(int kind)
             0,
             REG_SZ,
             tempstring,
-            strlen(tempstring) + 1
+            (DWORD) (strlen(tempstring) + 1)
         );
         if (rc != ERROR_SUCCESS)
         {   FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM, NULL, rc, 0, errormsg, 80, NULL);
@@ -887,7 +874,7 @@ EXPORT FLAG associate(int kind)
             0,
             REG_SZ,
             tempstring,
-            strlen(tempstring) + 1
+            (DWORD) (strlen(tempstring) + 1)
         );
         if (rc != ERROR_SUCCESS)
         {   FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM, NULL, rc, 0, errormsg, 80, NULL);
@@ -1128,7 +1115,7 @@ EXPORT void datestamp(int which)
     );
 }
 
-MODULE BOOL CALLBACK EditDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
+MODULE INT_PTR CALLBACK EditDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {   switch (Message)
     {
     case WM_INITDIALOG:
@@ -1171,7 +1158,7 @@ MODULE BOOL CALLBACK EditDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM 
     return FALSE;
 }   }
 
-MODULE BOOL CALLBACK BPNFDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
+MODULE INT_PTR CALLBACK BPNFDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {   PAINTSTRUCT localps;
 
     switch (Message)
@@ -1211,7 +1198,7 @@ MODULE BOOL CALLBACK BPNFDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM 
     return FALSE;
 }
 
-MODULE BOOL CALLBACK HiScoresDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
+MODULE INT_PTR CALLBACK HiScoresDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {   PAINTSTRUCT localps;
 
     switch (Message)
@@ -1287,7 +1274,7 @@ MODULE BOOL CALLBACK HiScoresDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPA
     return FALSE;
 }
 
-MODULE BOOL CALLBACK HostNameDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
+MODULE INT_PTR CALLBACK HostNameDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {   switch (Message)
     {
     case WM_INITDIALOG:
@@ -1318,7 +1305,7 @@ MODULE BOOL CALLBACK HostNameDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPA
     return FALSE;
 }   }
 
-MODULE BOOL CALLBACK ListeningDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
+MODULE INT_PTR CALLBACK ListeningDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {   switch (Message)
     {
     case WM_INITDIALOG:
@@ -1336,7 +1323,7 @@ MODULE BOOL CALLBACK ListeningDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LP
     return FALSE;
 }   }
 
-EXPORT BOOL CALLBACK RearrangeDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
+EXPORT INT_PTR CALLBACK RearrangeDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {   int i, j;
     
     switch (Message)
@@ -1490,7 +1477,7 @@ EXPORT BOOL CALLBACK RearrangeDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LP
     return FALSE;
 }   }
 
-EXPORT BOOL CALLBACK RedefineDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
+EXPORT INT_PTR CALLBACK RedefineDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {   TRANSIENT int   i, j,
                     mousex, mousey;
     TRANSIENT LONG  gid;
@@ -1630,7 +1617,7 @@ EXPORT BOOL CALLBACK RedefineDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPA
                         break; // for speed
         }   }   }   }
     acase WM_CTLCOLORSTATIC:
-        gid = GetWindowLong((HWND) lParam, GWL_ID);
+        gid = (LONG) ZGetWindowLong((HWND) lParam, GWL_ID);
 
         if (gid == IDC_P1_1ST || gid == IDC_P2_1ST) { SetBkColor((HDC) wParam, EMUPEN_RED   ); return (LRESULT) hBrush[EMUBRUSH_RED   ]; }
         if (gid == IDC_P1_2ND || gid == IDC_P2_2ND) { SetBkColor((HDC) wParam, EMUPEN_BLUE  ); return (LRESULT) hBrush[EMUBRUSH_BLUE  ]; }
@@ -1765,7 +1752,7 @@ EXPORT BOOL CALLBACK RedefineDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPA
     return FALSE;
 }
 
-MODULE BOOL CALLBACK RedefineSubDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
+MODULE INT_PTR CALLBACK RedefineSubDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {   ULONG code;
 
     switch (Message)
@@ -1778,7 +1765,7 @@ MODULE BOOL CALLBACK RedefineSubDlgProc(HWND hwnd, UINT Message, WPARAM wParam, 
             (   gtempstring,
                 LLL
                 (   MSG_REDEFINE_LEFT,
-                    "Redefine guest left '%s' button from host key '%s' to...",
+                    "Redefine guest left '%s' button from host key '%s' to..."
                 ),
                 machines[machine].keynames[gplayer][gwhichkey],
                 keyname[temp_keypads[gplayer][gwhichkey]].name
@@ -1788,7 +1775,7 @@ MODULE BOOL CALLBACK RedefineSubDlgProc(HWND hwnd, UINT Message, WPARAM wParam, 
             (   gtempstring,
                 LLL
                 (   MSG_REDEFINE_RIGHT,
-                    "Redefine guest right '%s' button from host key '%s' to...",
+                    "Redefine guest right '%s' button from host key '%s' to..."
                 ),
                 machines[machine].keynames[gplayer][gwhichkey],
                 keyname[temp_keypads[gplayer][gwhichkey]].name
@@ -1798,7 +1785,7 @@ MODULE BOOL CALLBACK RedefineSubDlgProc(HWND hwnd, UINT Message, WPARAM wParam, 
             (   gtempstring,
                 LLL
                 (   MSG_REDEFINE_CONSOLE,
-                    "Redefine guest console '%s' button from host key '%s' to...",
+                    "Redefine guest console '%s' button from host key '%s' to..."
                 ),
                 machines[machine].consolekeyname[gwhichkey],
                 keyname[temp_console[gwhichkey]].name
@@ -1808,7 +1795,7 @@ MODULE BOOL CALLBACK RedefineSubDlgProc(HWND hwnd, UINT Message, WPARAM wParam, 
         clearkybd();
     return FALSE;
     case WM_KEYUP: // WM_KEYDOWN causes problems with cursor down and with cursor right
-        code = (lParam & 0x01FF0000) >> 16; // 0..511
+        code = (ULONG) ((lParam & 0x01FF0000) >> 16); // 0..511
         if (code == 1) // Esc
         {   clearkybd();
             DISCARD EndDialog(hwnd, 0);
@@ -1829,7 +1816,7 @@ MODULE BOOL CALLBACK RedefineSubDlgProc(HWND hwnd, UINT Message, WPARAM wParam, 
     return FALSE;
 }   }
 
-MODULE BOOL CALLBACK RegisterDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
+MODULE INT_PTR CALLBACK RegisterDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {   int i,
         tempreg;
 
@@ -1901,7 +1888,7 @@ DONE:
     return TRUE;
 }
 
-EXPORT BOOL CALLBACK SensitivityDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
+EXPORT INT_PTR CALLBACK SensitivityDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {   PERSIST int defsensitivity,
                 tempsensitivity[2];
 
@@ -1953,14 +1940,14 @@ EXPORT BOOL CALLBACK SensitivityDlgProc(HWND hwnd, UINT Message, WPARAM wParam, 
     return TRUE;
     case WM_HSCROLL:
         if (lParam == (long) GetDlgItem(hwnd, IDC_SENSITIVITY1))
-        {   tempsensitivity[0] = SendMessage(GetDlgItem(hwnd, IDC_SENSITIVITY1), TBM_GETPOS, 0, 0);
+        {   tempsensitivity[0] = (int) SendMessage(GetDlgItem(hwnd, IDC_SENSITIVITY1), TBM_GETPOS, 0, 0);
             if (tempsensitivity[0] != defsensitivity || tempsensitivity[1] != defsensitivity)
             {   EnableWindow(GetDlgItem(hwnd, IDC_RESETSENSITIVITY), TRUE);
             } else
             {   EnableWindow(GetDlgItem(hwnd, IDC_RESETSENSITIVITY), FALSE);
         }   }
         elif (lParam == (long) GetDlgItem(hwnd, IDC_SENSITIVITY2))
-        {   tempsensitivity[1] = SendMessage(GetDlgItem(hwnd, IDC_SENSITIVITY2), TBM_GETPOS, 0, 0);
+        {   tempsensitivity[1] = (int) SendMessage(GetDlgItem(hwnd, IDC_SENSITIVITY2), TBM_GETPOS, 0, 0);
             if (tempsensitivity[0] != defsensitivity || tempsensitivity[1] != defsensitivity)
             {   EnableWindow(GetDlgItem(hwnd, IDC_RESETSENSITIVITY), TRUE);
             } else
@@ -2031,7 +2018,7 @@ EXPORT FLAG debug_edit(STRPTR what, FLAG quiet, FLAG doke)
     return TRUE;
 }
 
-MODULE BOOL CALLBACK SoundDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
+MODULE INT_PTR CALLBACK SoundDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {   TRANSIENT int  index,
                    voice;
     PERSIST   TEXT tempstring[40 + 1];
@@ -2138,7 +2125,7 @@ MODULE BOOL CALLBACK SoundDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM
     return TRUE;
     case WM_HSCROLL:
         if (lParam == (long) GetDlgItem(hwnd, IDC_RATE))
-        {   newspeechrate = SendMessage
+        {   newspeechrate = (int) SendMessage
             (   GetDlgItem(hwnd, IDC_RATE),
                 TBM_GETPOS,
                 0,
@@ -2146,7 +2133,7 @@ MODULE BOOL CALLBACK SoundDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM
             );
             ghost_soundgads(hwnd);
         } elif (lParam == (long) GetDlgItem(hwnd, IDC_VOLUME))
-        {   newvolume = SendMessage
+        {   newvolume = (int) SendMessage
             (   GetDlgItem(hwnd, IDC_VOLUME),
                 TBM_GETPOS,
                 0,
@@ -2167,7 +2154,7 @@ MODULE BOOL CALLBACK SoundDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM
             ghost_soundgads(hwnd);
         acase IDC_VOICE:
             if (HIWORD(wParam) == LBN_SELCHANGE)
-            {   index = SendMessage(GetDlgItem(hwnd, IDC_VOICE), LB_GETCURSEL, 0, 0);
+            {   index = (int) SendMessage(GetDlgItem(hwnd, IDC_VOICE), LB_GETCURSEL, 0, 0);
                 if (index != LB_ERR)
                 {   SendMessageW(GetDlgItem(hwnd, IDC_VOICE), LB_GETTEXT, index, (LPARAM) voicename);
             }   }
@@ -2278,7 +2265,7 @@ EXPORT FLAG confirm(void)
     return confirmed;
 }
 
-MODULE BOOL CALLBACK ConfirmDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
+MODULE INT_PTR CALLBACK ConfirmDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {   HICON localhicon;
 
     switch (Message)
@@ -2450,13 +2437,13 @@ EXPORT void emu_paths(void)
     sound_on(TRUE);
 }
 
-MODULE BOOL CALLBACK PathsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
+MODULE INT_PTR CALLBACK PathsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {   PAINTSTRUCT localps;
 
     switch (Message)
     {
     case WM_INITDIALOG:
-        DISCARD SetWindowText(hwnd, LLL(         , MSG_HAIL_PATHS , "Paths"));
+        DISCARD SetWindowText(hwnd, LLL(           MSG_HAIL_PATHS , "Paths"));
         setdlgtext(hwnd, IDL_PATH_DISKS          , MSG_DISKS      , "Disks:");
         setdlgtext(hwnd, IDL_PATH_GAMES          , MSG_GAMES      , "Games:");
         setdlgtext(hwnd, IDL_PATH_PROJECTS       , MSG_PROJECTS   , "Projects:");
@@ -2729,7 +2716,7 @@ EXPORT void rexx_input(void)
     sound_on(TRUE);
 }
 
-MODULE BOOL CALLBACK REXXDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
+MODULE INT_PTR CALLBACK REXXDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {   switch (Message)
     {
     case WM_INITDIALOG:
@@ -2776,7 +2763,7 @@ EXPORT void showthetod(void)
     {   nexttod++;
 }   }
 
-MODULE BOOL CALLBACK TipOfDayDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
+MODULE INT_PTR CALLBACK TipOfDayDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {   FAST    HICON localhicon;
     PERSIST TEXT  tempstring[1024 + 1];
 
@@ -2918,7 +2905,7 @@ MODULE void drawhiscores(void)
         longcomma(hiscore[j].score, tempstring);
         DISCARD SetDlgItemText(ModalWindowPtr, IDC_SCORE0 + i, tempstring);
 
-        length = strlen(hiscore[j].thedatetime);
+        length = (int) strlen(hiscore[j].thedatetime);
         for (k = 0; k < length; k++)
         {   if (hiscore[j].thedatetime[k] == '/')
             {   hiscore[j].thedatetime[k] = langs[language].datesep;

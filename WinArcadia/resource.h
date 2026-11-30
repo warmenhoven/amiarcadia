@@ -1,5 +1,5 @@
 //{{NO_DEPENDENCIES}}
-// Microsoft Developer Studio generated include file.
+// Microsoft Visual C++ generated include file.
 // Used by wa.rc
 //
 #define IDC_REGISTERALL                 3
@@ -638,7 +638,6 @@
 #define IDC_CHANGE_TO                   1001
 #define IDC_CHANGE_ADDRESS              1002
 #define IDC_POINT                       1003
-#define IDC_REXX                        1003
 #define IDC_PSG1_GROUP                  1004
 #define IDC_PSG2_GROUP                  1005
 #define IDC_LINK1                       1006
@@ -1000,7 +999,11 @@
 #define IDL_COINB                       1477
 #define IDC_TRANSLATOR                  1478
 #define IDL_HISCORE                     1478
+#define IDL_COMPILEDWITH                1479
+#define IDL_COMPILEDFOR                 1480
+#define IDC_COMPILEDFOR                 1481
 #define IDL_HOVER                       1482
+#define IDC_COMPILEDWITH                1482
 #define IDC_AUTOSENSE1                  1484
 #define IDC_AUTOSENSE2                  1485
 #define IDC_AUTOSENSE3                  1486
@@ -2605,12 +2608,13 @@
 #define IDC_MOD                         3568
 #define IDC_PAP                         3569
 #define IDC_RAW                         3570
-#define IDC_SMS                         3571
-#define IDC_SYM                         3572
-#define IDC_TVC                         3573
-#define IDC_TWIN                        3574
-#define IDC_WAV                         3575
-#define IDC_ZIP                         3576
+#define IDC_ASSOC_REXX                  3571
+#define IDC_SMS                         3572
+#define IDC_SYM                         3573
+#define IDC_TVC                         3574
+#define IDC_TWIN                        3575
+#define IDC_WAV                         3576
+#define IDC_ZIP                         3577
 #define IDC_VERBOSETAPE                 3584
 #define IDC_COLOURFUL                   3585
 #define IDC_INVERTTAPE                  3586
@@ -2948,6 +2952,7 @@
 #define IDC_ACHIEVEDBY51                3925
 #define IDL_ACHIEVEDBY1                 3926
 #define IDL_ACHIEVEDBY2                 3927
+#define IDC_REXX                        3928
 #define IDC_DISK_0                      4000
 #define IDL_MAGNETICZUNITS              4000
 #define IDC_DISK_1                      4001
@@ -3777,6 +3782,10 @@
 #define ID_DEBUG_SWAPDISKS              40510
 #define ID_DEBUG_LIST                   40511
 #define ID_DEBUG_L_P                    40512
+#define ID_BIOS_OLDTWIN                 40513
+#define ID_BIOS_NEWTWIN                 40514
+#define ID_PERIPHERALS_FUJINET          40515
+#define ID_PERIPHERALS_FUJINETWEBUI     40516
 #define ID_STATIC                       -1
 
 // Next default values for new objects
@@ -3784,7 +3793,7 @@
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE        663
-#define _APS_NEXT_COMMAND_VALUE         40513
+#define _APS_NEXT_COMMAND_VALUE         40517
 #define _APS_NEXT_CONTROL_VALUE         4405
 #define _APS_NEXT_SYMED_VALUE           101
 #endif

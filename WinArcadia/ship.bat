@@ -1,8 +1,12 @@
 @ECHO OFF
 del /Q release
 rd release
+del /Q crap
+rd crap
 del *.ncb
 del *.aps
+del /a *.suo
+rem del wa.vcproj.*.user
 del *.opt
 del *.plg
 del *.ini
@@ -15,6 +19,7 @@ del *.8svx
 del *.aiff
 del WinArcadia.log
 del ..\RAPrefs_WinArcadia.cfg
+del ..\fujinet\fujinet-console.log
 del _UAEFSDB.___
 del /AH Thumbs.db
 del ..\WinArcadia.log

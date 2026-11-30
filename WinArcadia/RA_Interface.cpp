@@ -1,26 +1,62 @@
 #include "RA_Interface.h"
 
-#define __deref_out_opt
-#define __in
-#define __in_awcount(a,b)
-#define __in_bcount_opt(a)
-#define __in_ecount(a)
-#define __in_ecount_opt(a)
-#define __in_z
-#define __in_z_opt
-#define __inout
-#define __out
-#define __out_bcount(a)
-#define __out_bcount_part(a,b)
-#define __out_bcount_part_opt(a,b)
+#ifndef __deref_out_opt
+    #define __deref_out_opt
+#endif
+#ifndef __in
+    #define __in
+#endif
+#ifndef __in_awcount
+    #define __in_awcount(a,b)
+#endif
+#ifndef __in_bcount_opt
+    #define __in_bcount_opt(a)
+#endif
+#ifndef __in_ecount
+    #define __in_ecount(a)
+#endif
+#ifndef __in_ecount_opt
+    #define __in_ecount_opt(a)
+#endif
+#ifndef __in_z
+    #define __in_z
+#endif
+#ifndef __in_z_opt
+    #define __in_z_opt
+#endif
+#ifndef __inout
+    #define __inout
+#endif
+#ifndef __out
+    #define __out
+#endif
+#ifndef __out_bcount
+    #define __out_bcount(a)
+#endif
+#ifndef __out_bcount_part
+    #define __out_bcount_part(a,b)
+#endif
+#ifndef __out_bcount_part_opt
+    #define __out_bcount_part_opt(a,b)
+#endif
 #define __out_data_source(a)
-#define __out_ecount_part_opt(a,b)
-#define __success(a)
-#define __typefix(a)
+#ifndef __out_ecount_part_opt
+    #define __out_ecount_part_opt(a,b)
+#endif
+#ifndef __success
+    #define __success(a)
+#endif
+#ifndef __typefix
+    #define __typefix(a)
+#endif
 #define nullptr NULL
 #define _wcserror(a) a
-#define INVALID_FILE_ATTRIBUTES ((DWORD) (-1))
-typedef DWORD* DWORD_PTR;
+#ifndef INVALID_FILE_ATTRIBUTES
+    #define INVALID_FILE_ATTRIBUTES ((DWORD) (-1))
+#endif
+#if _MSC_VER < 1400
+    typedef DWORD* DWORD_PTR;
+#endif
 typedef unsigned __int64 UHUGE;
 #include "winhttp.h"
 
@@ -570,9 +606,17 @@ static std::wstring GetIntegrationPath()
         --iIndex;
 
 #if defined(_MSC_VER) && _MSC_VER >= 1400
-    wcscpy_s(&sBuffer[iIndex], sizeof(sBuffer)/sizeof(sBuffer[0]) - iIndex, L"RA_Integration.dll");
+    #ifdef _WIN64
+	    wcscpy_s(&sBuffer[iIndex], sizeof(sBuffer)/sizeof(sBuffer[0]) - iIndex, L"RA_Integration-x64.dll");
+    #else
+	    wcscpy_s(&sBuffer[iIndex], sizeof(sBuffer)/sizeof(sBuffer[0]) - iIndex, L"RA_Integration.dll");
+    #endif
 #else
-    wcscpy(&sBuffer[iIndex], L"RA_Integration.dll");
+    #ifdef _WIN64
+        wcscpy(&sBuffer[iIndex], L"RA_Integration-x64.dll");
+    #else
+        wcscpy(&sBuffer[iIndex], L"RA_Integration.dll");
+    #endif
 #endif
 
     return std::wstring(sBuffer);

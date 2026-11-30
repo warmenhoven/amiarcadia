@@ -198,7 +198,8 @@ IMPORT       int                  absxmin, absymin,
                                   whichkeyrect;
 IMPORT       struct CanvasStruct  canvas[CANVASES];
 IMPORT const struct CodeCommentStruct codecomment[];
-IMPORT       struct DriveStruct   drive[DRIVES_MAX];
+IMPORT       struct DriveStruct       drive[DRIVES_MAX];
+IMPORT       struct EquivalentStruct  equivalents[EQUIVALENTS];
 IMPORT       struct IOPortStruct  ioport[258];
 IMPORT       struct KindStruct    filekind[KINDS];
 IMPORT const struct KnownStruct   known[KNOWNGAMES];
@@ -3014,6 +3015,20 @@ EXPORT void pipbug_changebaud(void)
                                     memory[0x2AE] = 0xC0; //       NOP
                                  // memory[0x2AF] = 0x04; //       LODI,r0
                                     memory[0x2B0] = 0x07; //               $07
+                                    /* see http://www.postincrement.net/wp-content/uploads/2022/11/2650-Remake-Manual-v5.pdf
+                                       and https://www.astrobe.com/S2650/FasterLoading.htm */
+        }
+        if (pipbug_baudrate == PIPBUG_BAUDRATE_4800)
+        {   memcpy(&memory[0x246], pipbug_4800, 64); // $246..$285
+            equivalents[461].address = 0x257; // ABRT
+            equivalents[462].address = 0x260; // ANSI
+            equivalents[463].address = 0x270; // BOUT
+            // code comments and data comments will still be wrong though
+        } else
+        {   memcpy(&memory[0x246], &pipbug[0x246], 64); // $246..$285
+            equivalents[461].address = 0x250; // ABRT
+            equivalents[462].address = 0x259; // ANSI
+            equivalents[463].address = 0x269; // BOUT
         }
     acase PIPBUG_PIPBUG2BIOS:
         if (pipbug_baudrate == PIPBUG_BAUDRATE_4800)

@@ -248,15 +248,15 @@ MODULE const struct
 
 LRESULT CALLBACK TapeEditProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
-MODULE BOOL CALLBACK  FloppyDriveDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
-MODULE BOOL CALLBACK   IndustrialDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
-MODULE BOOL CALLBACK    PapertapeDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
-MODULE BOOL CALLBACK     PongDIPsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
-MODULE BOOL CALLBACK      PrinterDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
-MODULE BOOL CALLBACK     SI50DIPsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
-MODULE BOOL CALLBACK     TapeDeckDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
-MODULE BOOL CALLBACK   MalzakDIPsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
-MODULE BOOL CALLBACK ZaccariaDIPsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
+MODULE INT_PTR CALLBACK  FloppyDriveDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
+MODULE INT_PTR CALLBACK   IndustrialDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
+MODULE INT_PTR CALLBACK    PapertapeDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
+MODULE INT_PTR CALLBACK     PongDIPsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
+MODULE INT_PTR CALLBACK      PrinterDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
+MODULE INT_PTR CALLBACK     SI50DIPsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
+MODULE INT_PTR CALLBACK     TapeDeckDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
+MODULE INT_PTR CALLBACK   MalzakDIPsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
+MODULE INT_PTR CALLBACK ZaccariaDIPsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
 
 // CODE-------------------------------------------------------------------
 
@@ -347,7 +347,7 @@ EXPORT void tools_printer(void)
     update_printer(); // can't do this during WM_INITDIALOG as the IDC_PRINTER gadget is not fully set up then
 }
 
-MODULE BOOL CALLBACK PrinterDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
+MODULE INT_PTR CALLBACK PrinterDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {   TRANSIENT int         mousex, mousey,
                           neweachpage;
     TRANSIENT signed int  movement;
@@ -577,11 +577,11 @@ MODULE BOOL CALLBACK PrinterDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPAR
         reset_fps();
     return FALSE;
     case WM_KEYDOWN:
-        scancode = (lParam & 33488896) >> 16;
+        scancode = (ULONG) ((lParam & 33488896) >> 16);
         handle_keydown(scancode);
     return FALSE;
     case WM_KEYUP:
-        scancode = (lParam & 33488896) >> 16;
+        scancode = (ULONG) ((lParam & 33488896) >> 16);
         handle_keyup(scancode);
     return FALSE;
     case WM_VSCROLL:
@@ -819,7 +819,7 @@ EXPORT void edit_dips(void)
     {   ghost_dips(FALSE);
 }   }
 
-MODULE BOOL CALLBACK TapeDeckDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
+MODULE INT_PTR CALLBACK TapeDeckDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {   TRANSIENT int         temp;
     TRANSIENT LONG        gid;
     TRANSIENT PAINTSTRUCT localps;
@@ -938,10 +938,10 @@ MODULE BOOL CALLBACK TapeDeckDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPA
             {   ShowWindow(GetDlgItem(hwnd, IDC_CANDY1), SW_SHOW);
         }   }
 
-        wpOldTapeEditProc = (WNDPROC) SetWindowLong
+        wpOldTapeEditProc = (WNDPROC) ZSetWindowLong
         (   GetDlgItem(hwnd, IDC_SKEW2),
-            GWL_WNDPROC,
-            (LONG) TapeEditProc
+            ZGWL_WNDPROC,
+            (ZLONG_PTR) TapeEditProc
         );
 
         move_subwindow(SUBWINDOW_TAPEDECK);
@@ -994,7 +994,7 @@ MODULE BOOL CALLBACK TapeDeckDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPA
     case WM_HSCROLL:
         if (lParam == (long) GetDlgItem(hwnd, IDC_POSITIONSLIDER))
         {   if (tapemode == TAPEMODE_STOP)
-            {   samplewhere = SendMessage
+            {   samplewhere = (ULONG) SendMessage
                 (   GetDlgItem(hwnd, IDC_POSITIONSLIDER),
                     TBM_GETPOS,
                     0,
@@ -1009,7 +1009,7 @@ MODULE BOOL CALLBACK TapeDeckDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPA
         }   }
     acase WM_VSCROLL:
         if (lParam == (long) GetDlgItem(hwnd, IDC_SKEW))
-        {   temp = SendMessage
+        {   temp = (int) SendMessage
             (   GetDlgItem(hwnd, IDC_SKEW),
                 TBM_GETPOS,
                 0,
@@ -1120,7 +1120,7 @@ MODULE BOOL CALLBACK TapeDeckDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPA
         updatemenu(MENUITEM_TAPEDECK);
     return TRUE;
     case WM_CTLCOLORSTATIC:
-        gid = GetWindowLong((HWND) lParam, GWL_ID);
+        gid = (LONG) ZGetWindowLong((HWND) lParam, GWL_ID);
         switch (gid)
         {
         case IDC_TAPEBYTE:
@@ -1154,7 +1154,7 @@ MODULE BOOL CALLBACK TapeDeckDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPA
         }
     case WM_DESTROY: // no need for acase
         subwin[SUBWINDOW_TAPEDECK].hwnd = NULL;
-        SetWindowLong(GetDlgItem(hwnd, IDC_SKEW2), GWL_WNDPROC, (LONG) wpOldTapeEditProc);
+        ZSetWindowLong(GetDlgItem(hwnd, IDC_SKEW2), ZGWL_WNDPROC, (ZLONG_PTR) wpOldTapeEditProc);
     return FALSE;
     case WM_MOVE:
         reset_fps();
@@ -1200,7 +1200,7 @@ LRESULT CALLBACK TapeEditProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
     return CallWindowProc(wpOldTapeEditProc, hWnd, msg, wParam, lParam);
 }
 
-MODULE BOOL CALLBACK PapertapeDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
+MODULE INT_PTR CALLBACK PapertapeDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {   TRANSIENT LONG        gid;
     TRANSIENT ULONG       scancode;
     TRANSIENT PAINTSTRUCT localps;
@@ -1302,7 +1302,7 @@ MODULE BOOL CALLBACK PapertapeDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LP
     case WM_VSCROLL:
         if (lParam == (long) GetDlgItem(hwnd, IDC_PTPOSITIONSLIDER))
         {   if (papertapemode[0] == TAPEMODE_STOP)
-            {   papertapewhere[0] = SendMessage
+            {   papertapewhere[0] = (ULONG) SendMessage
                 (   GetDlgItem(hwnd, IDC_PTPOSITIONSLIDER),
                     TBM_GETPOS,
                     0,
@@ -1315,7 +1315,7 @@ MODULE BOOL CALLBACK PapertapeDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LP
         }   }
         elif (lParam == (long) GetDlgItem(hwnd, IDC_PTPOSITIONSLIDER2))
         {   if (papertapemode[1] == TAPEMODE_STOP)
-            {   papertapewhere[1] = SendMessage
+            {   papertapewhere[1] = (ULONG) SendMessage
                 (   GetDlgItem(hwnd, IDC_PTPOSITIONSLIDER2),
                     TBM_GETPOS,
                     0,
@@ -1383,7 +1383,7 @@ MODULE BOOL CALLBACK PapertapeDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LP
         updatemenu(MENUITEM_PAPERTAPE);
     return TRUE;
     case WM_CTLCOLORSTATIC:
-        gid = GetWindowLong((HWND) lParam, GWL_ID);
+        gid = (LONG) ZGetWindowLong((HWND) lParam, GWL_ID);
         switch (gid)
         {
         case IDC_PAPERTAPEBYTE:
@@ -1426,11 +1426,11 @@ MODULE BOOL CALLBACK PapertapeDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LP
         DISCARD EndPaint(hwnd, &localps);
     return FALSE;
     case WM_KEYDOWN:
-        scancode = (lParam & 33488896) >> 16;
+        scancode = (ULONG) ((lParam & 33488896) >> 16);
         handle_keydown(scancode);
     return FALSE;
     case WM_KEYUP:
-        scancode = (lParam & 33488896) >> 16;
+        scancode = (ULONG) ((lParam & 33488896) >> 16);
         handle_keyup(scancode);
     return FALSE;
     default:
@@ -1439,7 +1439,7 @@ MODULE BOOL CALLBACK PapertapeDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LP
     return TRUE;
 }
 
-MODULE BOOL CALLBACK IndustrialDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
+MODULE INT_PTR CALLBACK IndustrialDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {   TRANSIENT PAINTSTRUCT localps;
     PERSIST   HBRUSH      LowHornBrush,
                           HighHornBrush,
@@ -1702,7 +1702,7 @@ MODULE BOOL CALLBACK IndustrialDlgProc(HWND hwnd, UINT Message, WPARAM wParam, L
     return TRUE;
     case WM_VSCROLL:
         if (lParam == (long) GetDlgItem(hwnd, IDC_ROBOT_LEFT))
-        {   robotwheel[0] = SendMessage(GetDlgItem(hwnd, IDC_ROBOT_LEFT), TBM_GETPOS, 0, 0);
+        {   robotwheel[0] = (int) SendMessage(GetDlgItem(hwnd, IDC_ROBOT_LEFT), TBM_GETPOS, 0, 0);
             set_motion();
             ioport[0].contents &= ~2;
             if (robotwheel[0] == 0) // forward
@@ -1711,7 +1711,7 @@ MODULE BOOL CALLBACK IndustrialDlgProc(HWND hwnd, UINT Message, WPARAM wParam, L
             userrobot = TRUE;
             update_industrial(FALSE);
         } elif (lParam == (long) GetDlgItem(hwnd, IDC_ROBOT_RIGHT))
-        {   robotwheel[1] = SendMessage(GetDlgItem(hwnd, IDC_ROBOT_RIGHT), TBM_GETPOS, 0, 0);
+        {   robotwheel[1] = (int) SendMessage(GetDlgItem(hwnd, IDC_ROBOT_RIGHT), TBM_GETPOS, 0, 0);
             set_motion();
             ioport[0].contents &= ~8;
             if (robotwheel[1] == 2) // backward
@@ -1728,7 +1728,7 @@ MODULE BOOL CALLBACK IndustrialDlgProc(HWND hwnd, UINT Message, WPARAM wParam, L
         // Multiple-------------------------------------------------------
 
         case IDC_PERIPHERAL:
-            temp = SendMessage(GetDlgItem(hwnd, IDC_PERIPHERAL), CB_GETCURSEL, 0, 0);
+            temp = (int) SendMessage(GetDlgItem(hwnd, IDC_PERIPHERAL), CB_GETCURSEL, 0, 0);
             if (temp != pipbug_periph)
             {   pipbug_periph = temp;
                 close_subwindow(SUBWINDOW_INDUSTRIAL);
@@ -1792,7 +1792,7 @@ MODULE BOOL CALLBACK IndustrialDlgProc(HWND hwnd, UINT Message, WPARAM wParam, L
             userrobot = TRUE;
             // update_industrial(); is not needed
         acase IDC_HORNPITCH:
-            hornpitch = SendMessage(GetDlgItem(hwnd, IDC_HORNPITCH), CB_GETCURSEL, 0, 0);
+            hornpitch = (int) SendMessage(GetDlgItem(hwnd, IDC_HORNPITCH), CB_GETCURSEL, 0, 0);
             if (hornpitch) ioport[0].contents |= 0x80; else ioport[0].contents &= ~0x80;
             userrobot = TRUE;
             playsound(FALSE);
@@ -1893,7 +1893,7 @@ MODULE BOOL CALLBACK IndustrialDlgProc(HWND hwnd, UINT Message, WPARAM wParam, L
     return TRUE;
 }
 
-MODULE BOOL CALLBACK SI50DIPsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
+MODULE INT_PTR CALLBACK SI50DIPsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {   int i;
 
     switch (Message)
@@ -1962,7 +1962,7 @@ MODULE BOOL CALLBACK SI50DIPsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPA
     return TRUE;
 }
 
-MODULE BOOL CALLBACK ZaccariaDIPsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
+MODULE INT_PTR CALLBACK ZaccariaDIPsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {   TRANSIENT int   gid;
     FAST      HICON localhicon;
 
@@ -2083,7 +2083,7 @@ MODULE BOOL CALLBACK ZaccariaDIPsDlgProc(HWND hwnd, UINT Message, WPARAM wParam,
     return TRUE;
 }
 
-MODULE BOOL CALLBACK PongDIPsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
+MODULE INT_PTR CALLBACK PongDIPsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {   FAST HICON localhicon;
 
     switch (Message)
@@ -2182,14 +2182,14 @@ MODULE BOOL CALLBACK PongDIPsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPA
         updatemenu(MENUITEM_DIPSWITCHES);
     acase WM_HSCROLL:
         if (lParam == (long) GetDlgItem(hwnd, IDC_ROBOTLEFT))
-        {   robotspeed[0] = SendMessage
+        {   robotspeed[0] = (int) SendMessage
             (   GetDlgItem(hwnd, IDC_ROBOTLEFT),
                 TBM_GETPOS,
                 0,
                 0
             ); // because LOWORD(lParam) is not always correct
         } elif (lParam == (long) GetDlgItem(hwnd, IDC_ROBOTRIGHT))
-        {   robotspeed[1] = SendMessage
+        {   robotspeed[1] = (int) SendMessage
             (   GetDlgItem(hwnd, IDC_ROBOTRIGHT),
                 TBM_GETPOS,
                 0,
@@ -2264,7 +2264,7 @@ MODULE BOOL CALLBACK PongDIPsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPA
     return TRUE;
 }
 
-MODULE BOOL CALLBACK MalzakDIPsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
+MODULE INT_PTR CALLBACK MalzakDIPsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {   switch (Message)
     {
     case WM_ACTIVATE:
@@ -2312,7 +2312,7 @@ MODULE BOOL CALLBACK MalzakDIPsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, L
     return TRUE;
 }
 
-MODULE BOOL CALLBACK FloppyDriveDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
+MODULE INT_PTR CALLBACK FloppyDriveDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {   FAST      UBYTE       bam;
     FAST      int         i,
                           mousex,
@@ -2470,7 +2470,7 @@ MODULE BOOL CALLBACK FloppyDriveDlgProc(HWND hwnd, UINT Message, WPARAM wParam, 
             update_floppydrive(TRUE, viewingdrive);
         acase IDC_DRIVE:
             if (HIWORD(wParam) == LBN_SELCHANGE)
-            {   temp = SendMessage(GetDlgItem(hwnd, IDC_DRIVE), LB_GETCURSEL, 0, 0);
+            {   temp = (int) SendMessage(GetDlgItem(hwnd, IDC_DRIVE), LB_GETCURSEL, 0, 0);
                 if
                 (   machine == BINBUG && temp >= binbug_userdrives
                  || machine == CD2650 && temp >= cd2650_userdrives
@@ -2486,7 +2486,7 @@ MODULE BOOL CALLBACK FloppyDriveDlgProc(HWND hwnd, UINT Message, WPARAM wParam, 
             {   switch (machine)
                 {
                 case BINBUG:
-                    binbug_userdrives = SendMessage(GetDlgItem(hwnd, IDC_DRIVES), LB_GETCURSEL, 0, 0) + 1;
+                    binbug_userdrives = (int) SendMessage(GetDlgItem(hwnd, IDC_DRIVES), LB_GETCURSEL, 0, 0) + 1;
                     if ((int) curdrive >= binbug_userdrives)
                     {   curdrive = binbug_userdrives - 1;
                     }
@@ -2495,7 +2495,7 @@ MODULE BOOL CALLBACK FloppyDriveDlgProc(HWND hwnd, UINT Message, WPARAM wParam, 
                         update_floppydrive(TRUE, viewingdrive);
                     }
                 acase TWIN:
-                    twin_userdrives = SendMessage(GetDlgItem(hwnd, IDC_DRIVES), LB_GETCURSEL, 0, 0) + 1;
+                    twin_userdrives = (int) SendMessage(GetDlgItem(hwnd, IDC_DRIVES), LB_GETCURSEL, 0, 0) + 1;
                     if ((int) curdrive >= twin_userdrives)
                     {   curdrive = twin_userdrives - 1;
                     }
@@ -2504,7 +2504,7 @@ MODULE BOOL CALLBACK FloppyDriveDlgProc(HWND hwnd, UINT Message, WPARAM wParam, 
                         update_floppydrive(TRUE, viewingdrive);
                     }
                 acase CD2650:
-                    cd2650_userdrives = SendMessage(GetDlgItem(hwnd, IDC_DRIVES), LB_GETCURSEL, 0, 0) + 1;
+                    cd2650_userdrives = (int) SendMessage(GetDlgItem(hwnd, IDC_DRIVES), LB_GETCURSEL, 0, 0) + 1;
                     if (cd2650_dosver == DOS_P1DOS)
                     {   memory[0x60BE] = cd2650_userdrives - 1;
                         update_memory(FALSE); // in case they are looking at that region in memory editor
@@ -2563,7 +2563,7 @@ MODULE BOOL CALLBACK FloppyDriveDlgProc(HWND hwnd, UINT Message, WPARAM wParam, 
         }   }
     return FALSE;
     case WM_CTLCOLORSTATIC:
-        gid = GetWindowLong((HWND) lParam, GWL_ID);
+        gid = (LONG) ZGetWindowLong((HWND) lParam, GWL_ID);
         switch (gid)
         {
         case IDC_TRACK:
@@ -2616,14 +2616,14 @@ MODULE BOOL CALLBACK FloppyDriveDlgProc(HWND hwnd, UINT Message, WPARAM wParam, 
         DISCARD EndPaint(hwnd, &localps);
     return FALSE; // important!
     case WM_HSCROLL:
-        gid = GetWindowLong((HWND) lParam, GWL_ID);
+        gid = (LONG) ZGetWindowLong((HWND) lParam, GWL_ID);
         if (gid == IDC_DISKREGION1)
-        {   drive[viewingdrive].viewstart = SendMessage
+        {   drive[viewingdrive].viewstart = (int) (SendMessage
             (   GetDlgItem(hwnd, IDC_DISKREGION1),
                 TBM_GETPOS,
                 0,
                 0
-            ) * diskblocksize; // because LOWORD(lParam) is not always correct
+            ) * diskblocksize); // because LOWORD(lParam) is not always correct
             update_floppydrive(FALSE, viewingdrive);
         }
     return FALSE;

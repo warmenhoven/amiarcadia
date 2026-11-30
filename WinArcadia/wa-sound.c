@@ -1,7 +1,24 @@
 // 1. INCLUDES -----------------------------------------------------------
 
 #include "ibm.h"
+#ifdef _WIN64
+    #include <initguid.h>
+#endif
 #include "sapi.h"
+#ifdef _WIN64
+DEFINE_GUID(IID_ISpVoice,
+    0x6C44DF74, 0x72B9, 0x4992,
+    0xA1, 0xEC, 0xEF, 0x99, 0x6E, 0x04, 0x22, 0xD4);
+DEFINE_GUID(CLSID_SpVoice,
+    0x96749377, 0x3391, 0x11D2,
+    0x9E, 0xE3, 0x00, 0xC0, 0x4F, 0x79, 0x73, 0x96);
+DEFINE_GUID(IID_ISpObjectTokenCategory,
+    0x2D3D3845, 0x39AF, 0x4850,
+    0xBB, 0xF9, 0x40, 0xB4, 0x97, 0x80, 0x01, 0x1D);
+DEFINE_GUID(CLSID_SpObjectTokenCategory,
+    0xA910187F, 0x0C7A, 0x45AC,
+    0x92, 0xCC, 0x59, 0xED, 0xAF, 0xB7, 0x7B, 0x53);
+#endif
 
 #include "resource.h"
 
@@ -260,7 +277,7 @@ EXPORT void speech_init(void)
             (REFIID) &IID_ISpVoice,
             (LPVOID*) &gpIVTxt
     )   ))
-    {   usespeech = FALSE;
+	{   usespeech = FALSE;
         // no window open at this point, so don't call updatemenu()
         return;
     }
@@ -395,13 +412,13 @@ EXPORT int list_voices(HWND winptr)
     {   return -1;
     }
 
-    hr = CoCreateInstance(&CLSID_SpVoice, NULL, CLSCTX_ALL, &IID_ISpVoice, (void**) &pVoice);
-    if (FAILED(hr))
+	hr = CoCreateInstance(&CLSID_SpVoice, NULL, CLSCTX_ALL, &IID_ISpVoice, (void**) &pVoice);
+	if (FAILED(hr))
     {   zprintf(TEXTPEN_ERROR, "Failed to create voice instance: error $%08X!\n", hr);
         // return -1;
     }
     hr = CoCreateInstance(&CLSID_SpObjectTokenCategory, NULL, CLSCTX_ALL, &IID_ISpObjectTokenCategory, (void**) &pCategory);
-    if (FAILED(hr))
+	if (FAILED(hr))
     {   // zprintf(TEXTPEN_ERROR, "Failed to create token category: error $%08X!\n", hr);
         return -1;
     }

@@ -691,11 +691,11 @@ MODULE const int                       hostmousegad[3] =
 
 // MODULE FUNCTIONS-------------------------------------------------------
 
-MODULE BOOL CALLBACK ControlsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
-MODULE BOOL CALLBACK GameInfoDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
-MODULE BOOL CALLBACK     KybdDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
-MODULE BOOL CALLBACK  OpcodesDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
-MODULE BOOL CALLBACK     PadsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
+MODULE INT_PTR CALLBACK ControlsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
+MODULE INT_PTR CALLBACK GameInfoDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
+MODULE INT_PTR CALLBACK     KybdDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
+MODULE INT_PTR CALLBACK  OpcodesDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
+MODULE INT_PTR CALLBACK     PadsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
 
 // CODE-------------------------------------------------------------------
 
@@ -943,7 +943,7 @@ EXPORT void update_overlaytips(void)
             SendMessage(subwin[SUBWINDOW_GAMEINFO].tips, TTM_UPDATETIPTEXT, 0, (LPARAM) (LPTOOLINFO) &ti);
 }   }   }
 
-MODULE BOOL CALLBACK KybdDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
+MODULE INT_PTR CALLBACK KybdDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {   TRANSIENT LONG   gid;
     TRANSIENT ULONG  colour;
     TRANSIENT POINT  thepoint;
@@ -1076,7 +1076,7 @@ MODULE BOOL CALLBACK KybdDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM 
         }
     return FALSE;
     case WM_CTLCOLORSTATIC:
-        gid = GetWindowLong((HWND) lParam, GWL_ID);
+        gid = (LONG) ZGetWindowLong((HWND) lParam, GWL_ID);
         switch (gid)
         {
         case IDL_KYBD_1ST: SetBkColor((HDC) wParam, EMUPEN_RED   ); return (LRESULT) hBrush[EMUBRUSH_RED   ];
@@ -1148,7 +1148,7 @@ MODULE BOOL CALLBACK KybdDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM 
     return FALSE;
 }   }
 
-MODULE BOOL CALLBACK PadsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
+MODULE INT_PTR CALLBACK PadsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {   TRANSIENT LONG        gid;
     TRANSIENT ULONG       colour;
     TRANSIENT PAINTSTRUCT localps;
@@ -1346,7 +1346,7 @@ MODULE BOOL CALLBACK PadsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM 
         move_subwindow(SUBWINDOW_HOSTPADS);
     return TRUE;
     case WM_CTLCOLORSTATIC:
-        gid = GetWindowLong((HWND) lParam, GWL_ID);
+        gid = (LONG) ZGetWindowLong((HWND) lParam, GWL_ID);
         switch (gid)
         {
         case IDL_PADS_1ST: SetBkColor((HDC) wParam, EMUPEN_RED);    return (LRESULT) hBrush[EMUBRUSH_RED];
@@ -1593,13 +1593,13 @@ MODULE BOOL CALLBACK PadsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM 
             updatepadnames();
         } elif (gid == IDC_VIEWPADSAS2)
         {   if (HIWORD(wParam) == CBN_SELENDOK)
-            {   viewpadsas2[0] = SendMessage(GetDlgItem(hwnd, IDC_VIEWPADSAS2), CB_GETCURSEL, 0, 0);
+            {   viewpadsas2[0] = (int) SendMessage(GetDlgItem(hwnd, IDC_VIEWPADSAS2), CB_GETCURSEL, 0, 0);
                 reopen_subwindow(SUBWINDOW_HOSTPADS);
         }   }
         elif (gid == IDC_VIEWPADSAS3)
         {   // assert(joys == 2);
             if (HIWORD(wParam) == CBN_SELENDOK)
-            {   viewpadsas2[1] = SendMessage(GetDlgItem(hwnd, IDC_VIEWPADSAS3), CB_GETCURSEL, 0, 0);
+            {   viewpadsas2[1] = (int) SendMessage(GetDlgItem(hwnd, IDC_VIEWPADSAS3), CB_GETCURSEL, 0, 0);
                 reopen_subwindow(SUBWINDOW_HOSTPADS);
         }   }
     return TRUE;
@@ -1681,7 +1681,7 @@ MODULE BOOL CALLBACK PadsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM 
     return FALSE;
 }   }
 
-MODULE BOOL CALLBACK ControlsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
+MODULE INT_PTR CALLBACK ControlsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {   TRANSIENT PAINTSTRUCT localps;
     TRANSIENT LONG        gid;
     TRANSIENT ULONG       scancode;
@@ -1995,11 +1995,11 @@ MODULE BOOL CALLBACK ControlsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPA
         DISCARD EndPaint(hwnd, &localps);
     return FALSE; // important!
     case WM_KEYDOWN:
-        scancode = (lParam & 33488896) >> 16;
+        scancode = (ULONG) ((lParam & 33488896) >> 16);
         handle_keydown(scancode);
     return FALSE;
     case WM_KEYUP:
-        scancode = (lParam & 33488896) >> 16;
+        scancode = (ULONG) ((lParam & 33488896) >> 16);
         handle_keyup(scancode);
     return FALSE;
     case WM_MOVE:
@@ -2011,7 +2011,7 @@ MODULE BOOL CALLBACK ControlsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPA
     return TRUE;
 }
 
-MODULE BOOL CALLBACK GameInfoDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
+MODULE INT_PTR CALLBACK GameInfoDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {   TRANSIENT PAINTSTRUCT localps;
     TRANSIENT LONG        gid;
     TRANSIENT ULONG       scancode;
@@ -2508,7 +2508,7 @@ MODULE BOOL CALLBACK GameInfoDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPA
          || machines[machine].pvis
          || machine == PONG
         )
-        {   gid = GetWindowLong((HWND) lParam, GWL_ID);
+        {   gid = (LONG) ZGetWindowLong((HWND) lParam, GWL_ID);
             if (gid == IDC_LT_EXTRAFIRE1 || gid == IDC_LT_EXTRAFIRE2)
             {   gid = IDC_LT_2;
             } elif (gid == IDC_RT_EXTRAFIRE1 || gid == IDC_RT_EXTRAFIRE2)
@@ -2593,11 +2593,11 @@ MODULE BOOL CALLBACK GameInfoDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPA
         DISCARD EndPaint(hwnd, &localps);
     return FALSE;
     case WM_KEYDOWN:
-        scancode = (lParam & 33488896) >> 16;
+        scancode = (ULONG) ((lParam & 33488896) >> 16);
         handle_keydown(scancode);
     return FALSE;
     case WM_KEYUP:
-        scancode = (lParam & 33488896) >> 16;
+        scancode = (ULONG) ((lParam & 33488896) >> 16);
         handle_keyup(scancode);
     return FALSE;
     case WM_MOVE:
@@ -2612,7 +2612,7 @@ MODULE BOOL CALLBACK GameInfoDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPA
     return FALSE;
 }
 
-MODULE BOOL CALLBACK OpcodesDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
+MODULE INT_PTR CALLBACK OpcodesDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {   FAST LONG  gid;
     FAST UBYTE category;
     FAST int   i,
@@ -2668,7 +2668,7 @@ MODULE BOOL CALLBACK OpcodesDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPAR
     case WM_ACTIVATE:
         do_autopause(wParam, lParam);
     acase WM_CTLCOLORSTATIC:
-        gid = GetWindowLong((HWND) lParam, GWL_ID);
+        gid = (LONG) ZGetWindowLong((HWND) lParam, GWL_ID);
         if (gid >= IDC_OPCODE0 && gid <= IDC_OPCODE255)
         {   category = table_opcolours_2650[supercpu][gid - IDC_OPCODE0];
             switch (category)

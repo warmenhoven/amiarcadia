@@ -352,6 +352,10 @@ EXPORT const struct MenuStruct menuinfo1[MENUITEMS] = {
 { ""                               , 0                        , ""                                               , ""        , ""     , ""   , 0, 0,                 -1, ""                                                              ,               -1 }, //     MENUMENU_SPRITES
 { ""                               , 0                        , ""                                               , ""        , ""     , ""   , 0, 0,                 -1, ""                                                              ,               -1 }, //     MENUMENU_TRAINERS
 { ""                               , 0                        , ""                                               , ""        , ""     , ""   , 0, 0,                 -1, ""                                                              ,               -1 }, // 318 MENUMENU_VDU
+// new ones
+{ ""                               , 0                        , ""                                               , ""        , ""     , ""   , 0, 0,                 -1, ""                                                              ,               -1 }, // 319 MENUFAKE_TWINBIOS
+{ "PERIPHERALS.FUJINET"            , 0                        , ""                                               , ""        , ""     , ""   , 0, 0,                 -1, ""                                                              ,               -1 }, // 320 MENUITEM_FUJINET
+{ "PERIPHERALS.FUJINETWEBUI"       , 0                        , ""                                               , ""        , ""     , ""   , 0, 0,                 -1, ""                                                              ,               -1 }, // 321 MENUITEM_FUJINETWEBUI
 }, menuinfo2[MENUOPTS] = {
 { "VIEW.SORTBY.NAME"               , 0                        , ""                                               , ""        , ""     , ""   , 0, 0,                 -1, ""                                                              ,               -1 }, //   0 MENUOPT_SORTBYNAME
 { "VIEW.SORTBY.MACHINE"            , 0                        , ""                                               , ""        , ""     , ""   , 0, 0,                 -1, ""                                                              ,               -1 }, //     MENUOPT_SORTBYMACHINE
@@ -449,7 +453,7 @@ EXPORT const struct MenuStruct menuinfo1[MENUITEMS] = {
 { "SETTINGS.DOS.P1DOS"             , 0                        , ""                                               , ""        , ""     , ""   , 0, 0,                 -1, ""                                                              ,               -1 }, //  93 MENUOPT_P1DOS
 { "SETTINGS.DOS.NOCD2650DOS"       , 0                        , ""                                               , ""        , ""     , ""   , 0, 0,                 -1, ""                                                              ,               -1 }, //  94
 { "SETTINGS.BIOS.IPL10"            , 0                        , ""                                               , ""        , ""     , ""   , 0, 0,                 -1, ""                                                              ,               -1 }, //  95 MENUOPT_BIOS_IPL10
-{ ""                               , 0                        , ""                                               , ""        , ""     , ""   , 0, 0,                 -1, ""                                                              ,               -1 }, //  96 spare
+{ "SETTINGS.BIOS.OLDTWIN"          , 0                        , ""                                               , ""        , ""     , ""   , 0, 0,                 -1, ""                                                              ,               -1 }, //  96 MENUOPT_BIOS_OLDTWIN
 { "SETTINGS.EMULATOR.APPENDLOG"    , 0                        , ""                                               , ""        , ""     , ""   , 0, 0,                 -1, ""                                                              ,               -1 },
 { "SETTINGS.EMULATOR.IGNORELOG"    , 0                        , ""                                               , ""        , ""     , ""   , 0, 0,                 -1, ""                                                              ,               -1 },
 { "SETTINGS.EMULATOR.REPLACELOG"   , 0                        , ""                                               , ""        , ""     , ""   , 0, 0,                 -1, ""                                                              ,               -1 },
@@ -517,6 +521,8 @@ EXPORT const struct MenuStruct menuinfo1[MENUITEMS] = {
 { "SETTINGS.VDU.ASCII"             , 0                        , ""                                               , ""        , ""     , ""   , 0, 0,                 -1, ""                                                              ,               -1 },
 { "SETTINGS.VDU.CHESSMEN"          , 0                        , ""                                               , ""        , ""     , ""   , 0, 0,                 -1, ""                                                              ,               -1 },
 { "SETTINGS.VDU.LOWERCASE"         , 0                        , ""                                               , ""        , ""     , ""   , 0, 0,                 -1, ""                                                              ,               -1 }, // 163 MENUOPT_LOWERCASEVDU
+// new ones
+{ "SETTINGS.BIOS.NEWTWIN"          , 0                        , ""                                               , ""        , ""     , ""   , 0, 0,                 -1, ""                                                              ,               -1 }, // 164 MENUOPT_BIOS_NEWTWIN
 };
 
 // IMPORTED VARIABLES-----------------------------------------------------
@@ -585,6 +591,7 @@ IMPORT     int                        aifffile,
                                       filter,
                                       flagline,
                                       foundgames,
+                                      fujinet,
                                       fullscreen,
                                       game,
                                       generate,
@@ -657,6 +664,7 @@ IMPORT     int                        aifffile,
                                       trainer_invincibility,
                                       trainer_lives,
                                       trainer_time,
+                                      twin_biosver,
                                       twin_dosver,
                                       undither,
                                       usecsperframe[2],
@@ -1592,7 +1600,7 @@ EXPORT void updatemenu(int which)
 #ifdef WIN32
         tick(which, subwin[SUBWINDOW_MONITOR_XVI].hwnd != NULL);
 #endif
-    // "Settings" menu
+    // "Peripherals" menu
     acase MENUFAKE_LEFT:
         enable2(MENUOPT_LEFT_TRACKBALL, machine == ARCADIA || machines[machine].pvis || machine == PONG || machine == BINBUG);
         enable2(MENUOPT_LEFT_NONE,      machine == ARCADIA || machines[machine].pvis || machine == PONG || machine == BINBUG);
@@ -1743,6 +1751,21 @@ EXPORT void updatemenu(int which)
              && machine != PONG
         )   ); // eg. PIPBUG, BINBUG, INSTRUCTOR, CD2650, Astro Wars, Laser Battle, PHUNSY
         tick(which, useff[1]);
+#ifdef WIN32
+    acase MENUITEM_FUJINET:
+#ifdef _WIN64
+        ghost(which, machine != ARCADIA);
+#else
+        ghost(which, TRUE);
+#endif
+        tick(which, fujinet);
+    acase MENUITEM_FUJINETWEBUI:
+#ifdef _WIN64
+        ghost(which, machine != ARCADIA || !fujinet);
+#else
+        ghost(which, TRUE);
+#endif
+#endif
     // "Settings|BIOS �" submenu
     acase MENUFAKE_ELEKTORBIOS:
         enable2(MENUOPT_PHILIPS,     (machine == ELEKTOR && recmode == RECMODE_NORMAL));
@@ -1835,6 +1858,18 @@ EXPORT void updatemenu(int which)
             uncheckmx(MENUOPT_GBUG);
             uncheckmx(MENUOPT_MIKEBUG);
               checkmx(MENUOPT_MYBUG,        MENUOPT_BINBUG35BIOS, MENUOPT_MYBUG);
+        }
+    acase MENUFAKE_TWINBIOS:
+        enable2(MENUOPT_BIOS_OLDTWIN,    (machine == TWIN && recmode == RECMODE_NORMAL));
+        enable2(MENUOPT_BIOS_NEWTWIN,    (machine == TWIN && recmode == RECMODE_NORMAL));
+        switch (twin_biosver)
+        {
+        case TWIN_OLDBIOS:
+              checkmx(MENUOPT_BIOS_OLDTWIN, MENUOPT_BIOS_OLDTWIN, MENUOPT_BIOS_NEWTWIN);
+            uncheckmx(MENUOPT_BIOS_NEWTWIN);
+        acase TWIN_NEWBIOS:
+            uncheckmx(MENUOPT_BIOS_OLDTWIN);
+              checkmx(MENUOPT_BIOS_NEWTWIN, MENUOPT_BIOS_OLDTWIN, MENUOPT_BIOS_NEWTWIN);
         }
     acase MENUFAKE_CD2650BIOS:
         enable2(MENUOPT_BIOS_IPL10,      (machine == CD2650 && recmode == RECMODE_NORMAL));
@@ -2832,7 +2867,12 @@ EXPORT void handle_menu(int command)
     {
     // "Project" menu
     case MENUITEM_RESET:
-        project_reset(FALSE);
+#ifdef _WIN64
+        if (fujinet && machine == ARCADIA)
+        {   change_machine(machine, MEMMAP_G, FALSE); // ie. reinitialize machine
+        } else
+#endif
+            project_reset(FALSE);
     acase MENUITEM_RESETTOMONITOR:
         docommand(command);
     acase MENUITEM_REINITIALIZE:
@@ -3231,7 +3271,12 @@ EXPORT void handle_menu(int command)
 #ifdef AMIGA
         view_monitor(SUBWINDOW_MONITOR_XVI);
 #endif
-    // "Settings|Left controller �" submenu
+    // "Peripherals" menu
+    acase MENUITEM_FUJINET:
+        flipbool(&fujinet, command, TRUE);
+    acase MENUITEM_FUJINETWEBUI:
+        openurl("http://127.0.0.1:11523/");
+    // "Peripherals|Left controller �" submenu
     acase MENUITEM_AUTOFIRE1:
         flipbool((int*) &autofire[0], command, TRUE);
     acase MENUITEM_REQUIREBUTTON1:
@@ -3241,7 +3286,7 @@ EXPORT void handle_menu(int command)
         if (!useff[0])
         {   ff_off();
         }
-    // "Settings|Right controller �" submenu
+    // "Peripherals|Right controller �" submenu
     acase MENUITEM_AUTOFIRE2:
         flipbool((int*) &autofire[1], command, TRUE);
     acase MENUITEM_REQUIREBUTTON2:
@@ -3747,6 +3792,12 @@ EXPORT void handle_menu2(int command)
         binbug_biosver = BINBUG_MYBUG;
         binbug_changebios(TRUE);
         updatemenus();
+    acase MENUOPT_BIOS_OLDTWIN:
+        twin_biosver = TWIN_OLDBIOS;
+        twin_changebios(); // calls updatemenus() for us
+    acase MENUOPT_BIOS_NEWTWIN:
+        twin_biosver = TWIN_NEWBIOS;
+        twin_changebios(); // calls updatemenus() for us
     acase MENUOPT_BIOS_IPL10:
         cd2650_biosver = CD2650_IPL10;
         cd2650_changebios(); // calls updatemenus() for us
@@ -4299,7 +4350,7 @@ EXPORT void docommand(int which)
         if (!editscreen)
         {   dogamename();
         }
-    // "Settings" menu
+    // "Peripherals" menu
     acase MENUFAKE_LEFT:
         updatemenu(MENUFAKE_LEFT);
         updatemenu(MENUITEM_CONFINE);
@@ -4324,6 +4375,20 @@ EXPORT void docommand(int which)
     acase MENUITEM_AUTOFIRE2:
         updatesmlgad(GADPOS_AUTOFIRE2, autofire[1], TRUE);
         updatemenu(MENUITEM_AUTOFIRE2);
+    acase MENUITEM_FUJINET:
+        updatemenu(MENUITEM_FUJINET);
+#ifdef _WIN64
+        if (fujinet)
+        {   // assert(machine == ARCADIA);
+            if (fujinet_load())
+            {   whichgame = CONFIGPOS;
+                change_machine(machine, MEMMAP_G, FALSE); // ie. reinitialize machine
+            } else
+            {   say("Can't initialize FujiNet!");
+                fujinet = FALSE;
+                updatemenu(MENUITEM_FUJINET);
+        }   }
+#endif
     // "Settings|Colours �" submenu
     acase MENUITEM_DARKENBG:
         updatemenu(MENUITEM_DARKENBG);
@@ -4639,7 +4704,7 @@ EXPORT void updatemenus(void)
     ghost_submenu(MENUMENU_DEBUG_GRAPHICS, MN_DEBUG      , IN_DEBUG_GRAPHICS, machine != INSTRUCTOR && machine != MIKIT && machine != PONG && machine != TYPERIGHT);
     ghost_submenu(MENUMENU_LEFT          , MN_PERIPHERALS, IN_LEFT          , machines[machine].joystick);
     ghost_submenu(MENUMENU_RIGHT         , MN_PERIPHERALS, IN_RIGHT         , machines[machine].joystick);
-    ghost_submenu(MENUMENU_BIOS          , MN_SETTINGS   , IN_BIOS          , machine == ELEKTOR || machine == PIPBUG || machine == BINBUG || machine == CD2650 || machine == PHUNSY || machine == SELBST);
+    ghost_submenu(MENUMENU_BIOS          , MN_SETTINGS   , IN_BIOS          , machine == ELEKTOR || machine == PIPBUG || machine == BINBUG || machine == TWIN || machine == CD2650 || machine == PHUNSY || machine == SELBST);
     ghost_submenu(MENUMENU_DOS           , MN_SETTINGS   , IN_DOS           , machine == BINBUG || machine == TWIN || machine == CD2650);
     ghost_submenu(MENUMENU_FILTERS       , MN_SETTINGS   , IN_FILTERS       , size >= 2
 #ifdef WIN32

@@ -406,6 +406,7 @@ MODULE int         badframes,
                    found_disks,
                    found_tapes,
                    found_unloadables,
+                   found_rexx,
                    foundsnaps,
                    foundicons,
                    found_unknowns,
@@ -774,7 +775,7 @@ EXPORT int oct2int(STRPTR thestring, int length)
 
     // this assumes the string is in range and only has valid characters (0..7)
 
-    length = strlen(thestring);
+    length = (int) strlen(thestring);
     for (i = length - 1, j = 0; i >= 0; i--, j++)
     {   if (thestring[i] == '-')
         {   if (i == 0)
@@ -908,6 +909,7 @@ EXPORT void audit_coinops(void)
     found_unloadables =
     foundsnaps        =
     foundicons        =
+    found_rexx        =
     found_dirs        =
     found_unknowns    = 0;
 
@@ -1135,9 +1137,11 @@ EXPORT void auditfile(STRPTR passedname, int passedsize, FLAG user)
         found_unloadables++;
     acase KIND_ICON:
         foundicons++;
+    acase KIND_REXX:
+        found_rexx++;
     acase KIND_COS:
     case KIND_COR:
-        length = strlen(passedname);
+        length = (int) strlen(passedname);
         for (i = 0; i < length; i++)
         {   if (passedname[i] >= 'a' && passedname[i] <= 'z')
             {   passedname[i] -= 32; // convert to uppercase
@@ -1147,7 +1151,7 @@ EXPORT void auditfile(STRPTR passedname, int passedsize, FLAG user)
         strcpy((char*) auditlist[foundgames].gamename, FilePart(passedname));
 
         // now duplicate the first '_', if any, because ReAction treats it as an underline
-        length = strlen((const char*) auditlist[foundgames].gamename);
+        length = (int) strlen((const char*) auditlist[foundgames].gamename);
         for (i = 0; i < length; i++)
         {   if (auditlist[foundgames].gamename[i] == '_')
             {   for (j = length; j >= i; j--)
@@ -1824,7 +1828,7 @@ EXPORT void zprintf(UNUSED int whichcolour, const char* format, ...)
     textcolour = colourlog ? whichcolour : TEXTPEN_COLOURLESS;
 #endif
 
-    length = strlen(string);
+    length = (int) strlen(string);
     if (LogfileHandle)
     {   DISCARD fwrite(string, length, 1, LogfileHandle);
     }
@@ -1935,7 +1939,7 @@ EXPORT void dosidebar(void)
         {   if (path_games[strlen((const char*) path_games) - 1] != CHAR_PARENT)
             {   strcat((char*) path_games, STRING_PARENT);
             }
-            length = strlen((const char*) path_games);
+            length = (int) strlen((const char*) path_games);
             if (length >= 2)
             {   for (i = length - 2; i >= 0; i--)
                 {   if (path_games[i] == CHAR_PARENT || path_games[i] == CHAR_ROOT)
@@ -2578,6 +2582,7 @@ EXPORT void makeaudittext(STRPTR outputstring)
         "%d IMG/RAW/TWIN file(s).\n" \
         "%d 8SVX/16SV/AIFF/MDCR/WAV file(s).\n" \
         "%d screenshot/animation/MIDI/PSG/SMUS/TXT/YM file(s).\n" \
+        "%d REXX scripts.\n" \
         "%d icon(s).\n" \
         "%d unknown file(s).\n" \
         "%d directory/ies.\n"),
@@ -2589,6 +2594,7 @@ EXPORT void makeaudittext(STRPTR outputstring)
         found_disks,
         found_tapes,
         found_unloadables,
+        found_rexx,
         foundicons,
         found_unknowns,
         found_dirs
@@ -3770,12 +3776,12 @@ EXPORT void help_update(FLAG quiet)
 {   double             oldver,
                        newver;
     STRPTR             message;
-    int                hSocket,
-                       i, j,
+    int                i, j,
                        length;
     char               ip[15 + 1]; // enough for "208.115.246.164"
     TEXT               tempstring[80 + 1];
     struct sockaddr_in INetSocketAddr;
+    SOCKET             hSocket;
 #ifndef __amigaos4__
     struct hostent*    HostAddr;
     struct in_addr**   addr_list;
@@ -3812,7 +3818,7 @@ EXPORT void help_update(FLAG quiet)
     zprintf(TEXTPEN_VERBOSE, "Checking for update at %s...\n", ip);
 #endif
 
-    hSocket = (int) socket(AF_INET, SOCK_STREAM, 0);
+    hSocket = socket(AF_INET, SOCK_STREAM, 0);
     if (hSocket == -1)
     {   normalpointer();
         say("Socket allocation failed!");
@@ -3863,9 +3869,9 @@ EXPORT void help_update(FLAG quiet)
 #endif
 
 #ifdef __MORPHOS__
-    if (send(hSocket, (const UBYTE*) message, strlen((const char*) message), 0) < 0)
+    if (send(hSocket, (const UBYTE*) message, (int) strlen((const char*) message), 0) < 0)
 #else
-    if (send(hSocket, (      STRPTR) message, strlen(              message), 0) < 0)
+    if (send(hSocket, (      STRPTR) message, (int) strlen(              message), 0) < 0)
 #endif
     {   DISCARD CloseSocket(hSocket);
         normalpointer();
@@ -3889,7 +3895,7 @@ EXPORT void help_update(FLAG quiet)
     // hSocket = -1;
     normalpointer();
 
-    length = strlen((const char*) replystring);
+    length = (int) strlen((const char*) replystring);
     i = length - 4;
     j = length;
     while (i >= 0)
@@ -4679,13 +4685,13 @@ MODULE int identify(STRPTR passedname)
              length1,
              length2;
 
-    length1 = strlen((const char*) passedname);
+    length1 = (int) strlen((const char*) passedname);
     for (i = 0; i < KINDS; i++)
     {   for (j = 0; j < 3; j++)
         {   if (!filekind[i].extension[j])
             {   continue;
             }
-            length2 = strlen(filekind[i].extension[j]);
+            length2 = (int) strlen(filekind[i].extension[j]);
             if (length1 >= length2 && !stricmp(&passedname[length1 - length2], filekind[i].extension[j]))
             {   return i;
     }   }   }
@@ -4787,4 +4793,27 @@ EXPORT void axes_mousedown(int side, int mousex, int mousey)
     ax[side] = mousex;
     ay[side] = mousey;
     axes[side] = TRUE;
+}
+
+EXPORT void engine_translate(void)
+{   filekind[KIND_ILBM ].hail = LLL(MSG_HAIL_SAVEILBM       , "Save Screenshot as IFF ILBM"   );
+    filekind[KIND_ACBM ].hail = LLL(MSG_HAIL_SAVEACBM       , "Save Screenshot as IFF ACBM"   );
+    filekind[KIND_BMP  ].hail = LLL(MSG_HAIL_SAVEBMP        , "Save Screenshot as BMP"        );
+    filekind[KIND_GIF  ].hail = LLL(MSG_HAIL_SAVEGIF        , "Save Screenshot as GIF"        );
+    filekind[KIND_PCX  ].hail = LLL(MSG_HAIL_SAVEPCX        , "Save Screenshot as PCX"        );
+    filekind[KIND_TIFF ].hail = LLL(MSG_HAIL_SAVETIFF       , "Save Screenshot as TIFF"       );
+    filekind[KIND_PNG  ].hail = LLL(MSG_HAIL_SAVEPNG        , "Save Screenshot as PNG"        );
+    filekind[KIND_BIN  ].hail = LLL(MSG_HAIL_SAVEBIN        , "Save Game ROM (BIN)"           );
+    filekind[KIND_COS  ].hail = LLL(MSG_HAIL_SAVECOS        , "Save State"                    );
+    filekind[KIND_COR  ].hail = LLL(MSG_HAIL_SAVECOR        , "Start Recording"               );
+    filekind[KIND_WAV  ].hail = LLL(MSG_HAIL_CREATEWAV      , "Create WAV Tape"               );
+    filekind[KIND_8SVX ].hail = LLL(MSG_HAIL_CREATE8SVX     , "Create IFF 8SVX Tape"          );
+    filekind[KIND_AIFF ].hail = LLL(MSG_HAIL_CREATEAIFF     , "Create IFF AIFF Tape"          );
+    filekind[KIND_ASCII].hail = LLL(MSG_HAIL_SAVEASCII      , "Save as ASCII Text"            );
+    filekind[KIND_TVC  ].hail = LLL(MSG_HAIL_SAVETVC        , "Save Program (TVC)"            );
+    filekind[KIND_MDCR ].hail = LLL(MSG_HAIL_CREATEMDCR     , "Create MDCR Tape"              );
+    filekind[KIND_RAW  ].hail = LLL(MSG_HAIL_SAVERAW        , "Save BINGUG Floppy Disk"       );
+    filekind[KIND_ASM  ].hail = LLL(MSG_HAIL_SAVEASM        , "Save Assembler Source Code"    );
+    filekind[KIND_PAP  ].hail = LLL(MSG_HAIL_CREATEPAPERTAPE, "Create Papertape"              );
+    // hails of ANIM/AOF/CMD/EOF/MOD/MNG/PSG/REXX/SMUS/YM/ZIP aren't used
 }

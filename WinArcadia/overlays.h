@@ -3953,4 +3953,42 @@ Colours, Horizontal Scroll, Music, Show Text, 8 Sprites, Target 1 and 2 */
 "At game over:\n" \
 "Start: go to title screen"
 },
+{ // 290. FujiNet CONFIG.BIN
+        "Fire" ,                "-----",
+"-----","-----","-----","-----","-----","-----",
+"1"    ,"-----","3"    ,"-----","-----","-----",
+"4"    ,"5"    ,"6"    ,"-----","-----","-----",
+"7"    ,"8"    ,"9"    ,"-----","-----","-----",
+"Clear","0"    ,"Enter","-----","-----","-----",
+"At all times:\n" \
+"Left paddle or 8: move cursor\n" \
+"In main menu:\n" \
+"Fire/Enter: select entry\n" \
+"1: rename\n" \
+"3: info\n" \
+"7: wi-fi\n" \
+"9: lobby\n" \
+"In rename/network name/password/filter screens:\n" \
+"Fire: add this character to string\n" \
+"Clear: delete last character from string (ie. backspace)\n" \
+"Enter: done/OK\n" \
+"0: escape (cancel)\n" \
+"In wi-fi screen:\n" \
+"Fire: pick (select) network\n" \
+"Clear: rescan networks\n" \
+"0: skip (cancel)\n" \
+"When navigating filesystem tree:\n" \
+"1: go up one level (to parent directory)\n" \
+"Fire/Enter: select entry\n" \
+"4/6: go to previous/next page of entries\n" \
+"5: copy file\n" \
+"7: apply name filter\n" \
+"Clear: return to main menu\n" \
+"When copying files:\n" \
+"Fire/Enter: pick (select) destination directory (eg. SD)\n" \
+"Clear: cancel copy\n" \
+"After picking destination directory:\n" \
+"5/Fire/Enter: copy file\n" \
+"Clear: cancel copy"
+},
 };

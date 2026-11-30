@@ -76,6 +76,7 @@ EXPORT       int             other_slice,
                              prtunit         = 0,
                              prtscrollx,
                              prtscrolly,
+                             twin_biosver    = TWIN_OLDBIOS,
                              twin_dosver     = WHICHDOS,
                              twin_userdrives = 4,
                              whichcpu;
@@ -308,9 +309,7 @@ EXPORT void twin_setmemmap(void)
 
     whichcpu = 0; // master
 
-    for (address     =     0; address <=   0xFF; address++)
-    {   mastermem[address] = bootstrap[address];
-    }
+    twin_changebios();
     if (!post && twin_dosver != TWIN_NODOS)
     {   switch (twin_dosver)
         {
@@ -1364,7 +1363,7 @@ EXPORT FLAG twin_extract_file(int whichfile, int whichdrive)
     }
 
     strcpy((char*) gtempstring, (const char*) drive[whichdrive].filename[whichfile]);
-    length = strlen((const char*) gtempstring);
+    length = (int) strlen((const char*) gtempstring);
     for (i = 0; i < length; i++)
     {   if (gtempstring[i] == ';')
         {   gtempstring[i] = '.';
@@ -2009,41 +2008,41 @@ EXPORT void c306_margins(int whichprinter)
 
 EXPORT void twin_prtdemo(void)
 {   strcpy((char*) printer[prtunit].queue, "DEFAULT CONDENSATION, UNELONGATED:");
-    printer[prtunit].queuepos = strlen((const char*) printer[prtunit].queue);
+    printer[prtunit].queuepos = (int) strlen((const char*) printer[prtunit].queue);
     printer[prtunit].queue[printer[prtunit].queuepos++] = CR;
     printer[prtunit].queue[printer[prtunit].queuepos  ] = EOS; // not really needed
     c306_printline();
 
     strcpy((char*) printer[prtunit].queue, " !\"#$%&'()*+,-./01234567890:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_");
-    printer[prtunit].queuepos = strlen((const char*) printer[prtunit].queue);
+    printer[prtunit].queuepos = (int) strlen((const char*) printer[prtunit].queue);
     printer[prtunit].queue[printer[prtunit].queuepos++] = CR;
     printer[prtunit].queue[printer[prtunit].queuepos  ] = EOS; // not really needed
     c306_printline();
 
     printer[prtunit].queue[0] = 0x0E; // Shift Out (expand)
     strcpy((char*) &printer[prtunit].queue[1], "DEFAULT CONDENSATION, ELONGATED:");
-    printer[prtunit].queuepos = strlen((const char*) printer[prtunit].queue);
+    printer[prtunit].queuepos = (int) strlen((const char*) printer[prtunit].queue);
     printer[prtunit].queue[printer[prtunit].queuepos++] = CR;
     printer[prtunit].queue[printer[prtunit].queuepos  ] = EOS; // not really needed
     c306_printline();
 
     printer[prtunit].queue[0] = 0x0E; // Shift Out (expand)
     strcpy((char*) &printer[prtunit].queue[1], " !\"#$%&'()*+,-./01234567890:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_");
-    printer[prtunit].queuepos = strlen((const char*) printer[prtunit].queue);
+    printer[prtunit].queuepos = (int) strlen((const char*) printer[prtunit].queue);
     printer[prtunit].queue[printer[prtunit].queuepos++] = CR;
     printer[prtunit].queue[printer[prtunit].queuepos  ] = EOS; // not really needed
     c306_printline();
 
     printer[prtunit].queue[0] = 0x12; // Device Control 2 (alternate character set)
     strcpy((char*) &printer[prtunit].queue[1], "ALTERNATE CONDENSATION, UNELONGATED:");
-    printer[prtunit].queuepos = strlen((const char*) printer[prtunit].queue);
+    printer[prtunit].queuepos = (int) strlen((const char*) printer[prtunit].queue);
     printer[prtunit].queue[printer[prtunit].queuepos++] = CR;
     printer[prtunit].queue[printer[prtunit].queuepos  ] = EOS; // not really needed
     c306_printline();
 
     printer[prtunit].queue[0] = 0x12; // Device Control 2 (alternate character set)
     strcpy((char*) &printer[prtunit].queue[1], " !\"#$%&'()*+,-./01234567890:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_");
-    printer[prtunit].queuepos = strlen((const char*) printer[prtunit].queue);
+    printer[prtunit].queuepos = (int) strlen((const char*) printer[prtunit].queue);
     printer[prtunit].queue[printer[prtunit].queuepos++] = CR;
     printer[prtunit].queue[printer[prtunit].queuepos  ] = EOS; // not really needed
     c306_printline();
@@ -2051,7 +2050,7 @@ EXPORT void twin_prtdemo(void)
     printer[prtunit].queue[0] = 0x12; // Device Control 2 (alternate character set)
     printer[prtunit].queue[1] = 0x0E; // Shift Out (expand)
     strcpy((char*) &printer[prtunit].queue[2], "ALTERNATE CONDENSATION, ELONGATED:");
-    printer[prtunit].queuepos = strlen((const char*) printer[prtunit].queue);
+    printer[prtunit].queuepos = (int) strlen((const char*) printer[prtunit].queue);
     printer[prtunit].queue[printer[prtunit].queuepos++] = CR;
     printer[prtunit].queue[printer[prtunit].queuepos  ] = EOS; // not really needed
     c306_printline();
@@ -2059,7 +2058,7 @@ EXPORT void twin_prtdemo(void)
     printer[prtunit].queue[0] = 0x12; // Device Control 2 (alternate character set)
     printer[prtunit].queue[1] = 0x0E; // Shift Out (expand)
     strcpy((char*) &printer[prtunit].queue[2], " !\"#$%&'()*+,-./01234567890:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_");
-    printer[prtunit].queuepos = strlen((const char*) printer[prtunit].queue);
+    printer[prtunit].queuepos = (int) strlen((const char*) printer[prtunit].queue);
     printer[prtunit].queue[printer[prtunit].queuepos++] = CR;
     printer[prtunit].queue[printer[prtunit].queuepos  ] = EOS; // not really needed
     c306_printline();
@@ -2144,7 +2143,7 @@ EXPORT FLAG save_mod(STRPTR filename, int startaddr, int endaddr, int progstart)
     for (i = 11; i <= 127; i++)
     {   MODBuffer[i] = 0;
     }
-    thelength = strlen(hostmachines[TWIN].titlebartext);
+    thelength = (int) strlen(hostmachines[TWIN].titlebartext);
     // assert(thelength <= 21);
     strcpy((char*) &MODBuffer[10], hostmachines[TWIN].titlebartext);
     MODBuffer[10 + thelength] = CR; // $0D
@@ -2677,7 +2676,7 @@ EXPORT FLAG twin_rename_file(int whichfile, int whichdrive, STRPTR newname)
 {   int i,
         thelength;
 
-    thelength = strlen(newname);
+    thelength = (int) strlen(newname);
 
     if (thelength > 8)
     {   zprintf(TEXTPEN_CLIOUTPUT, LLL(MSG_FILENAMEISTOOLONG, "Filename is too long!\n\n"));
@@ -2750,7 +2749,7 @@ EXPORT void twin_inject_file(STRPTR thefilename)
 
     cd_projects();
 
-    thelength = strlen(thefilename);
+    thelength = (int) strlen(thefilename);
     if (thelength > 8)
     {   zprintf(TEXTPEN_CLIOUTPUT, LLL(MSG_FILENAMEISTOOLONG, "Filename is too long!\n\n"));
         goto END;
@@ -3270,3 +3269,14 @@ EXPORT void twin_one_instruction(void)
     checkinterrupt();
     slice_2650 -= (cycles_2650 - oldcycles);
 }
+
+EXPORT void twin_changebios(void)
+{   if (twin_biosver == TWIN_OLDBIOS)
+    {   memcpy(mastermem, bootstrap[0], 256);
+    } else
+    {   // assert(twin_biosver == TWIN_NEWBIOS);
+        memcpy(mastermem, bootstrap[1], 256);
+    }
+    if (whichcpu == 0) // master
+    {   memcpy(memory, mastermem, 256);
+}   }

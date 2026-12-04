@@ -3991,4 +3991,15 @@ Colours, Horizontal Scroll, Music, Show Text, 8 Sprites, Target 1 and 2 */
 "5/Fire/Enter: copy file\n" \
 "Clear: cancel copy"
 },
+{ // 291. Tomb
+        "Jump" ,                "-----",
+"-----","-----","-----","-----","-----","-----",
+"-----","-----","-----","-----","-----","-----",
+"Left" ,"Right","-----","-----","-----","-----",
+"-----","-----","Right","-----","-----","-----",
+"-----","-----","Left" ,"-----","-----","-----",
+"START (F1) or Jump: start game\n" \
+"A (F2): suicide (lose one man)\n" \
+"Paddle up/left/right: jump/move left/move right"
+},
 };

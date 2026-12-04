@@ -352,7 +352,6 @@ MODULE INT_PTR CALLBACK PrinterDlgProc(HWND hwnd, UINT Message, WPARAM wParam, L
                           neweachpage;
     TRANSIENT signed int  movement;
     TRANSIENT LONG        gid;
-    TRANSIENT ULONG       scancode;
     TRANSIENT PAINTSTRUCT localps;
     TRANSIENT RECT        localrect;
     TRANSIENT POINT       thepoint;
@@ -575,14 +574,6 @@ MODULE INT_PTR CALLBACK PrinterDlgProc(HWND hwnd, UINT Message, WPARAM wParam, L
     return FALSE; // important!
     case WM_MOVE:
         reset_fps();
-    return FALSE;
-    case WM_KEYDOWN:
-        scancode = (ULONG) ((lParam & 33488896) >> 16);
-        handle_keydown(scancode);
-    return FALSE;
-    case WM_KEYUP:
-        scancode = (ULONG) ((lParam & 33488896) >> 16);
-        handle_keyup(scancode);
     return FALSE;
     case WM_VSCROLL:
         switch (LOWORD(wParam))
@@ -1202,7 +1193,6 @@ LRESULT CALLBACK TapeEditProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 
 MODULE INT_PTR CALLBACK PapertapeDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {   TRANSIENT LONG        gid;
-    TRANSIENT ULONG       scancode;
     TRANSIENT PAINTSTRUCT localps;
     FAST      int         i, j,
                           mousex, mousey;
@@ -1424,14 +1414,6 @@ MODULE INT_PTR CALLBACK PapertapeDlgProc(HWND hwnd, UINT Message, WPARAM wParam,
         {   update_papertape(1, TRUE, FALSE);
         }
         DISCARD EndPaint(hwnd, &localps);
-    return FALSE;
-    case WM_KEYDOWN:
-        scancode = (ULONG) ((lParam & 33488896) >> 16);
-        handle_keydown(scancode);
-    return FALSE;
-    case WM_KEYUP:
-        scancode = (ULONG) ((lParam & 33488896) >> 16);
-        handle_keyup(scancode);
     return FALSE;
     default:
     return FALSE;

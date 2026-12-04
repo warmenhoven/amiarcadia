@@ -1,10 +1,10 @@
-#define DECIMALVERSION       "37.0"
-#define INTEGERVERSION       "37.0"
+#define DECIMALVERSION       "37.01 beta"
+#define INTEGERVERSION       "37.1"
 #define MAJORVERSION         0x37
-#define MINORVERSION         0x00
-#define VERSIONSTRING        "\0$VER: AmiArcadia " INTEGERVERSION " (30.11.2026)" // d.m.yyyy format
-#define RELEASEDATE          "30-11-26" // dd-mm-yy format. Year *must* be only 2 digits!
-#define LONGDATE             "30 November 2026" // full month and year
+#define MINORVERSION         0x01
+#define VERSIONSTRING        "\0$VER: AmiArcadia " INTEGERVERSION " (3.12.2026)" // d.m.yyyy format
+#define RELEASEDATE          "03-12-26" // dd-mm-yy format. Year *must* be only 2 digits!
+#define LONGDATE             "3 December 2026" // full month and year
 #define COPYRIGHT            "© 2006-2026 James Jacobs of Amigan Software"
 // VERSIONSTRING needs a leading NUL for OS4 to correctly find it
 #define NEWERCONFIGVERSION   "37.0"  // V37.0  beta+
@@ -332,9 +332,11 @@ aa:
 #define GL_I_SUPERS (ARCADIAGLYPHS + 37)
 #define GL_I_TREASU (ARCADIAGLYPHS + 38)
 #define GL_I_WINTER (ARCADIAGLYPHS + 39)
+// new ones
 #define GL_I_MOLE   (ARCADIAGLYPHS + 40)
 #define GL_I_GRID   (ARCADIAGLYPHS + 41)
-#define INTERTONGLYPHS 42
+#define GL_I_TOMB   (ARCADIAGLYPHS + 42)
+#define INTERTONGLYPHS 43
 // ELEKTOR games
 #define GL_E_AGGRES (ARCADIAGLYPHS + INTERTONGLYPHS +  0)
 #define GL_E_AMAZON (ARCADIAGLYPHS + INTERTONGLYPHS +  1)
@@ -2138,7 +2140,7 @@ typedef UWORD MEMFLAG;
 #define FRAMESKIP_MAX         10
 #define FRAMESKIP_INFINITE    11
 
-#define OVERLAYS            (290 + 1)
+#define OVERLAYS            (291 + 1)
 #define ARCADIA_OVERLAY        0
 #define ELEKTOR_OVERLAY        1
 #define SI50_OVERLAY           2
@@ -2160,7 +2162,7 @@ typedef UWORD MEMFLAG;
 #define GALAXIA_OVERLAY      231
 #define TYPERIGHT_OVERLAY    236
 
-#define KNOWNGAMES          (872 + 1)
+#define KNOWNGAMES          (873 + 1)
 #define LARGESTKNOWN       59796 // size of largest known game in bytes (AOF version of Pattern)
 
 // Arcadia                           0..  29
@@ -2488,6 +2490,7 @@ typedef UWORD MEMFLAG;
 #define MOLEPOS               868
 #define INTERTONMULTIPOS      869
 #define GRIDPOS               871
+#define TOMBPOS               873
 // Elektor
 #define MAZESPOS              236
 #define CIRCLEDRIVEPOS1       237
@@ -3496,12 +3499,16 @@ EXPORT struct MonitorStruct
     struct Gadget* gadget;
 #endif
 };
+EXPORT struct KeyEmulStruct
+{   const UWORD address;
+    const UBYTE mask;
+};
 EXPORT struct KeyTableStruct
 {
 // initialized
-    const UWORD  a_address;
+    const UWORD  a_address[2];
     const UBYTE  a_mask;
-    const UWORD  ie_address;
+    const UWORD  ie_address[2];
     const UBYTE  ie_mask;
     const SBYTE  overlay[2];
     const ULONG  dapter;
@@ -3509,8 +3516,10 @@ EXPORT struct KeyTableStruct
                  gameinfo[2];
 // uninitialized
           UWORD  keypads[2]; // host scancode of assigned host key (SCAN_FOO)
+          UBYTE  oldvalue[2];
 #ifdef WIN32
-          RECT   redefinerect[2];
+          RECT   redefinerect[2],
+                 gameinforect[2];
 #endif
 };
 
@@ -3794,6 +3803,7 @@ EXPORT struct SubWindowStruct
 {
 // initialized
     const int      menuitem;
+    FLAG           passthrough;
 // uninitialized
     FLAG           need;
     int            x,
@@ -4182,8 +4192,6 @@ EXPORT void sl_set2(int whichsubwin, int gid, ULONG value1, ULONG value2);
 EXPORT void sl_enable(int whichsubwin, int gid, BOOL logic);
 EXPORT void st_set(int whichsubwin, int gid);
 EXPORT void st_set2(int whichsubwin, int gid, STRPTR thestring);
-EXPORT void handle_escdown(int scancode, HWND whichsubwin);
-EXPORT void handle_escup(int scancode);
 EXPORT void open_magnifier(void);
 EXPORT void update_magnifier(void);
 EXPORT void close_magnifier(void);
@@ -4215,6 +4223,7 @@ EXPORT void pullras(void);
 EXPORT void pushras(void);
 EXPORT void set_pause(int thetype);
 EXPORT void do_tape(void);
+EXPORT void reset_2650(void);
 
 // disasm.c
 EXPORT void disassemble_2650(int address1, int address2, FLAG quiet);
@@ -4983,6 +4992,7 @@ EXPORT void set_byteptrs(int whichcanvas);
 
 // aa/wa-help.c
 EXPORT void drawctrlglow_system(FLAG lit);
+EXPORT void update_gameinfo(FLAG force);
 
 // aa/wa-sound.c
 EXPORT void play_any(int guestchan, float hertz, int volume);

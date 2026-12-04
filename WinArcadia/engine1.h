@@ -197,58 +197,55 @@ EXPORT TEXT asciiname_short[259][3 + 1] =
 
 // MODULE STRUCTURES------------------------------------------------------
 
-MODULE struct
-{   const UWORD address;
-    const UBYTE mask;
-} a_keyemul[48] =
-{   { A_CONSOLE,      0x01 }, // START
-    { A_CONSOLE,      0x02 }, // A
-    { A_CONSOLE,      0x04 }, // B
-    { 0,                 0 }, // soft RESET
-    { A_P1LEFTKEYS,   0x08 }, // p1 '1'
-    { A_P1LEFTKEYS,   0x04 }, // p1 '4'
-    { A_P1LEFTKEYS,   0x02 }, // p1 '7'
-    { A_P1LEFTKEYS,   0x01 }, // p1 'Cl'
-    { A_P1MIDDLEKEYS, 0x08 }, // p1 '2'
-    { A_P1MIDDLEKEYS, 0x04 }, // p1 '5'
-    { A_P1MIDDLEKEYS, 0x02 }, // p1 '8'
-    { A_P1MIDDLEKEYS, 0x01 }, // p1 '0'
-    { A_P1RIGHTKEYS,  0x08 }, // p1 '3'
-    { A_P1RIGHTKEYS,  0x04 }, // p1 '6'
-    { A_P1RIGHTKEYS,  0x02 }, // p1 '9'
-    { A_P1RIGHTKEYS,  0x01 }, // p1 'En'
-    { A_P2LEFTKEYS,   0x08 }, // p2 '1'
-    { A_P2LEFTKEYS,   0x04 }, // p2 '4'
-    { A_P2LEFTKEYS,   0x02 }, // p2 '7'
-    { A_P2LEFTKEYS,   0x01 }, // p2 'Cl'
-    { A_P2MIDDLEKEYS, 0x08 }, // p2 '2'
-    { A_P2MIDDLEKEYS, 0x04 }, // p2 '5'
-    { A_P2MIDDLEKEYS, 0x02 }, // p2 '8'
-    { A_P2MIDDLEKEYS, 0x01 }, // p2 '0'
-    { A_P2RIGHTKEYS,  0x08 }, // p2 '3'
-    { A_P2RIGHTKEYS,  0x04 }, // p2 '6'
-    { A_P2RIGHTKEYS,  0x02 }, // p2 '9'
-    { A_P2RIGHTKEYS,  0x01 }, // p2 'En'
-    { 0,                 0 }, // p1 up
-    { 0,                 0 }, // p1 left
-    { 0,                 0 }, // p1 down
-    { 0,                 0 }, // p1 right
-    { 0,                 0 }, // p2 up
-    { 0,                 0 }, // p2 left
-    { 0,                 0 }, // p2 down
-    { 0,                 0 }, // p2 right
-    { A_P1MIDDLEKEYS, 0x08 }, // p1 '2'
-    { A_P1MIDDLEKEYS, 0x08 }, // p1 '2'
-    { A_P2MIDDLEKEYS, 0x08 }, // p2 '2'
-    { A_P2MIDDLEKEYS, 0x08 }, // p2 '2'
-    { A_P1PALLADIUM,  0x01 }, // p1 x1
-    { A_P1PALLADIUM,  0x02 }, // p1 x2
-    { A_P1PALLADIUM,  0x04 }, // p1 x3
-    { A_P1PALLADIUM,  0x08 }, // p1 x4
-    { A_P2PALLADIUM,  0x01 }, // p2 x1
-    { A_P2PALLADIUM,  0x02 }, // p2 x2
-    { A_P2PALLADIUM,  0x04 }, // p2 x3
-    { A_P2PALLADIUM,  0x08 }  // p2 x4
+EXPORT const struct KeyEmulStruct a_keyemul[48] =
+{   { A_CONSOLE,      0x01 }, //  0 START
+    { A_CONSOLE,      0x02 }, //  1 A
+    { A_CONSOLE,      0x04 }, //  2 B
+    { 0,                 0 }, //  3 soft RESET
+    { A_P1LEFTKEYS,   0x08 }, //  4 p1 '1'
+    { A_P1LEFTKEYS,   0x04 }, //  5 p1 '4'
+    { A_P1LEFTKEYS,   0x02 }, //  6 p1 '7'
+    { A_P1LEFTKEYS,   0x01 }, //  7 p1 'Cl'
+    { A_P1MIDDLEKEYS, 0x08 }, //  8 p1 '2'
+    { A_P1MIDDLEKEYS, 0x04 }, //  9 p1 '5'
+    { A_P1MIDDLEKEYS, 0x02 }, // 10 p1 '8'
+    { A_P1MIDDLEKEYS, 0x01 }, // 11 p1 '0'
+    { A_P1RIGHTKEYS,  0x08 }, // 12 p1 '3'
+    { A_P1RIGHTKEYS,  0x04 }, // 13 p1 '6'
+    { A_P1RIGHTKEYS,  0x02 }, // 14 p1 '9'
+    { A_P1RIGHTKEYS,  0x01 }, // 15 p1 'En'
+    { A_P2LEFTKEYS,   0x08 }, // 16 p2 '1'
+    { A_P2LEFTKEYS,   0x04 }, // 17 p2 '4'
+    { A_P2LEFTKEYS,   0x02 }, // 18 p2 '7'
+    { A_P2LEFTKEYS,   0x01 }, // 19 p2 'Cl'
+    { A_P2MIDDLEKEYS, 0x08 }, // 20 p2 '2'
+    { A_P2MIDDLEKEYS, 0x04 }, // 21 p2 '5'
+    { A_P2MIDDLEKEYS, 0x02 }, // 22 p2 '8'
+    { A_P2MIDDLEKEYS, 0x01 }, // 23 p2 '0'
+    { A_P2RIGHTKEYS,  0x08 }, // 24 p2 '3'
+    { A_P2RIGHTKEYS,  0x04 }, // 25 p2 '6'
+    { A_P2RIGHTKEYS,  0x02 }, // 26 p2 '9'
+    { A_P2RIGHTKEYS,  0x01 }, // 27 p2 'En'
+    { 0,                 0 }, // 28 p1 up
+    { 0,                 0 }, // 29 p1 left
+    { 0,                 0 }, // 30 p1 down
+    { 0,                 0 }, // 31 p1 right
+    { 0,                 0 }, // 32 p2 up
+    { 0,                 0 }, // 33 p2 left
+    { 0,                 0 }, // 34 p2 down
+    { 0,                 0 }, // 35 p2 right
+    { A_P1MIDDLEKEYS, 0x08 }, // 36 p1 '2'
+    { A_P1MIDDLEKEYS, 0x08 }, // 37 p1 '2'
+    { A_P2MIDDLEKEYS, 0x08 }, // 38 p2 '2'
+    { A_P2MIDDLEKEYS, 0x08 }, // 39 p2 '2'
+    { A_P1PALLADIUM,  0x01 }, // 40 p1 x1
+    { A_P1PALLADIUM,  0x02 }, // 41 p1 x2
+    { A_P1PALLADIUM,  0x04 }, // 42 p1 x3
+    { A_P1PALLADIUM,  0x08 }, // 43 p1 x4
+    { A_P2PALLADIUM,  0x01 }, // 44 p2 x1
+    { A_P2PALLADIUM,  0x02 }, // 45 p2 x2
+    { A_P2PALLADIUM,  0x04 }, // 46 p2 x3
+    { A_P2PALLADIUM,  0x08 }  // 47 p2 x4
 }, i_keyemul[40] =
 {   { IE_CONSOLE,      0x40 }, // START
     { IE_CONSOLE,      0x80 }, // A

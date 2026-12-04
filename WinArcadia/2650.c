@@ -4318,3 +4318,9 @@ MODULE void logindirectbios(void)
     }
 #endif
 }
+
+EXPORT void reset_2650(void)
+{   iar = 0;
+    psu &= ~(PSU_II);
+    interrupt_2650 = FALSE;
+}

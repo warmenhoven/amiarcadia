@@ -19,6 +19,7 @@ del *.8svx
 del *.aiff
 del WinArcadia.log
 del ..\RAPrefs_WinArcadia.cfg
+del ..\RAPrefs_WinArcadia-x64.cfg
 del ..\fujinet\fujinet-console.log
 del _UAEFSDB.___
 del /AH Thumbs.db

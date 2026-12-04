@@ -522,27 +522,30 @@ EXPORT struct ChannelStruct channel[TOTALCHANNELS] =
   { TRUE  }, // punch
 };
 
+#define PASSABLE FALSE
+// TRUE or FALSE depending on whether to pass input to guest
+// for subwindows where it doesn't matter much (WinArcadia only)
 EXPORT struct SubWindowStruct subwin[SUBWINDOWS] = {
-{   MENUITEM_CONTROLS,         }, //  0
-{   MENUITEM_DIPSWITCHES,      }, //  1
-{   MENUITEM_GAMEINFO,         }, //  2
-{   MENUITEM_EDITMEMORY,       }, //  3
-{   MENUITEM_VIEWMONITOR_CPU,  }, //  4
-{   MENUITEM_OPCODES,          }, //  5
-{   MENUITEM_PALETTE,          }, //  6
-{   MENUITEM_TAPEDECK,         }, //  7
-{   MENUITEM_SPRITEVIEWER,     }, //  8
-{   MENUITEM_ADJUSTSPEED,      }, //  9
-{   MENUITEM_HOSTKYBD,         }, // 10
-{   MENUITEM_HOSTPADS,         }, // 11
-{   MENUITEM_VIEWMONITOR_XVI,  }, // 12
-{   MENUITEM_VIEWMONITOR_PSGS, }, // 13
-{   MENUITEM_MUSIC,            }, // 14
-{   -1,                        }, // 15 output subwindow
-{   MENUITEM_PRINTER,          }, // 16
-{   MENUITEM_FLOPPYDRIVE,      }, // 17
-{   MENUITEM_PAPERTAPE,        }, // 18
-{   MENUITEM_INDUSTRIAL,       }, // 19
+{   MENUITEM_CONTROLS,         TRUE     }, //  0
+{   MENUITEM_DIPSWITCHES,      PASSABLE }, //  1
+{   MENUITEM_GAMEINFO,         TRUE     }, //  2
+{   MENUITEM_EDITMEMORY,       FALSE    }, //  3
+{   MENUITEM_VIEWMONITOR_CPU,  PASSABLE }, //  4
+{   MENUITEM_OPCODES,          PASSABLE }, //  5
+{   MENUITEM_PALETTE,          PASSABLE }, //  6
+{   MENUITEM_TAPEDECK,         FALSE    }, //  7
+{   MENUITEM_SPRITEVIEWER,     PASSABLE }, //  8
+{   MENUITEM_ADJUSTSPEED,      PASSABLE }, //  9
+{   MENUITEM_HOSTKYBD,         TRUE     }, // 10
+{   MENUITEM_HOSTPADS,         PASSABLE }, // 11
+{   MENUITEM_VIEWMONITOR_XVI,  PASSABLE }, // 12
+{   MENUITEM_VIEWMONITOR_PSGS, PASSABLE }, // 13
+{   MENUITEM_MUSIC,            PASSABLE }, // 14
+{   -1,                        FALSE    }, // 15 output subwindow
+{   MENUITEM_PRINTER,          PASSABLE }, // 16
+{   MENUITEM_FLOPPYDRIVE,      PASSABLE }, // 17
+{   MENUITEM_PAPERTAPE,        PASSABLE }, // 18
+{   MENUITEM_INDUSTRIAL,       FALSE    }, // 19
 };
 
 EXPORT const int speedupnum[SPEED_MAX - SPEED_MIN + 1] =

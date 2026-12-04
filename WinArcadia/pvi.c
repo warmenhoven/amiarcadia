@@ -1398,7 +1398,7 @@ MODULE void ie_playerinput(int source, int dest)
              && ((frames % totalframes) < downframes)
             )
             {   // 1st firebutton
-                memory[keytable[key1].ie_address + (dest * 4)] |= keytable[key1].ie_mask;
+                memory[keytable[key1].ie_address[dest]] |= keytable[key1].ie_mask;
         }   }
         else
         {   if
@@ -1407,7 +1407,7 @@ MODULE void ie_playerinput(int source, int dest)
              || (hostcontroller[source] == CONTROLLER_TRACKBALL && lmb)
             )
             {   // 1st firebutton
-                memory[keytable[key1].ie_address + (dest * 4)] |= keytable[key1].ie_mask;
+                memory[keytable[key1].ie_address[dest]] |= keytable[key1].ie_mask;
         }   }
         if
         (   (jg & JOYFIRE2)
@@ -1415,7 +1415,7 @@ MODULE void ie_playerinput(int source, int dest)
          || (hostcontroller[source] == CONTROLLER_TRACKBALL && mmb)
         )
         {   // 2nd firebutton
-            memory[keytable[key2].ie_address + (dest * 4)] |= keytable[key2].ie_mask;
+            memory[keytable[key2].ie_address[dest]] |= keytable[key2].ie_mask;
         }
         if
         (   (jg & JOYFIRE3)
@@ -1423,14 +1423,14 @@ MODULE void ie_playerinput(int source, int dest)
          || (hostcontroller[source] == CONTROLLER_TRACKBALL && rmb)
         )
         {   // 3rd firebutton
-            memory[keytable[key3].ie_address + (dest * 4)] |= keytable[key3].ie_mask;
+            memory[keytable[key3].ie_address[dest]] |= keytable[key3].ie_mask;
         }
         if
         (   (jg & JOYFIRE4)
          || (KeyDown(keytable[GUESTKEY_4TH].keypads[source]))
         )
         {   // 4th firebutton
-            memory[keytable[key4].ie_address + (dest * 4)] |= keytable[key4].ie_mask;
+            memory[keytable[key4].ie_address[dest]] |= keytable[key4].ie_mask;
         }
 
         // left column
@@ -1577,7 +1577,7 @@ MODULE void ie_emuinput(void)
     {   if (KeyDown(console[0]) || (jf[0] & JOYSTART) || (jf[1] & JOYSTART) || console_start) // START /START
         {   t = 0x4F;
             if (whichgame != -1 && known[whichgame].startkey != -1)
-            {   memory[keytable[known[whichgame].startkey].ie_address + (known[whichgame].startkeyplayer * 4)] |= keytable[known[whichgame].startkey].ie_mask;
+            {   memory[keytable[known[whichgame].startkey].ie_address[known[whichgame].startkeyplayer]] |= keytable[known[whichgame].startkey].ie_mask;
         }   }
         else
         {   t = 0x0F;

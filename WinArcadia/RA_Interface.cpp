@@ -607,9 +607,9 @@ static std::wstring GetIntegrationPath()
 
 #if defined(_MSC_VER) && _MSC_VER >= 1400
     #ifdef _WIN64
-	    wcscpy_s(&sBuffer[iIndex], sizeof(sBuffer)/sizeof(sBuffer[0]) - iIndex, L"RA_Integration-x64.dll");
+        wcscpy_s(&sBuffer[iIndex], sizeof(sBuffer)/sizeof(sBuffer[0]) - iIndex, L"RA_Integration-x64.dll");
     #else
-	    wcscpy_s(&sBuffer[iIndex], sizeof(sBuffer)/sizeof(sBuffer[0]) - iIndex, L"RA_Integration.dll");
+        wcscpy_s(&sBuffer[iIndex], sizeof(sBuffer)/sizeof(sBuffer[0]) - iIndex, L"RA_Integration.dll");
     #endif
 #else
     #ifdef _WIN64
@@ -627,7 +627,11 @@ static void FetchIntegrationFromWeb(char* sLatestVersionUrl, DWORD* pStatusCode)
 {
     DWORD nBytesRead = 0;
     const wchar_t* sDownloadFilename = L"RA_Integration.download";
+#ifdef _WIN64
+    const wchar_t* sFilename = L"RA_Integration-x64.dll";
+#else
     const wchar_t* sFilename = L"RA_Integration.dll";
+#endif
     const wchar_t* sOldFilename = L"RA_Integration.old";
 
 #if defined(_MSC_VER) && _MSC_VER >= 1400
@@ -735,7 +739,11 @@ static const char* CCONV _RA_InstallIntegration()
     if (g_hRADLL == nullptr)
     {
         char buffer[1024];
+#ifdef _WIN64
+        sprintf(buffer, "Could not load RA_Integration-x64.dll: %d\n%s\n", ::GetLastError(), GetLastErrorAsString().c_str());
+#else
         sprintf(buffer, "Could not load RA_Integration.dll: %d\n%s\n", ::GetLastError(), GetLastErrorAsString().c_str());
+#endif
         MessageBoxA(nullptr, buffer, "Warning", MB_OK | MB_ICONWARNING);
 
         return "0.0";

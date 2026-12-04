@@ -576,6 +576,7 @@
 #define IDI_E_INVADERS                  662
 #define IDB_BOX_49                      662
 #define IDI_E_DESTROYER                 663
+#define IDB_BOX_51                      663
 #define IDI_E_BURSTINGBALLOONS          664
 #define IDI_E_CIRCLEDRIVE               665
 #define IDI_E_JACKPOT                   666
@@ -634,6 +635,7 @@
 #define IDI_KEDAMAKI                    719
 #define IDI_I_MOLE                      720
 #define IDI_I_GRID                      721
+#define IDI_I_TOMB                      722
 #define IDC_CHANGE_FROM                 1000
 #define IDC_CHANGE_TO                   1001
 #define IDC_CHANGE_ADDRESS              1002
@@ -1066,9 +1068,11 @@
 #define IDD_INDUSTRIAL_ROBOT            1541
 #define IDL_GAMEINFO_4TH                1607
 #define IDL_LEGEND7                     1608
+#define IDL_GAMEINFO_PRESSED            1608
 #define IDL_GAMEINFO_4THTEXT            1609
 #define IDL_4THBUTTON                   1610
 #define IDL_GAMEINFO_1STTEXT            1611
+#define IDL_GAMEINFO_PRESSED2           1611
 #define IDC_WHICHSPRITE                 1612
 #define IDL_SPRITEIMAGERY               1614
 #define IDL_SPRCOLOUR                   1615
@@ -3792,7 +3796,7 @@
 // 
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
-#define _APS_NEXT_RESOURCE_VALUE        663
+#define _APS_NEXT_RESOURCE_VALUE        664
 #define _APS_NEXT_COMMAND_VALUE         40517
 #define _APS_NEXT_CONTROL_VALUE         4405
 #define _APS_NEXT_SYMED_VALUE           101

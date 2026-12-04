@@ -1406,32 +1406,33 @@
 #define MSG_UNASSIGNEDPADTIP 1371
 #define MSG_USAGE_SWAPDISKS 1372
 #define MSG_CONTROLS_HOVER 1373
-#define MSG_TOD21 1374
-#define MSG_REDEFINE_LEFT 1375
-#define MSG_REDEFINE_RIGHT 1376
-#define MSG_REDEFINE_CONSOLE 1377
-#define MSG_MENUHELP_LIST 1378
-#define MSG_MENU_FILE 1379
-#define MSG_MENU_OPTIONS 1380
-#define MSG_INFO_VARIANT 1381
-#define MSG_MOTION_0 1382
-#define MSG_MOTION_1 1383
-#define MSG_MOTION_2 1384
-#define MSG_MOTION_3 1385
-#define MSG_MOTION_4 1386
-#define MSG_MOTION_5 1387
-#define MSG_MOTION_6 1388
-#define MSG_MOTION_7 1389
-#define MSG_MOTION_8 1390
-#define MSG_LAMPSLIT 1391
-#define MSG_PENDOWN 1392
-#define MSG_HORNPITCH 1393
-#define MSG_HONK 1394
-#define MSG_WHEELMOTORS 1395
-#define MSG_ROBOTMOTION 1396
-#define MSG_UNASSIGNEDPADTIP2 1397
-#define MSG_ENGINE_LOGSPRITES 1398
-#define MSG_MENUHELP_L_P 1399
+#define MSG_GAMEINFO_HOVER 1374
+#define MSG_TOD21 1375
+#define MSG_REDEFINE_LEFT 1376
+#define MSG_REDEFINE_RIGHT 1377
+#define MSG_REDEFINE_CONSOLE 1378
+#define MSG_MENUHELP_LIST 1379
+#define MSG_MENU_FILE 1380
+#define MSG_MENU_OPTIONS 1381
+#define MSG_INFO_VARIANT 1382
+#define MSG_MOTION_0 1383
+#define MSG_MOTION_1 1384
+#define MSG_MOTION_2 1385
+#define MSG_MOTION_3 1386
+#define MSG_MOTION_4 1387
+#define MSG_MOTION_5 1388
+#define MSG_MOTION_6 1389
+#define MSG_MOTION_7 1390
+#define MSG_MOTION_8 1391
+#define MSG_LAMPSLIT 1392
+#define MSG_PENDOWN 1393
+#define MSG_HORNPITCH 1394
+#define MSG_HONK 1395
+#define MSG_WHEELMOTORS 1396
+#define MSG_ROBOTMOTION 1397
+#define MSG_UNASSIGNEDPADTIP2 1398
+#define MSG_ENGINE_LOGSPRITES 1399
+#define MSG_MENUHELP_L_P 1400
 
 #endif /* CATCOMP_NUMBERS */
 
@@ -2815,6 +2816,7 @@
 #define MSG_UNASSIGNEDPADTIP_STR "Use the \"Peripherals|Left/right controller »\" submenu(s)\nto assign this host gamepad to a guest player."
 #define MSG_USAGE_SWAPDISKS_STR "SWAPDISKS <1st-drive> <2nd-drive>"
 #define MSG_CONTROLS_HOVER_STR "Hover over a button for more information. Left-click to press a button. Right-click to redefine a button."
+#define MSG_GAMEINFO_HOVER_STR "Hover over a button for more information. Left-click to press a button."
 #define MSG_TOD21_STR "If the mouse is not assigned to any guest player, you can click on the guest screen while holding the Shift key to run to the raster line under the pointer."
 #define MSG_REDEFINE_LEFT_STR "Redefine guest left '%s' button from host key '%s' to..."
 #define MSG_REDEFINE_RIGHT_STR "Redefine guest right '%s' button from host key '%s' to..."
@@ -4232,6 +4234,7 @@ static const struct CatCompArrayType CatCompArray[] =
     {MSG_UNASSIGNEDPADTIP,(STRPTR)MSG_UNASSIGNEDPADTIP_STR},
     {MSG_USAGE_SWAPDISKS,(STRPTR)MSG_USAGE_SWAPDISKS_STR},
     {MSG_CONTROLS_HOVER,(STRPTR)MSG_CONTROLS_HOVER_STR},
+    {MSG_GAMEINFO_HOVER,(STRPTR)MSG_GAMEINFO_HOVER_STR},
     {MSG_TOD21,(STRPTR)MSG_TOD21_STR},
     {MSG_REDEFINE_LEFT,(STRPTR)MSG_REDEFINE_LEFT_STR},
     {MSG_REDEFINE_RIGHT,(STRPTR)MSG_REDEFINE_RIGHT_STR},

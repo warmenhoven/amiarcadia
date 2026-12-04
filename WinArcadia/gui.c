@@ -785,7 +785,7 @@ EXPORT void updatemenu(int which)
     acase MENUITEM_QUICKLOAD:
         ghost(which, crippled);
     acase MENUITEM_SAVESNP:
-        ghost(which, crippled);
+        ghost(which, crippled || (machine == ARCADIA && fujinet));
     acase MENUITEM_SAVEASCII:
         ghost(which,
             machine != ARCADIA
@@ -805,7 +805,7 @@ EXPORT void updatemenu(int which)
     acase MENUITEM_SAVEASM:
         ghost(which, machine != ARCADIA && machine != INTERTON && machine != ELEKTOR);
     acase MENUITEM_QUICKSAVE:
-        ghost(which, crippled);
+        ghost(which, crippled || (machine == ARCADIA && fujinet));
     acase MENUITEM_SERVER:
         ghost(which,
             (   machine != ARCADIA
@@ -930,7 +930,7 @@ EXPORT void updatemenu(int which)
         }
     // "Macros" menu
     acase MENUITEM_STARTRECORDING:
-        ghost(MENUITEM_STARTRECORDING , crippled || recmode == RECMODE_RECORD);
+        ghost(MENUITEM_STARTRECORDING , crippled || recmode == RECMODE_RECORD || (fujinet && machine == ARCADIA));
     acase MENUITEM_RESTARTPLAYBACK:
         ghost(MENUITEM_RESTARTPLAYBACK, crippled || recmode != RECMODE_PLAY  );
     acase MENUITEM_STOP:
@@ -2869,7 +2869,7 @@ EXPORT void handle_menu(int command)
     case MENUITEM_RESET:
 #ifdef _WIN64
         if (fujinet && machine == ARCADIA)
-        {   change_machine(machine, MEMMAP_G, FALSE); // ie. reinitialize machine
+        {   reset_2650();
         } else
 #endif
             project_reset(FALSE);

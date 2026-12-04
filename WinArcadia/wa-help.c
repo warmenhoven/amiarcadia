@@ -559,6 +559,7 @@ IMPORT       FLAG                      lmb, mmb, rmb,
 IMPORT       UBYTE                     button[2][8],
                                        jx[2], jy[2],
                                        KeyMatrix[SCANCODES / 8],
+                                       memory[32 * KILOBYTE],
                                        newkeys[KEYS];
 IMPORT const UBYTE                     table_opcolours_2650[2][256];
 IMPORT const int                       key_to_gid[2][17];
@@ -573,6 +574,7 @@ IMPORT       UWORD                     console[4],
 IMPORT       ULONG                     arcadia_bigctrls,
                                        arcadia_viewcontrolsas,
                                        elektor_bigctrls,
+                                       frames,
                                        interton_bigctrls,
                                        pong8550_viewcontrolsas,
                                        pong8600_viewcontrolsas,
@@ -615,10 +617,14 @@ IMPORT       int                       candy[CANDIES],
                                        whichgame,
                                        whichkeyrect,
                                        whichoverlay,
+                                       wheremouse,
                                        whose[2],
                                        whosemouse;
 IMPORT       struct HostMachineStruct  hostmachines[MACHINES];
 IMPORT const struct KeyInfoStruct      keyinfo[KEYINFOS][KEYS];
+IMPORT const struct KeyEmulStruct      a_keyemul[48],
+                                       i_keyemul[40],
+                                       e_keyemul[36];
 IMPORT       struct KeyTableStruct     keytable[NUMKEYS];
 IMPORT       struct MachineStruct      machines[MACHINES];
 IMPORT const struct MemMapToStruct     memmap_to[MEMMAPS];
@@ -687,6 +693,22 @@ MODULE const int                       hostmousegad[3] =
   IDC_PADS_RT_ADN2,
   IDC_PADS_RT_ART2,
   IDC_PADS_RT_ALT2,
+} };
+
+// MODULE STRUCTURES------------------------------------------------------
+
+MODULE struct
+{
+// initialized
+    const int  gid;
+// uninitialized
+          RECT rect;
+} extrafire[2][2] =
+{ { { IDC_LT_EXTRAFIRE1 },
+    { IDC_LT_EXTRAFIRE2 },
+  },
+  { { IDC_RT_EXTRAFIRE1 },
+    { IDC_RT_EXTRAFIRE2 },
 } };
 
 // MODULE FUNCTIONS-------------------------------------------------------
@@ -1684,7 +1706,6 @@ MODULE INT_PTR CALLBACK PadsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPAR
 MODULE INT_PTR CALLBACK ControlsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {   TRANSIENT PAINTSTRUCT localps;
     TRANSIENT LONG        gid;
-    TRANSIENT ULONG       scancode;
     TRANSIENT int         mousex, mousey,
                           oldviewcontrolsas,
                           whichkey;
@@ -1994,14 +2015,6 @@ MODULE INT_PTR CALLBACK ControlsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, 
         }
         DISCARD EndPaint(hwnd, &localps);
     return FALSE; // important!
-    case WM_KEYDOWN:
-        scancode = (ULONG) ((lParam & 33488896) >> 16);
-        handle_keydown(scancode);
-    return FALSE;
-    case WM_KEYUP:
-        scancode = (ULONG) ((lParam & 33488896) >> 16);
-        handle_keyup(scancode);
-    return FALSE;
     case WM_MOVE:
         reset_fps();
     return FALSE;
@@ -2013,9 +2026,11 @@ MODULE INT_PTR CALLBACK ControlsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, 
 
 MODULE INT_PTR CALLBACK GameInfoDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {   TRANSIENT PAINTSTRUCT localps;
+    TRANSIENT RECT        localrect;
+    TRANSIENT POINT       thepoint;
     TRANSIENT LONG        gid;
-    TRANSIENT ULONG       scancode;
-    TRANSIENT int         i;
+    TRANSIENT int         i, j, k,
+                          mousex, mousey;
     PERSIST   HICON       localhicon1,
                           localhicon2 = NULL,
                           localhicon3 = NULL,
@@ -2027,18 +2042,16 @@ MODULE INT_PTR CALLBACK GameInfoDlgProc(HWND hwnd, UINT Message, WPARAM wParam, 
         subwin[SUBWINDOW_GAMEINFO].hwnd = hwnd;
 
         DISCARD SetWindowText(hwnd, LLL(        MSG_HAIL_INFO,         "Game Information"));
-        setdlgtext(hwnd, IDOK,                  MSG_OK,                "OK");
         setdlgtext(hwnd, IDC_AUTOSENSE_LEFT,    MSG_LEFT,              "Left");
         setdlgtext(hwnd, IDC_AUTOSENSE_RIGHT,   MSG_RIGHT,             "Right");
         setdlgtext(hwnd, IDL_GAMEINFOLEGEND,    MSG_LEGEND,            "Legend");
-        setdlgtext(hwnd, IDL_HOVER,             MSG_HOVER,             "Hover over a button for more information.");
         setdlgtext(hwnd, IDL_AUTOLABEL1,        MSG_INFO_NAME,         "Game name:");
         setdlgtext(hwnd, IDL_AUTOLABEL2,        MSG_INFO_CREDITS,      "Credits, Year:");
         setdlgtext(hwnd, IDL_AUTOLABEL3,        MSG_INFO_REFERENCE,    "Reference:");
         setdlgtext(hwnd, IDL_AUTOLABEL4,        MSG_INFO_MACHINE,      "Machine:");
         setdlgtext(hwnd, IDL_AUTOLABEL5,        MSG_INFO_SIZE,         "Size:");
         setfont(   hwnd, IDL_AUTOLABEL6);
-        DISCARD SetDlgItemText(hwnd, IDL_AUTOLABEL6, "CRC32/64:");
+        SetDlgItemText(hwnd, IDL_AUTOLABEL6, "CRC32/64:");
         setdlgtext(hwnd, IDL_AUTOLABEL7,        MSG_INFO_COMPLANG,     "Language:");
         setdlgtext(hwnd, IDL_AUTOLABEL8,        MSG_INFO_ADDRESS,      "Start address:");
         setdlgtext(hwnd, IDL_AUTOLABEL9,        MSG_INFO_VARIANT,      "Current variant:"),
@@ -2046,6 +2059,14 @@ MODULE INT_PTR CALLBACK GameInfoDlgProc(HWND hwnd, UINT Message, WPARAM wParam, 
         setdlgtext(hwnd, IDL_2NDBUTTON,         MSG_2NDBUTTON,         "2nd button");
         setdlgtext(hwnd, IDL_3RDBUTTON,         MSG_3RDBUTTON,         "3rd button");
         setdlgtext(hwnd, IDL_4THBUTTON,         MSG_4THBUTTON,         "4th button");
+        if (machine == ARCADIA || machine == INTERTON || machine == ELEKTOR)
+        {   setdlgtext(hwnd, IDL_GAMEINFO_PRESSED2, MSG_KYBDLEGEND_7,  "Pressed");
+            setdlgtext(hwnd, IDL_HOVER,         MSG_GAMEINFO_HOVER,    "Hover over a button for more information." \
+                                                                       " Left-click to press a button.");
+        } else
+        {   SetDlgItemText(hwnd, IDL_GAMEINFO_PRESSED2, "-");
+            setdlgtext(hwnd, IDL_HOVER,         MSG_HOVER,             "Hover over a button for more information.");
+        }
         setdlgtext(hwnd, IDC_SHOWPALLADIUMKEYS, MSG_SHOWPALLADIUMKEYS, "Show Palladium keys?");
         for (i = 0; i < GAMEINFOLINES; i++)
         {   setfont(hwnd, IDC_AUTOSENSE1 + i);
@@ -2338,6 +2359,7 @@ MODULE INT_PTR CALLBACK GameInfoDlgProc(HWND hwnd, UINT Message, WPARAM wParam, 
         acase SUPERSPACEPOS:     localhicon2 = (HICON) LoadBitmap(InstancePtr, MAKEINTRESOURCE(IDB_BOX_40));
         acase GRIDPOS:           localhicon2 = (HICON) LoadBitmap(InstancePtr, MAKEINTRESOURCE(IDB_BOX_49));
         acase MOLEPOS:           localhicon2 = (HICON) LoadBitmap(InstancePtr, MAKEINTRESOURCE(IDB_BOX_50));
+        acase TOMBPOS:           localhicon2 = (HICON) LoadBitmap(InstancePtr, MAKEINTRESOURCE(IDB_BOX_51));
 
         // Elektor
         acase 255:                 // Keyboard Painting aka Play with the PVI               ESS-003-1
@@ -2495,13 +2517,60 @@ MODULE INT_PTR CALLBACK GameInfoDlgProc(HWND hwnd, UINT Message, WPARAM wParam, 
             0
         );
 
+        for (i = 0; i < NUMKEYS; i++)
+        {   for (j = 0; j < 2; j++)
+            {   if
+                (   keytable[i].gameinfo[j] != -1
+                 && (   (i < GUESTKEY_X1 || i > GUESTKEY_X4)
+                     || (machine == ARCADIA && showpalladiumkeys1)
+                )   )
+                {   GetWindowRect(GetDlgItem(hwnd, keytable[i].gameinfo[j]), &localrect);
+                    thepoint.x                         = localrect.left;
+                    thepoint.y                         = localrect.top;
+                    DISCARD ScreenToClient(hwnd, &thepoint);
+                    keytable[i].gameinforect[j].left   = thepoint.x;
+                    keytable[i].gameinforect[j].top    = thepoint.y;
+                    thepoint.x                         = localrect.right;
+                    thepoint.y                         = localrect.bottom;
+                    DISCARD ScreenToClient(hwnd, &thepoint);
+                    keytable[i].gameinforect[j].right  = thepoint.x;
+                    keytable[i].gameinforect[j].bottom = thepoint.y;
+                } /* else
+                {   keytable[i].gameinforect[j].left   =
+                    keytable[i].gameinforect[j].right  =
+                    keytable[i].gameinforect[j].top    =
+                    keytable[i].gameinforect[j].bottom = -1;
+                } */
+        }   }
+
+        if
+        (   machine == ARCADIA
+#ifndef MPT03ONEMERSON
+         && arcadia_viewcontrolsas == 1
+#endif
+         && !showpalladiumkeys1
+        )
+        {   for (i = 0; i < 2; i++)
+            {   for (j = 0; j < 2; j++)
+                {   GetWindowRect(GetDlgItem(hwnd, extrafire[i][j].gid), &localrect);
+                    thepoint.x                  = localrect.left;
+                    thepoint.y                  = localrect.top;
+                    DISCARD ScreenToClient(hwnd, &thepoint);
+                    extrafire[i][j].rect.left   = thepoint.x;
+                    extrafire[i][j].rect.top    = thepoint.y;
+                    thepoint.x                  = localrect.right;
+                    thepoint.y                  = localrect.bottom;
+                    DISCARD ScreenToClient(hwnd, &thepoint);
+                    extrafire[i][j].rect.right  = thepoint.x;
+                    extrafire[i][j].rect.bottom = thepoint.y;
+        }   }   }
+
         update_variant(TRUE);
+        update_gameinfo(TRUE);
         enablegads();
 
         move_subwindow(SUBWINDOW_GAMEINFO);
-
-        // DISCARD SetFocus(GetDlgItem(hwnd, IDOK));
-    return FALSE; // must be FALSE so that our SetFocus()sing is respected
+    return FALSE;
     case WM_CTLCOLORSTATIC:
         if
         (   machine == ARCADIA
@@ -2514,6 +2583,32 @@ MODULE INT_PTR CALLBACK GameInfoDlgProc(HWND hwnd, UINT Message, WPARAM wParam, 
             } elif (gid == IDC_RT_EXTRAFIRE1 || gid == IDC_RT_EXTRAFIRE2)
             {   gid = IDC_RT_2;
             }
+
+            switch (machine)
+            {
+            case ARCADIA:
+                for (i = 0; i < 2; i++)
+                {   for (j = 0; j < NUMKEYS; j++)
+                    {   if
+                        (   keytable[j].gameinfo[i] != -1
+                         && keytable[j].gameinfo[i] == gid
+                         && (memory[keytable[j].a_address[i]] & keytable[j].a_mask)
+                        )
+                        {   SetBkColor((HDC) wParam, EMUPEN_ORANGE);
+                            return (LRESULT) hBrush[EMUBRUSH_ORANGE];
+                }   }   }
+            acase INTERTON:
+            case ELEKTOR:
+                for (i = 0; i < 2; i++)
+                {   for (j = 0; j < NUMKEYS; j++)
+                    {   if
+                        (   keytable[j].gameinfo[i] != -1
+                         && keytable[j].gameinfo[i] == gid
+                         && (memory[keytable[j].ie_address[i]] & keytable[j].ie_mask)
+                        )
+                        {   SetBkColor((HDC) wParam, EMUPEN_ORANGE);
+                            return (LRESULT) hBrush[EMUBRUSH_ORANGE];
+            }   }   }   }
 
             if
             (   gid == IDL_GAMEINFO_1ST
@@ -2543,6 +2638,12 @@ MODULE INT_PTR CALLBACK GameInfoDlgProc(HWND hwnd, UINT Message, WPARAM wParam, 
             )   )
             {   SetBkColor((HDC) wParam, EMUPEN_YELLOW);
                 return (LRESULT) hBrush[EMUBRUSH_YELLOW];
+            } elif
+            (   (machine == ARCADIA || machine == INTERTON || machine == ELEKTOR)
+             && gid == IDL_GAMEINFO_PRESSED
+            )
+            {   SetBkColor((HDC) wParam, EMUPEN_ORANGE);
+                return (LRESULT) hBrush[EMUBRUSH_ORANGE];
         }   }
     return FALSE;
     case WM_CLOSE:
@@ -2554,13 +2655,7 @@ MODULE INT_PTR CALLBACK GameInfoDlgProc(HWND hwnd, UINT Message, WPARAM wParam, 
     case WM_COMMAND:
         switch (LOWORD(wParam))
         {
-        case IDOK:
-        case IDCANCEL:
-            clearkybd();
-            DestroyWindow(subwin[SUBWINDOW_GAMEINFO].hwnd);
-            subwin[SUBWINDOW_GAMEINFO].hwnd = NULL;
-            updatemenu(MENUITEM_GAMEINFO);
-        acase IDC_SHOWPALLADIUMKEYS:
+        case IDC_SHOWPALLADIUMKEYS:
             if (SendMessage(GetDlgItem(hwnd, IDC_SHOWPALLADIUMKEYS), BM_GETCHECK, 0, 0) == BST_CHECKED)
             {   showpalladiumkeys1 = TRUE;
             } else
@@ -2592,16 +2687,85 @@ MODULE INT_PTR CALLBACK GameInfoDlgProc(HWND hwnd, UINT Message, WPARAM wParam, 
         DISCARD BeginPaint(hwnd, &localps);
         DISCARD EndPaint(hwnd, &localps);
     return FALSE;
-    case WM_KEYDOWN:
-        scancode = (ULONG) ((lParam & 33488896) >> 16);
-        handle_keydown(scancode);
-    return FALSE;
-    case WM_KEYUP:
-        scancode = (ULONG) ((lParam & 33488896) >> 16);
-        handle_keyup(scancode);
-    return FALSE;
     case WM_MOVE:
         reset_fps();
+    return FALSE;
+    case WM_LBUTTONDBLCLK:
+    case WM_LBUTTONDOWN:
+        if (machine == ARCADIA || machine == INTERTON || machine == ELEKTOR)
+        {   SetCapture(hwnd);
+            mousex = (int) LOWORD(lParam); // pixels -> dialog units
+            mousey = (int) HIWORD(lParam); // pixels -> dialog units
+#ifdef VERBOSE
+            zprintf(TEXTPEN_VERBOSE, "X: %d, Y: %d.\n", mousex, mousey);
+#endif
+            for (i = 0; i < NUMKEYS; i++)
+            {   for (j = 0; j < 2; j++)
+                {   if
+                    (   keytable[i].gameinfo[j] != -1
+                     && (   (i < GUESTKEY_X1 || i > GUESTKEY_X4)
+                         || (machine == ARCADIA && showpalladiumkeys1)
+                        )
+                     && mousex >= keytable[i].gameinforect[j].left
+                     && mousex <= keytable[i].gameinforect[j].right
+                     && mousey >= keytable[i].gameinforect[j].top
+                     && mousey <= keytable[i].gameinforect[j].bottom
+                    )
+                    {   switch (machine)
+                        {
+                        case ARCADIA:
+                            for (k = 0; k < 48; k++)
+                            {   if
+                                (   a_keyemul[k].address == keytable[i].a_address[j]
+                                 && a_keyemul[k].mask    == keytable[i].a_mask
+                                )
+                                {   wheremouse = k;
+                                    newkeys[wheremouse] |= memory[a_keyemul[wheremouse].mask];
+                                    break; // for speed
+                            }   }
+                        acase INTERTON:
+                            for (k = 0; k < 40; k++)
+                            {   if
+                                (   i_keyemul[k].address == keytable[i].ie_address[j]
+                                 && i_keyemul[k].mask    == keytable[i].ie_mask
+                                )
+                                {   wheremouse = k;
+                                    newkeys[wheremouse] |= memory[i_keyemul[wheremouse].mask];
+                                    break; // for speed
+                            }   }
+                        acase ELEKTOR:
+                            for (k = 0; k < 36; k++)
+                            {   if
+                                (   e_keyemul[k].address == keytable[i].ie_address[j]
+                                 && e_keyemul[k].mask    == keytable[i].ie_mask
+                                )
+                                {   wheremouse = k;
+                                    newkeys[wheremouse] |= memory[e_keyemul[wheremouse].mask];
+                                    break; // for speed
+            }   }   }   }   }   }
+            if
+            (   machine == ARCADIA
+#ifndef MPT03ONEMERSON
+             && arcadia_viewcontrolsas == 1
+#endif
+             && !showpalladiumkeys1
+            )
+            {   for (i = 0; i < 2; i++)
+                {   for (j = 0; j < 2; j++)
+                    {   if
+                        (   mousex >= extrafire[i][j].rect.left
+                         && mousex <= extrafire[i][j].rect.right
+                         && mousey >= extrafire[i][j].rect.top
+                         && mousey <= extrafire[i][j].rect.bottom
+                        )
+                        {   wheremouse = (i == 0) ? 8 : 20; // "2"
+        }   }   }   }   }
+    return FALSE;
+    case WM_LBUTTONUP:
+        if (machine == ARCADIA || machine == INTERTON || machine == ELEKTOR)
+        {   ReleaseCapture();
+            wheremouse = -1;
+        }
     return FALSE;
     default:
     return FALSE;
@@ -2852,3 +3016,44 @@ EXPORT void drawctrlglow_system(FLAG lit)
     );
     ReleaseDC(GetDlgItem(subwin[SUBWINDOW_CONTROLS].hwnd, IDC_CONTROLS), ControlsRastPtr1);
 }
+
+EXPORT void update_gameinfo(FLAG force)
+{   FAST UBYTE value;
+    FAST int   i, j;
+
+    if (!subwin[SUBWINDOW_GAMEINFO].hwnd || (machine != ARCADIA && machine != INTERTON && machine != ELEKTOR))
+    {   return;
+    }
+
+    for (i = 0; i < NUMKEYS; i++)
+    {   for (j = 0; j < 2; j++)
+        {   if
+            (   keytable[i].gameinfo[j] != -1
+             && (   (i < GUESTKEY_X1 || i > GUESTKEY_X4)
+                 || (machine == ARCADIA && showpalladiumkeys1)
+            )   )
+            {   if (machine == ARCADIA)
+                {   value = memory[keytable[i].a_address[ j]] & keytable[i].a_mask;
+                } else
+                {   // assert(machine == INTERTON || machine == ELEKTOR);
+                    value = memory[keytable[i].ie_address[j]] & keytable[i].ie_mask;
+                }
+                if (force || value != keytable[i].oldvalue[j])
+                {   InvalidateRect(GetDlgItem(subwin[SUBWINDOW_GAMEINFO].hwnd, keytable[i].gameinfo[j]), NULL, FALSE);
+                    if
+                    (   machine == ARCADIA
+#ifndef MPT03ONEMERSON
+                     && arcadia_viewcontrolsas == 1
+#endif
+                     && !showpalladiumkeys1
+                     && i == GUESTKEY_2
+                    )
+                    {   if (j == 0)
+                        {   InvalidateRect(GetDlgItem(subwin[SUBWINDOW_GAMEINFO].hwnd, IDC_LT_EXTRAFIRE1), NULL, FALSE);
+                            InvalidateRect(GetDlgItem(subwin[SUBWINDOW_GAMEINFO].hwnd, IDC_LT_EXTRAFIRE2), NULL, FALSE);
+                        } else
+                        {   InvalidateRect(GetDlgItem(subwin[SUBWINDOW_GAMEINFO].hwnd, IDC_RT_EXTRAFIRE1), NULL, FALSE);
+                            InvalidateRect(GetDlgItem(subwin[SUBWINDOW_GAMEINFO].hwnd, IDC_RT_EXTRAFIRE2), NULL, FALSE);
+                    }   }
+                    keytable[i].oldvalue[j] = value;
+}   }   }   }   }

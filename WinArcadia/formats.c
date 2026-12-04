@@ -175,6 +175,7 @@ IMPORT int                      aifffile,
                                 colourset,
                                 crippled,
                                 esvxfile,
+                                fujinet,
                                 game,
                                 generate,
                                 gifanims,
@@ -5122,7 +5123,7 @@ EXPORT void macro_restartplayback(void)
 }
 
 EXPORT void project_save(int kind)
-{   if (crippled)
+{   if (crippled || (machine == ARCADIA && fujinet))
     {   return;
     }
 

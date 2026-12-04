@@ -504,15 +504,15 @@ MODULE void a_playerinput(int source, int dest)
         )   )
         {   if (!autofire[source] || (frames % totalframes) < downframes)
             {   if (whichgame == _3DATTACKPOS && frames % 30 >= 15)
-                {   memory[keytable[key2].a_address + (dest * 4)] |= keytable[key2].a_mask; // 2nd firebutton
+                {   memory[keytable[key2].a_address[dest]] |= keytable[key2].a_mask; // 2nd firebutton
                 } else
-                {   memory[keytable[key1].a_address + (dest * 4)] |= keytable[key1].a_mask; // 1st firebutton
+                {   memory[keytable[key1].a_address[dest]] |= keytable[key1].a_mask; // 1st firebutton
         }   }   }
         elif (autofire[source] && !requirebutton[source] && (frames % totalframes) < downframes)
         {   if (whichgame == _3DATTACKPOS && frames % 30 >= 15)
-            {   memory[keytable[key2].a_address + (dest * 4)] |= keytable[key2].a_mask; // 2nd firebutton
+            {   memory[keytable[key2].a_address[dest]] |= keytable[key2].a_mask; // 2nd firebutton
             } else
-            {   memory[keytable[key1].a_address + (dest * 4)] |= keytable[key1].a_mask; // 1st firebutton
+            {   memory[keytable[key1].a_address[dest]] |= keytable[key1].a_mask; // 1st firebutton
         }   }
         if
         (   (jg & JOYFIRE2)
@@ -520,7 +520,7 @@ MODULE void a_playerinput(int source, int dest)
          || (hostcontroller[source] == CONTROLLER_TRACKBALL && mmb)
         )
         {   // 2nd firebutton
-            memory[keytable[key2].a_address + (dest * 4)] |= keytable[key2].a_mask;
+            memory[keytable[key2].a_address[dest]] |= keytable[key2].a_mask;
         }
         if
         (   (jg & JOYFIRE3)
@@ -528,14 +528,14 @@ MODULE void a_playerinput(int source, int dest)
          || (hostcontroller[source] == CONTROLLER_TRACKBALL && rmb)
         )
         {   // 3rd firebutton
-            memory[keytable[key3].a_address + (dest * 4)] |= keytable[key3].a_mask;
+            memory[keytable[key3].a_address[dest]] |= keytable[key3].a_mask;
         }
         if
         (   (jg & JOYFIRE4)
          || KeyDown(keytable[GUESTKEY_4TH].keypads[source])
         )
         {   // 4th firebutton
-            memory[keytable[key4].a_address + (dest * 4)] |= keytable[key4].a_mask;
+            memory[keytable[key4].a_address[dest]] |= keytable[key4].a_mask;
         }
 
         // left column
@@ -703,7 +703,7 @@ MODULE __inline void a_emuinput(void)
     {   if (KeyDown(console[0]) || (jf[0] & JOYSTART) || (jf[1] & JOYSTART) || console_start)
         {   t = 1;
             if (whichgame != -1 && known[whichgame].startkey != -1)
-            {   memory[keytable[known[whichgame].startkey].a_address + (known[whichgame].startkeyplayer * 4)] |= keytable[known[whichgame].startkey].a_mask;
+            {   memory[keytable[known[whichgame].startkey].a_address[known[whichgame].startkeyplayer]] |= keytable[known[whichgame].startkey].a_mask;
         }   }
         else
         {   t = 0;

@@ -639,6 +639,10 @@
 			>
 		</File>
 		<File
+			RelativePath=".\box-51.bmp"
+			>
+		</File>
+		<File
 			RelativePath="box-6.bmp"
 			>
 		</File>
@@ -2202,6 +2206,10 @@
 		</File>
 		<File
 			RelativePath="i3000.bmp"
+			>
+		</File>
+		<File
+			RelativePath=".\i_grid1.ico"
 			>
 		</File>
 		<File

@@ -451,6 +451,9 @@ IMPORT const STRPTR                   ccstring[4][4],
     IMPORT const STRPTR                waveshape[16];
     IMPORT const struct MemMapToStruct memmap_to[MEMMAPS];
 #endif
+#ifdef _WIN64
+    IMPORT       int                   fujinet;
+#endif
 
 IMPORT void (* drawpixel) (int x, int y, int colour);
 
@@ -1180,6 +1183,13 @@ EXPORT int engine_load(FLAG silent)
         // TheLocalHandle = NULL;
     }
 
+#ifdef _WIN64
+    if (fujinet) // if loading something other than an Arcadia game, there's actually no need to turn it off
+    {   fujinet = FALSE;
+        updatemenu(MENUITEM_FUJINET);
+    }
+#endif
+
     prev_region = region;
     rc = parse_bytes();
     if (rc != 3)
@@ -1231,6 +1241,7 @@ EXPORT void update_monitor(FLAG force)
     update_monitor_xvi(force);
     update_industrial(force);
     update_variant(force);
+    update_gameinfo(force);
 }
 
 EXPORT void update_monitor_cpu(FLAG force)

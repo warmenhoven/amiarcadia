@@ -3005,7 +3005,6 @@ EXPORT void setfont(HWND hwnd, int gid)
 
 MODULE INT_PTR CALLBACK MusicDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
 {   PAINTSTRUCT localps;
-    ULONG       scancode;
 
     switch (Message)
     {
@@ -3050,14 +3049,6 @@ MODULE INT_PTR CALLBACK MusicDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPA
         EndPaint(hwnd, &localps);
         reghost = TRUE;
     return FALSE; // important!
-    case WM_KEYDOWN:
-        scancode = (ULONG) ((lParam & 33488896) >> 16);
-        handle_keydown(scancode);
-    return FALSE;
-    case WM_KEYUP:
-        scancode = (ULONG) ((lParam & 33488896) >> 16);
-        handle_keyup(scancode);
-    return FALSE;
     case WM_MOVE:
         reset_fps();
     return FALSE;
@@ -3525,30 +3516,6 @@ EXPORT void st_set(int whichsubwin, int gid)
 EXPORT void st_set2(int whichsubwin, int gid, STRPTR thestring)
 {   SetDlgItemText(subwin[whichsubwin].hwnd, gid, thestring);
 }
-
-EXPORT void handle_escdown(int scancode, HWND whichsubwin)
-{   if (scancode == SCAN_LSHIFT)
-    {   KeyMatrix[SCAN_LSHIFT / 8] |= (1 << (SCAN_LSHIFT % 8));
-    } elif (scancode == SCAN_RSHIFT)
-    {   KeyMatrix[SCAN_RSHIFT / 8] |= (1 << (SCAN_RSHIFT % 8));
-    } elif (scancode == SCAN_ESCAPE)
-    {   if (shift())
-        {   if (confirm())
-            {   cleanexit(EXIT_SUCCESS);
-            } else
-            {   KeyMatrix[SCAN_LSHIFT / 8] &= ~(1 << (SCAN_LSHIFT % 8));
-                KeyMatrix[SCAN_RSHIFT / 8] &= ~(1 << (SCAN_RSHIFT % 8));
-        }   }
-        else
-        {   if   (whichsubwin == subwin[SUBWINDOW_TAPEDECK  ].hwnd) close_subwindow(SUBWINDOW_TAPEDECK  );
-            elif (whichsubwin == subwin[SUBWINDOW_INDUSTRIAL].hwnd) close_subwindow(SUBWINDOW_INDUSTRIAL);
-}   }   }
-EXPORT void handle_escup(int scancode)
-{   if (scancode == SCAN_LSHIFT)
-    {   KeyMatrix[SCAN_LSHIFT / 8] &= ~(1 << (SCAN_LSHIFT % 8));
-    } elif (scancode == SCAN_RSHIFT)
-    {   KeyMatrix[SCAN_RSHIFT / 8] &= ~(1 << (SCAN_RSHIFT % 8));
-}   }
 
 EXPORT void open_magnifier(void)
 {   int hostx,  hosty,

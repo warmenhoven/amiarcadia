@@ -1125,6 +1125,7 @@ IDI_I_WINTERSPORTS,
 // new ones
 IDI_I_MOLE,
 IDI_I_GRID,
+IDI_I_TOMB,
 // ELEKTOR games
 IDI_E_AGGRESSOR,
 IDI_E_AMAZONE,
@@ -1237,6 +1238,7 @@ IMPORT       TEXT                        thearg[7][MAX_PATH + 80 + 1],
                                          usermsg[80 + 1];
 IMPORT       UWORD                       hostkey,
                                          console[4],
+                                         iar,
                                          loadaddress,
                                          mirror_r[32768],
                                          mirror_w[32768],
@@ -3045,6 +3047,7 @@ EXPORT ULONG getsize(const STRPTR filename)
 EXPORT void wa_checkinput(void)
 {   TRANSIENT int   dest, i;
     TRANSIENT MSG   Msg;
+    TRANSIENT FLAG  handled;
     TRANSIENT ULONG scancode;
     PERSIST   FLAG  fresh[2][2] = { { TRUE, TRUE },
                                     { TRUE, TRUE } };
@@ -3058,54 +3061,54 @@ EXPORT void wa_checkinput(void)
     refresh_quals();
 
     while (PeekMessage(&Msg, NULL, 0, 0, PM_REMOVE))
-    {   switch (Msg.message)
+    {   handled = FALSE;
+        if (Msg.message != WM_KEYDOWN || (ULONG) ((Msg.lParam & 33488896) >> 16) != SCAN_ESCAPE)
+        {   for (i = 0; i < SUBWINDOWS; i++)
+            {   if (!subwin[i].passthrough && subwin[i].hwnd && IsDialogMessage(subwin[i].hwnd, &Msg))
+                {   handled = TRUE;
+                    break;
+        }   }   }
+        if (handled)
+        {   continue;
+        }
+
+        switch (Msg.message)
         {
         case WM_KEYDOWN:
             scancode = (ULONG) ((Msg.lParam & 33488896) >> 16);
             if
-            (   (subwin[SUBWINDOW_TAPEDECK  ].hwnd && GetActiveWindow() == subwin[SUBWINDOW_TAPEDECK  ].hwnd)
-             || (subwin[SUBWINDOW_INDUSTRIAL].hwnd && GetActiveWindow() == subwin[SUBWINDOW_INDUSTRIAL].hwnd)
-             || (subwin[SUBWINDOW_MEMORY    ].hwnd && GetActiveWindow() == subwin[SUBWINDOW_MEMORY    ].hwnd)
+            (   subwin[SUBWINDOW_OUTPUT].hwnd
+             && (Msg.hwnd == subwin[SUBWINDOW_OUTPUT].hwnd || IsChild(subwin[SUBWINDOW_OUTPUT].hwnd, Msg.hwnd))
             )
-            {   handle_escdown(scancode, GetActiveWindow());
-            } elif (subwin[SUBWINDOW_OUTPUT ].hwnd && GetActiveWindow() == subwin[SUBWINDOW_OUTPUT    ].hwnd)
             {   SetActiveWindow(MainWindowPtr);
                 if (scancode != SCAN_TAB)
-                {   // unfortunately the debugger doesn't hear the first character
-                    handle_keydown(scancode);
+                {   handle_keydown(scancode);
             }   }
             else
-            {   handle_keydown(scancode);
-            }
+            {   if (scancode == SCAN_ESCAPE && Msg.hwnd != MainWindowPtr && !IsChild(MainWindowPtr, Msg.hwnd))
+                {   for (i = 0; i < SUBWINDOWS; i++)
+                    {   if (subwin[i].hwnd && (Msg.hwnd == subwin[i].hwnd || IsChild(subwin[i].hwnd, Msg.hwnd)))
+                        {   close_subwindow(i);
+                            break; // for speed
+                }   }   }
+                elif (scancode != SCAN_ESCAPE || !(Msg.lParam & (1 << 30)))
+                {   handle_keydown(scancode);
+            }   }
         acase WM_SYSKEYDOWN:
             scancode = (ULONG) ((Msg.lParam & 33488896) >> 16);
             if (Msg.lParam & (1 << 29))
             {   storedaltcode = scancode;
-            } elif
-            (   (subwin[SUBWINDOW_TAPEDECK  ].hwnd && GetActiveWindow() == subwin[SUBWINDOW_TAPEDECK  ].hwnd)
-             || (subwin[SUBWINDOW_INDUSTRIAL].hwnd && GetActiveWindow() == subwin[SUBWINDOW_INDUSTRIAL].hwnd)
-             || (subwin[SUBWINDOW_MEMORY    ].hwnd && GetActiveWindow() == subwin[SUBWINDOW_MEMORY    ].hwnd)
-            )
-            {   ;
             } else
             {   handle_keydown(scancode);
             }
         acase WM_KEYUP:
             scancode = (ULONG) ((Msg.lParam & 33488896) >> 16);
-            if
-            (   (subwin[SUBWINDOW_TAPEDECK  ].hwnd && GetActiveWindow() == subwin[SUBWINDOW_TAPEDECK  ].hwnd)
-             || (subwin[SUBWINDOW_INDUSTRIAL].hwnd && GetActiveWindow() == subwin[SUBWINDOW_INDUSTRIAL].hwnd)
-             || (subwin[SUBWINDOW_MEMORY    ].hwnd && GetActiveWindow() == subwin[SUBWINDOW_MEMORY    ].hwnd)
-            )
-            {   handle_escup(scancode);
-            } else
-            {   handle_keyup(scancode);
-            }
+            handle_keyup(scancode);
         acase WM_RBUTTONUP:
             if
             (   !guestrmb
-             && GetActiveWindow() != subwin[SUBWINDOW_MUSIC].hwnd
-             && GetActiveWindow() != subwin[SUBWINDOW_MONITOR_XVI].hwnd
+             && Msg.hwnd != subwin[SUBWINDOW_MUSIC].hwnd
+             && Msg.hwnd != subwin[SUBWINDOW_MONITOR_XVI].hwnd
             )
             {   SetCursor(hArrow);
                 if (!showpointers[wsm])
@@ -3116,7 +3119,7 @@ EXPORT void wa_checkinput(void)
 
                 ThePoint.x = LOWORD(Msg.lParam);
                 ThePoint.y = HIWORD(Msg.lParam);
-                DISCARD ClientToScreen(GetActiveWindow(), &ThePoint);
+                DISCARD ClientToScreen(Msg.hwnd, &ThePoint);
                 TrackPopupMenu
                 (   PopUpMenuPtr,
                     TPM_RIGHTBUTTON,
@@ -5371,7 +5374,7 @@ EXPORT void process_code(void)
                 {
 #ifdef _WIN64
                     if (fujinet && machine == ARCADIA)
-                    {   change_machine(machine, MEMMAP_G, FALSE); // ie. reinitialize machine
+                    {   reset_2650();
                     } else
 #endif
                         project_reset(FALSE); // F5

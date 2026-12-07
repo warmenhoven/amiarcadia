@@ -1,8 +1,8 @@
 // INCLUDES---------------------------------------------------------------
 
 #define MAJORVERSION   0x04
-#define MINORVERSION   0x78
-#define INTEGERVERSION "4.78" // for RetroAchievements
+#define MINORVERSION   0x79
+#define INTEGERVERSION "4.79" // for RetroAchievements
 
 #include <jni.h>
 
@@ -214,6 +214,7 @@ typedef unsigned char  ASCREEN;
 #define MOLEPOS               469
 #define INTERTONMULTIPOS      470
 #define GRIDPOS               472
+#define TOMBPOS               474
 // Elektor
 #define MAZESPOS              236
 #define CIRCLEDRIVEPOS1       237
@@ -255,9 +256,9 @@ typedef unsigned char  ASCREEN;
 #define AGGRESSORPOS1         450
 #define AGGRESSORPOS2         451
 // all
-#define KNOWNGAMES           (472 + 1)
+#define KNOWNGAMES           (474 + 1)
 
-#define OVERLAYS             (289 + 1)
+#define OVERLAYS             (291 + 1)
 #define     ARCADIA_OVERLAY     0
 #define     ELEKTOR_OVERLAY     1
 #define    INTERTON_OVERLAY    15
@@ -854,7 +855,8 @@ typedef unsigned char  ASCREEN;
 #define GL_I_WINTER (ARCADIAGLYPHS + 39)
 #define GL_I_MOLE   (ARCADIAGLYPHS + 40)
 #define GL_I_GRID   (ARCADIAGLYPHS + 41)
-#define INTERTONGLYPHS 42
+#define GL_I_TOMB   (ARCADIAGLYPHS + 42)
+#define INTERTONGLYPHS 43
 // ELEKTOR games
 #define GL_E_AGGRES (ARCADIAGLYPHS + INTERTONGLYPHS +  0)
 #define GL_E_AMAZON (ARCADIAGLYPHS + INTERTONGLYPHS +  1)

@@ -31,6 +31,10 @@ typedef struct
 #define RA_GREEN  4
 #define RA_ORANGE 5
 
+#define ARCADIABOXES   60
+#define INTERTONBOXES  40
+// #define ELEKTORBOXES 5
+
 // EXPORTED VARIABLES-----------------------------------------------------
 
 EXPORT FLAG       bangercharging           = FALSE,
@@ -3790,7 +3794,7 @@ MODULE STRPTR update_variant(void)
     // INTERTON and ELEKTOR games-----------------------------------------
     acase AIRSEAATTACKPOS: // game is $1F5C (in BCD format)
         if
-        (   (memory[0x1F5C] & 0xF0) <= 0x20
+        (    memory[0x1F5C]         <= 0x20
          && (memory[0x1F5C] & 0x0F) <= 0x09
         )
         {   val = (((memory[0x1F5C] & 0xF0) >> 4) * 10)
@@ -4755,54 +4759,55 @@ JNIEXPORT jint JNICALL Java_com_amigan_droidarcadia_GameInfoActivity_getbox(JNIE
     acase WINDWORLDPOS:      rc = 59;
     
     // Interton
-    acase CARRACESPOS:       rc = 59 +  1;
-    acase I_BLACKJACKPOS:    rc = 59 +  2;
-    acase PADDLEGAMESPOS:    rc = 59 +  3;
-    acase I_COMBATBPOS:      rc = 59 +  4;
+    acase CARRACESPOS:       rc = ARCADIABOXES +  0;
+    acase I_BLACKJACKPOS:    rc = ARCADIABOXES +  1;
+    acase PADDLEGAMESPOS:    rc = ARCADIABOXES +  2;
+    acase I_COMBATBPOS:      rc = ARCADIABOXES +  3;
     acase I_MATH1POS:
-    case  231:               rc = 59 +  5;
-    acase I_MATH2POS:        rc = 59 +  6;
+    case  231:               rc = ARCADIABOXES +  4;
+    acase I_MATH2POS:        rc = ARCADIABOXES +  5;
     acase AIRSEABATTLEPOS:
-    case  225:               rc = 59 +  7;
-    acase MEMORY1POS:        rc = 59 +  8;
+    case  225:               rc = ARCADIABOXES +  6;
+    acase MEMORY1POS:        rc = ARCADIABOXES +  7;
     acase INTELLIGENCE1POS:
-    case  230:               rc = 59 +  9;
-    acase WINTERSPORTSPOS:   rc = 59 + 10;
+    case  230:               rc = ARCADIABOXES +  8;
+    acase WINTERSPORTSPOS:   rc = ARCADIABOXES +  9;
     acase HIPPODROMEPOS:
-    case  229:               rc = 59 + 11;
-    acase I_HUNTINGPOS:      rc = 59 + 12;
-    acase CHESS1POS:         rc = 59 + 13;
-    acase MOTOCROSSPOS:      rc = 59 + 14;
+    case  229:               rc = ARCADIABOXES + 10;
+    acase I_HUNTINGPOS:      rc = ARCADIABOXES + 11;
+    acase CHESS1POS:         rc = ARCADIABOXES + 12;
+    acase MOTOCROSSPOS:      rc = ARCADIABOXES + 13;
     acase _4INAROWPOS:
-    case  227:               rc = 59 + 15;
-    acase MASTERMINDPOS:     rc = 59 + 16;
-    acase I_CIRCUSPOS:       rc = 59 + 17;
+    case  227:               rc = ARCADIABOXES + 14;
+    acase MASTERMINDPOS:     rc = ARCADIABOXES + 15;
+    acase I_CIRCUSPOS:       rc = ARCADIABOXES + 16;
     acase I_BOXINGPOS:
-    case  226:               rc = 59 + 18;
-    acase SPACEWARPOS:       rc = 59 + 19;
-    acase MUSICALGAMESPOS:   rc = 59 + 20;
+    case  226:               rc = ARCADIABOXES + 17;
+    acase SPACEWARPOS:       rc = ARCADIABOXES + 18;
+    acase MUSICALGAMESPOS:   rc = ARCADIABOXES + 19;
     acase I_CAPTUREPOS:
-    case  233:               rc = 59 + 21;
-    acase CHESS2POS:         rc = 59 + 22;
-    acase PINBALLBPOS:       rc = 59 + 23;
-    acase SOCCERBPOS:        rc = 59 + 24;
-    acase I_BOWLINGPOS:      rc = 59 + 25;
-    acase DRAUGHTSPOS:       rc = 59 + 26;
+    case  233:               rc = ARCADIABOXES + 20;
+    acase CHESS2POS:         rc = ARCADIABOXES + 21;
+    acase PINBALLBPOS:       rc = ARCADIABOXES + 22;
+    acase SOCCERBPOS:        rc = ARCADIABOXES + 23;
+    acase I_BOWLINGPOS:      rc = ARCADIABOXES + 24;
+    acase DRAUGHTSPOS:       rc = ARCADIABOXES + 25;
     acase I_GOLFPOS:
-    case  228:               rc = 59 + 27;
-    acase COCKPITPOS:        rc = 59 + 28;
-    acase METROPOLISPOS:     rc = 59 + 29;
-    acase SOLITAIREPOS:      rc = 59 + 30;
-    acase CASINOPOS:         rc = 59 + 31;
-    acase INVADERBPOS:       rc = 59 + 32;
-    acase SUPERINVPOS:       rc = 59 + 33;
-    acase BACKGAMMONPOS:     rc = 59 + 34;
+    case  228:               rc = ARCADIABOXES + 26;
+    acase COCKPITPOS:        rc = ARCADIABOXES + 27;
+    acase METROPOLISPOS:     rc = ARCADIABOXES + 28;
+    acase SOLITAIREPOS:      rc = ARCADIABOXES + 29;
+    acase CASINOPOS:         rc = ARCADIABOXES + 30;
+    acase INVADERBPOS:       rc = ARCADIABOXES + 31;
+    acase SUPERINVPOS:       rc = ARCADIABOXES + 32;
+    acase BACKGAMMONPOS:     rc = ARCADIABOXES + 33;
     acase MONSTERMANPOS:
-    case  232:               rc = 59 + 35;
-    acase HYPERSPACEPOS:     rc = 59 + 36;
-    acase SUPERSPACEPOS:     rc = 59 + 37;
-    acase MOLEPOS:           rc = 59 + 38;
-    acase GRIDPOS:           rc = 59 + 39;
+    case  232:               rc = ARCADIABOXES + 34;
+    acase HYPERSPACEPOS:     rc = ARCADIABOXES + 35;
+    acase SUPERSPACEPOS:     rc = ARCADIABOXES + 36;
+    acase MOLEPOS:           rc = ARCADIABOXES + 37;
+    acase GRIDPOS:           rc = ARCADIABOXES + 38;
+    acase TOMBPOS:           rc = ARCADIABOXES + 39;
 
     // Elektor
     acase 255:   // Keyboard Painting aka Play with the PVI               ESS-003-1
@@ -4813,7 +4818,7 @@ JNIEXPORT jint JNICALL Java_com_amigan_droidarcadia_GameInfoActivity_getbox(JNIE
     case  260:   // Steam Engine aka Locomotive aka Demonstration Program ESS-003-6
     case  262:   // PVI Programming                                       ESS-006-2
     case  263:   // Rocket Shooting                                       ESS-006-3
-                             rc = 59 + 39 + 1;
+                             rc = ARCADIABOXES + INTERTONBOXES + 0;
 
     acase 236:   // Mazes                         ESS-011-4
     case  237:   // Circledrive                   ESS-009-3
@@ -4888,7 +4893,7 @@ JNIEXPORT jint JNICALL Java_com_amigan_droidarcadia_GameInfoActivity_getbox(JNIE
     case  385:   // Piano (song #4) (dump #2)    (ESS-007-B)
     case  450:   // Aggressor (dump #1)           ESS-009-1
     case  451:   // Aggressor (dump #2)           ESS-009-1
-                             rc = 59 + 39 + 2;
+                             rc = ARCADIABOXES + INTERTONBOXES + 1;
 
     acase 313:   // Figure 26                     Pages 88-89
     case  314:   // Figure 27                     Pages 88-90
@@ -4925,7 +4930,7 @@ JNIEXPORT jint JNICALL Java_com_amigan_droidarcadia_GameInfoActivity_getbox(JNIE
     case  346:   // Table 29                      Pages 127-128
     case  347:   // Table 30                      Page 128
     case  348:   // Wedding March                 Pages 183-184
-                             rc = 59 + 39 + 3;
+                             rc = ARCADIABOXES + INTERTONBOXES + 2;
 
     acase 349:   // Reverse                       Hocosoft #27. File $2
     case  350:   // Solitaire (A)                 Hocosoft #22. File $1
@@ -4938,7 +4943,7 @@ JNIEXPORT jint JNICALL Java_com_amigan_droidarcadia_GameInfoActivity_getbox(JNIE
     case  376:   // Towers of Hanoi               Hocosoft #28. File $8
     case  377:   // Hunting (Jagen)               Hocosoft #9.  File $9
     case  446:   // Solitaire (B)                 Hocosoft #22. File $2
-                             rc = 59 + 39 + 4;
+                             rc = ARCADIABOXES + INTERTONBOXES + 3;
 
     acase 404:   // Example 2 (Joystick Control, etc. aka Hamish 1)    Radofin
     case  439:   // Example 1 (Setting Up Objects and Background)      Radofin
@@ -4946,7 +4951,7 @@ JNIEXPORT jint JNICALL Java_com_amigan_droidarcadia_GameInfoActivity_getbox(JNIE
     case  441:   // Example 4 (Survival)                               Radofin
     case  442:   // Example 5 (PVI Art)                                Radofin
     case  443:   // Decimal Adjust Example                             Radofin
-                             rc = 59 + 39 + 5;
+                             rc = ARCADIABOXES + INTERTONBOXES + 4;
 
     // all
     adefault:                rc = -1;

@@ -42,7 +42,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "Dn+Lt","Cancl","Dn+Rt","Dn+Lt","Cancl","Dn+Rt",
 "C1",   "C2",   "C3",   "Cnfrm","Cnfrm","Cnfrm",
 "N1",   "N2",   "N3",   "Next", "Next", "Next",
-"SELECT (F2): choose game variant (1..15)\n" \
+"SELECT: choose game variant (1..15)\n" \
 "START: start game\n" \
 "Normally (ie. variants 1..14):\n" \
 "Cancl = Cancel move\n" \
@@ -68,7 +68,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-----","Up",   "-----","-----","Up",   "-----",
 "Left", "-----","Right","Left", "-----","Right",
 "-----","Down", "-----","-----","Down", "-----",
-"SELECT (F2): select game variant:\n" \
+"SELECT: select game variant:\n" \
 "1..5 are 1 player. 6..9 are 2 players.\n" \
 "1,3,5,7 have 1 computer car. 2,4,6,8 have 2. 9 has 0.\n" \
 "1-2,5-6: dodge car(s). 3-4,7-8: hit car(s). 9: chase car of same colour as score.\n" \
@@ -84,7 +84,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "4",    "5",    "6",    "4",    "5",    "6",
 "1",    "2",    "3",    "1",    "2",    "3",
 "Clear","0",    "Enter","Clear","0",    "Enter",
-"SELECT (F2): 1-player mode\n" \
+"SELECT: 1-player mode\n" \
 "START: 2-player mode\n" \
 "Clear = cycle through difficulty levels\n" \
 "0 = cycle through game options\n" \
@@ -100,7 +100,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "F#/Cy","G/Yel","G#/Bl","F#/Cy","G/Yel","G#/Bl",
 "Eb",   "E",    "F",    "Eb",   "E",    "F",
 "C",    "C#",   "D",    "C",    "C#",   "D",
-"SELECT (F2): cycle through game variants (1..8)\n" \
+"SELECT: cycle through game variants (1..8)\n" \
 "START: start game\n " \
 "During playback, holding a note will transpose the pitch to the key one semitone higher than marked (eg. holding C will transpose to C#)\n" \
 "During playback, holding the right player's left column buttons will adjust tempo as follows:\n" \
@@ -115,8 +115,8 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
-"UC (F2): don't press this key!\n" \
-"LC (F3): choose game speed (1..9)\n" \
+"UC: don't press this key!\n" \
+"LC: choose game speed (1..9)\n" \
 "START or Start: start game\n" \
 "Accel = Accelerate\n" \
 "Paddle directions: change lanes\n" \
@@ -602,7 +602,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-----","Fire", "-----","-----","-----","-----",
 "-----","Fire", "-----","-----","-----","-----",
 "-----","Fire", "-----","-----","-----","-----",
-"SELECT (F2): choose difficulty (1..5):\n" \
+"SELECT: choose difficulty (1..5):\n" \
 "1: easy\n" \
 "2: medium\n" \
 "3: hard\n" \
@@ -647,8 +647,8 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-----","Up",   "-----","-----","Up",   "-----",
 "Left", "-----","Right","Left", "-----","Right",
 "-----","Down", "-----","-----","Down", "-----",
-"UC (F2): select play variant\n" \
-"LC (F3): change time limit\n" \
+"UC: select play variant\n" \
+"LC: change time limit\n" \
 "START: start\n" \
 "Finis = Finished\n" \
 "Up/Down/Left/Right = move\n" \
@@ -662,7 +662,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","Test", "Stop", "Resum",
-"UC (F2): select word length (1 = any length, 4..8 = 4..8 letters)\n" \
+"UC: select word length (1 = any length, 4..8 = 4..8 letters)\n" \
 "START: start\n" \
 "Fast = cycle Faster\n" \
 "Stop = Stop letter cycling\n" \
@@ -686,7 +686,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "4",    "5",    "6",    "4",    "5",    "6",
 "1",    "2",    "3",    "1",    "2",    "3",
 "Clear","Selec","Enter","Clear","Selec","Enter",
-"SELECT (F2): choose game variant\n" \
+"SELECT: choose game variant\n" \
 "START: start game\n" \
 "Selec = Select position (ie. move cursor)"
 },
@@ -739,7 +739,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "3rd: can dragons be resurrected?\n" \
 "4th: do question marks teleport you to random location?\n" \
 "START: start/menu\n" \
-"UC (F2): restart\n" \
+"UC: restart\n" \
 "Drop = Drop object (hold down while moving away from object)\n" \
 "Down = Down/yes"
 },
@@ -788,7 +788,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-----","-----","-----","-----","-----","-----",
 "-----","Swtch","-----","-----","Swtch","-----",
 "Row",  "-----","Remov","Row",  "-----","Remov",
-"UC (F2): toggle one/two players\n" \
+"UC: toggle one/two players\n" \
 "START: select number of rows\n" \
 "Row = change which Row\n" \
 "Remov = Remove a match\n" \
@@ -822,7 +822,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
-"UC (F2): jump to BIOS\n" \
+"UC: jump to BIOS\n" \
 "Paddle directions: move"
 },
 { // 60. 09-8-Starship Enterprise
@@ -832,7 +832,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-----","Up",   "-----","-----","-----","-----",
 "Left", "Recha","Right","-----","-----","-----",
 "-----","Down", "-----","-----","-----","-----",
-"LC (F3): choose difficulty\n" \
+"LC: choose difficulty\n" \
 "Up/Down/Left/Right = shoot Up/Down/Left/Right\n" \
 "Recha = Recharge"
 },
@@ -843,7 +843,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-----","-----","8",    "9",    "-----","-----",
 "-----","-----","4",    "5",    "6",    "7",
 "Stand","Enter","0",    "1",    "2",    "3",
-"LC (F3): double bet\n" \
+"LC: double bet\n" \
 "Enter = Enter/hit/new game"
 },
 { // 62. 09-5-Memory
@@ -854,7 +854,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "4",    "5",    "6",    "4",    "5",    "6",
 "1",    "2",    "3",    "1",    "2",    "3",
 "START: start/help\n" \
-"UC (F2): restart"
+"UC: restart"
 },
 { // 63. 11-F-Cosmic Adventure
         "-----",                "-----",
@@ -884,7 +884,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
-"UC (F2): choose which game (must be held down)\n" \
+"UC: choose which game (must be held down)\n" \
 "START: start (must be held down)\n" \
 "Fire = Fire (submarine game only)\n" \
 "Paddle left/right: move\n\n" \
@@ -897,7 +897,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "C",    "C#",   "D",    "Eb",   "E",    "F",
 "F#",   "G",    "G#",   "A",    "Bb",   "B",
 "C",    "C#",   "D",    "Eb",   "E",    "F",
-"UC (F2): rest\n" \
+"UC: rest\n" \
 "START: start/stop playing song\n" \
 "Any desired melody can be keyed in, provided it fits in a two-octave range. When played back, the corresponding notes are displayed in step with the tune."
 },
@@ -909,7 +909,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-----","Down", "-----","-----","Down", "-----",
 "-----","-----","-----","-----","-----","-----",
 "Wait for at least 24 seconds at the title screen.\n" \
-"UC (F2): reset\n" \
+"UC: reset\n" \
 "START: start\n" \
 "Up/Down/Left/Right: turn\n" \
 "The object of this game is to 'box in' the opponent. A point is lost when a player collides with the background, his opponent or even himself. Since the objects move at quite a speed, fast reactions are required to win!"
@@ -962,7 +962,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
-"RESET to game (F5): press this first\n" \
+"RESET to game: press this first\n" \
 "Fire = Fire (hold down longer to shoot further)\n\n" \
 "Destroy your opponent's fortress by throwing rocks at it."
 },
@@ -998,7 +998,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
 "Move", "-----","Drop", "Move", "-----","Drop",
-"SELECT (Interton)/UC (Elektor) (F2): choose game variant (1-14):\n" \
+"SELECT (Interton)/UC (Elektor): choose game variant (1-14):\n" \
 "1,8: 2 players (left=red, right=green); 2-7,9-14: 1 player (left=red, computer=green)\n" \
 "2,5,9,12: easy; 3,6,10,13: medium; 4,7,11,14: hard\n" \
 "1-7: small field; 8-14: large field\n" \
@@ -1014,8 +1014,8 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-----","Up",   "-----","-----","-----","-----",
 "Left", "Phase","Right","-----","-----","-----",
 "Remai","Down", "-----","-----","-----","-----",
-"LC (F3): choose game duration\n" \
-"UC (F2): end game\n" \
+"LC: choose game duration\n" \
+"UC: end game\n" \
 "Shiel = Shield on/off\n" \
 "Phase = Phaser\n" \
 "Remai = show Remaining enemies\n" \
@@ -1090,7 +1090,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-----","Up",   "-----","-----","-----","-----",
 "Left", "Fire", "Right","-----","-----","-----",
 "-----","Down", "-----","-----","-----","-----",
-"LC (F3): jump to BIOS (don't press this key!)\n" \
+"LC: jump to BIOS (don't press this key!)\n" \
 "Up/Down/Left/Right = move Up/Down/Left/Right\n\n" \
 "You cannot fire while moving the crosshair."
 },
@@ -1151,8 +1151,8 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
-"LC (F3): adjust tens digit of game variant\n" \
-"UC (F2): adjust ones digit of game variant\n" \
+"LC: adjust tens digit of game variant\n" \
+"UC: adjust ones digit of game variant\n" \
 "START: start\n" \
 "Ball = new Ball\n" \
 "Paddle left/right: move\n\n" \
@@ -1175,7 +1175,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
-"SELECT (Interton)/UC (Elektor) (F2): select game variant\n" \
+"SELECT (Interton)/UC (Elektor): select game variant\n" \
 "START: start\n"
 "Paddle up/down: regulate speed\n\n" \
 "8 variations of show jumping."
@@ -1187,8 +1187,8 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-----","-----","3rd/8","-----","-----","-----",
 "-----","-----","2nd/4","5",    "6",    "7",
 "Plays","-----","1st/0","1",    "2",    "3",
-"UC (F2): play horse racing\n" \
-"LC (F3): play jackpot\n" \
+"UC: play horse racing\n" \
+"LC: play jackpot\n" \
 "Horse racing:\n" \
 "1..8 = bet on horse\n" \
 "START: go\n" \
@@ -1231,9 +1231,9 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-----","-----","-----","-----","-----","-----",
 "-----","Snap", "-----","-----","Snap", "-----",
 "-----","-----","-----","-----","-----","-----",
-"UC (F2): adjust speed\n" \
+"UC: adjust speed\n" \
 "START: start game\n" \
-"LC (F3): restart game\n\n" \
+"LC: restart game\n\n" \
 "Try to beat your opponent in deciding whether two pictures on the screen are identical."
 },
 { // 93. 11-4-Mazes
@@ -1243,7 +1243,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
-"UC (F2): choose game variant\n" \
+"UC: choose game variant\n" \
 "START: start game\n" \
 "Paddle directions: move\n\n" \
 "Escape from the maze before your time is up."\
@@ -1255,7 +1255,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
-"SELECT (Interton)/UC (Elektor) (F2): choose game variant\n" \
+"SELECT (Interton)/UC (Elektor): choose game variant\n" \
 "START: start game\n" \
 "Accel = Accelerate\n" \
 "Paddle up+left = 1st gear\n" \
@@ -1271,7 +1271,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
-"SELECT (F2): choose game variant\n" \
+"SELECT: choose game variant\n" \
 "START: start game\n" \
 "Paddle up: accelerate\n" \
 "Paddle left/right: steer left/right"
@@ -1283,7 +1283,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
-"SELECT (F2): choose game variant\n" \
+"SELECT: choose game variant\n" \
 "Paddle up + START: start game\n" \
 "Paddle up: accelerate\n" \
 "Paddle left/right: steer left/right"
@@ -1295,7 +1295,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "Yes",  "-----","No",   "Yes",  "-----","No",
 "Deal", "Tens", "Ones", "Deal", "Tens", "Ones",
 "-----","-----","-----","-----","-----","-----",
-"SELECT (F2): start 1-player game\n" \
+"SELECT: start 1-player game\n" \
 "START: start 2-player game\n" \
 "Tens/Ones = adjust Tens/Ones digit of bet\n" \
 "Deal = Deal cards\n" \
@@ -1311,7 +1311,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
-"SELECT (F2): choose game variant\n" \
+"SELECT: choose game variant\n" \
 "START: start game\n" \
 "Incrs = Increase ball speed (in some variants)\n" \
 "Angle = change flying Angle (in some variants)\n" \
@@ -1324,7 +1324,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
-"SELECT (F2): choose game variant\n" \
+"SELECT: choose game variant\n" \
 "START: start game\n" \
 "Paddle left/right: move"
 },
@@ -1335,7 +1335,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
-"SELECT (F2): choose game variant\n" \
+"SELECT: choose game variant\n" \
 "START: start game\n" \
 "Show = Show contents of square at cursor\n" \
 "Paddle directions: move cursor"
@@ -1347,7 +1347,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
-"SELECT (F2): choose game variant (1..24)\n" \
+"SELECT: choose game variant (1..24)\n" \
 "START: start game\n" \
 "Paddle directions: move"
 },
@@ -1358,7 +1358,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
-"SELECT (F2): choose game variant (1..7)\n" \
+"SELECT: choose game variant (1..7)\n" \
 "START: start game\n" \
 "Start = Start\n" \
 "On ramp:\n" \
@@ -1375,7 +1375,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
-"SELECT (F2): choose game variant\n" \
+"SELECT: choose game variant\n" \
 "START: start game\n" \
 "Paddle left/right: turn/guide/move (depending on variant)"
 },
@@ -1386,7 +1386,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "EXEC", "B/2",  "F/6",  "EXEC", "B/2",  "F/6",
 "Clear","C/3",  "G/7",  "Clear","C/3",  "G/7",
 "COMP", "D/4",  "H/8",  "COMP", "D/4",  "H/8",
-"SELECT (F2): choose computer intelligence\n" \
+"SELECT: choose computer intelligence\n" \
 "START: choose game variant (1..4)\n" \
 "EXCO = EXecute COmmand\n" \
 "EXEC = EXECUTE (record or play back)\n" \
@@ -1399,7 +1399,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "ObsLt","-----","ObsRt","ObsLt","-----","ObsRt",
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
-"SELECT (F2): choose game variant (1..8)\n" \
+"SELECT: choose game variant (1..8)\n" \
 "START: start game\n" \
 "Launc = Launch ball\n" \
 "FlpLt/FlpRt = move Left/Right Flipper\n" \
@@ -1412,7 +1412,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
-"SELECT (F2): choose game variant (1..16)\n" \
+"SELECT: choose game variant (1..16)\n" \
 "START: start game\n" \
 "Start = Start (jump)\n" \
 "Paddle left/right: move clown"
@@ -1440,7 +1440,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
-"SELECT (F2): choose game variant (1..8)\n" \
+"SELECT: choose game variant (1..8)\n" \
 "START: start game\n" \
 "Fire = Fire bullets/rockets\n" \
 "Paddle directions: move enemies"
@@ -1452,7 +1452,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
-"SELECT (F2): choose game variant (1..93)\n" \
+"SELECT: choose game variant (1..93)\n" \
 "START: start game\n" \
 "Finis = Finish move\n" \
 "Paddle directions: move cursor"
@@ -1475,7 +1475,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
-"SELECT (F2): choose game variant (1..16)\n" \
+"SELECT: choose game variant (1..16)\n" \
 "START: start game\n" \
 "Paddle directions: move player"
 },
@@ -1486,7 +1486,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "80",   "100",  "120",  "80",   "100",  "120",
 "130",  "150",  "165",  "130",  "150",  "165",
 "175",  "200",  "250",  "175",  "200",  "250",
-"SELECT (F2): toggle 1/2 players\n" \
+"SELECT: toggle 1/2 players\n" \
 "START: start game\n" \
 "30..250 = use club with this range\n" \
 "Paddle directions: move player\n" \
@@ -1500,7 +1500,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
-"SELECT (F2): choose difficulty (1..5)\n" \
+"SELECT: choose difficulty (1..5)\n" \
 "Takeoff:\n" \
 "Open = Open throttle (ie. increase speed)\n" \
 "Paddle down: take off\n" \
@@ -1534,7 +1534,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-----","Up",   "-----","-----","-----","-----",
 "Left", "-----","Right","-----","-----","-----",
 "-----","Down", "-----","-----","-----","-----",
-"SELECT (F2): choose difficulty (1..3)\n" \
+"SELECT: choose difficulty (1..3)\n" \
 "START: start game\n" \
 "Paddle directions: move cursor\n" \
 "Up/Down/Left/Right = jump Up/Down/Left/Right"
@@ -1546,7 +1546,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","Score","-----","-----","Score",
 "Bet", "10",  "1", "Be", "10",  "1",
-"SELECT (F2): choose game variant (1..3)\n" \
+"SELECT: choose game variant (1..3)\n" \
 "START: start game\n" \
 "For Roulette:\n" \
 "Start = Start ball rolling\n" \
@@ -1566,7 +1566,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
-"SELECT (F2): choose game variant (1..16)\n" \
+"SELECT: choose game variant (1..16)\n" \
 "START: start game\n" \
 "Paddle left/right: move player/bullet"
 },
@@ -1577,7 +1577,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
-"SELECT (F2): choose game variant (1..15)\n" \
+"SELECT: choose game variant (1..15)\n" \
 "START: start game\n" \
 "Paddle directions: move player/bullet"
 },
@@ -1588,7 +1588,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
  "4",   "5",    "6",    "4",    "5",    "6",
  "1",   "2",    "3",    "1",    "2",    "3",
 "Clear","Roll", "Set",  "Clear","Roll", "Set",
-"SELECT (F2): choose game variant (1..4)\n" \
+"SELECT: choose game variant (1..4)\n" \
 "START: start/continue/restart game\n" \
 "Yes/No = offer Double, or accept/refuse double\n" \
 "Execu = Execute (confirm move)\n" \
@@ -1604,7 +1604,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
 "-----","Color","-----","-----","-----","-----",
-"SELECT (F2): choose game variant (1..12)\n" \
+"SELECT: choose game variant (1..12)\n" \
 "START: start game\n" \
 "Color = toggle background Colour\n" \
 "Paddle directions: move"
@@ -1616,7 +1616,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "1",    "2",    "3",    "1",    "2",    "3",
 "4",    "5",    "6",    "4",    "5",    "6",
 "7",    "8",    "9",    "7",    "8",    "9",
-"SELECT (F2): choose game variant (1..12)\n" \
+"SELECT: choose game variant (1..12)\n" \
 "START: start game\n" \
 "Stats = Status\n" \
 "1..9 = Hyperspace to quadrant 1..9\n" \
@@ -1629,7 +1629,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
-"SELECT (F2): choose game variant (1..12)\n" \
+"SELECT: choose game variant (1..12)\n" \
 "START: start game\n" \
 "Paddle directions: steer ship/lower enemy\n" \
 "Paddle up+down: drop enemy bomb (for right player)"
@@ -1650,7 +1650,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-----","Fire", "-----","-----","-----","-----",
 "-----","Fire", "-----","-----","-----","-----",
 "-----","Fire", "-----","-----","-----","-----",
-"SELECT (F2): choose game variant (1-16):\n" \
+"SELECT: choose game variant (1-16):\n" \
 "Odd/even: slow/fast cursor movement (supposedly)\n" \
 "1-2,5-6,9-10,13-14: dumb cruise missiles (dots) (otherwise smart)\n" \
 "Enemy firing rate (line/dot scoring):\n" \
@@ -1670,7 +1670,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-----","Fire", "-----","-----","Fire", "-----",
 "-----","Fire", "-----","-----","Fire", "-----",
 "-----","Fire", "-----","-----","Fire", "-----",
-"SELECT (F2): choose game variant (1-24):\n" \
+"SELECT: choose game variant (1-24):\n" \
 "Odd/even: cactus/coach\n" \
 "1-2,5-6,9-10,13-14,17-18,21-22: indestructable cactus/coach (otherwise destructable)\n" \
 "1-4,9-12,17-20: player is immobile after firing (otherwise mobile)\n" \
@@ -1703,7 +1703,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "Mutant (white): 5 points\n" \
 "Alien (yellow): 10 points\n\n" \
 "Only mutants are shown on radar.\n" \
-"Pressing START will zero your score but will not reset your lives (you should press RESET (F5) first)."
+"Pressing START will zero your score but will not reset your lives (you should press RESET first)."
 },
 { // 128. 3D Soccer A
         "Long",                 "Long",
@@ -1987,9 +1987,9 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-",    "+",    "0",    "1",    "2",    "3",
 "The default mode is \"sprite editor\" (1) for ESS-006-2 and " \
 "\"background editor\" (9) for ESS-007-C.\n" \
-"UC (F2): change active sprite (1..4) (or switch to mode 9 (\"background editor\")\n" \
+"UC: change active sprite (1..4) (or switch to mode 9 (\"background editor\")\n" \
 "For all modes except \"background editor\" mode:\n" \
-"LC (F3): switch to \"memory scan\" mode\n" \
+"LC: switch to \"memory scan\" mode\n" \
 "For \"sprite editor\" mode:\n" \
 "RCAS/WCAS/BP/REG/PC/MEM = select appropriate sprite zone\n" \
 "For RCAS, WCAS, BP and REG zones:\n" \
@@ -2109,7 +2109,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
-"UC (F2): stop\n" \
+"UC: stop\n" \
 "START: restart\n" \
 "The object here is quite simple: to make the decoding of an existing program much less laborious! The program to be examined is split up into one-, two- or three-byte instructions, and displayed accordingly.\n" \
 "If should be noted that this program is stored from $8C0 to $8F6 and from $1F80 to $1FAD."
@@ -2179,7 +2179,7 @@ EXPORT const STRPTR overlays[OVERLAYS][33] = {
 "I",    "J",     "K",  "L",     "M",     "N",
 "O",    "P",     "Q",  "R",     "S",     "T",
 "U",    "V",     "W",  "X",     "Y",     "Z",
-"UC (F2): A\n" \
+"UC: A\n" \
 "START: H\n" \
 "A..Z = enter relevant letter\n" \
 "LC+B = Ä\n" \
@@ -2399,7 +2399,7 @@ Colours, Horizontal Scroll, Music, Show Text, 8 Sprites, Target 1 and 2 */
 "Up-Lt","Up"   ,"Up-Rt","-----","-----","-----",
 "Left" ,"-----","Right","-----","-----","-----",
 "Dn-Lt","-----","Dn-Rt","-----","-----","-----",
-"UC (F2): choose game variant (1..4):\n" \
+"UC: choose game variant (1..4):\n" \
 "1: 1 player (red vs. computer), slow?\n" \
 "2: 2 players (red vs. cyan), slow?\n" \
 "3: 1 player (red vs. computer), fast?\n" \
@@ -2465,7 +2465,7 @@ Colours, Horizontal Scroll, Music, Show Text, 8 Sprites, Target 1 and 2 */
 "Paddle left/right: steer car left/right\n" \
 "Paddle backwards: accelerate\n" \
 "Paddle forwards: brake\n" \
-"SELECT (F2): return to title screen from \"ZIEL\" screen\n" \
+"SELECT: return to title screen from \"ZIEL\" screen\n" \
 "Left digits show number of collisions. Right digits show distance covered.\n" \
 "Once the other cars have left you behind alone on-screen, it is impossible to catch them."
 },
@@ -2477,7 +2477,7 @@ Colours, Horizontal Scroll, Music, Show Text, 8 Sprites, Target 1 and 2 */
 "-----","-----","4",    "5",    "6",    "7",
 "-----","Go",   "0",    "1",    "2",    "3",
 "Type starting address and press Go.\n" \
-"UC (F2): pause\n" \
+"UC: pause\n" \
 "START: unpause"
 },
 { // 179. Ticker
@@ -2496,7 +2496,7 @@ Colours, Horizontal Scroll, Music, Show Text, 8 Sprites, Target 1 and 2 */
 "Green","Yello","-----","Green","Yello","-----",
 "Blue", "Purpl","-----","Blue", "Purpl","-----",
 "Black","Red",  "-----","Black","Red",  "-----",
-"UC (F2): select number of players (1..6)\n" \
+"UC: select number of players (1..6)\n" \
 "START: go\n" \
 "Yello = Yellow\n" \
 "Purpl = Purple"
@@ -2510,7 +2510,7 @@ Colours, Horizontal Scroll, Music, Show Text, 8 Sprites, Target 1 and 2 */
 "-",    "+"    ,"0",    "1",    "2",    "3",
 "Type starting address and press +.\n" \
 "START: skip to next instruction\n" \
-"UC (F2): edit this instruction\n" \
+"UC: edit this instruction\n" \
 "Now, choose the instruction family:\n" \
 "RCAS: \"Arithm.\" (Arithmetic and transfer) (red+yellow)\n" \
 "BP: \"IO+PS\" (I/O and mixed-status) (blue)\n" \
@@ -2546,8 +2546,8 @@ Colours, Horizontal Scroll, Music, Show Text, 8 Sprites, Target 1 and 2 */
 "Not all instructions require all these fields.\n" \
 "At any time:\n" \
 "START: skip to next instruction\n" \
-"UC (F2): restart editing of this instruction\n" \
-"LC (F3): backspace\n" \
+"UC: restart editing of this instruction\n" \
+"LC: backspace\n" \
 "For HALT, use ANDZ,r0.\n" \
 "For NOP, use STRZ,r0.\n" \
 "For ZBRR, use BCFR,un.\n" \
@@ -2564,7 +2564,7 @@ Colours, Horizontal Scroll, Music, Show Text, 8 Sprites, Target 1 and 2 */
 "Left", "Right","0",    "1",    "2",    "3",
 "Pressing START: run program while watching CPU\n" \
 "Holding START: run program while watching PVI (ie. output)\n" \
-"UC (F2): step (execute) this instruction\n" \
+"UC: step (execute) this instruction\n" \
 "Inter: run Interrupt\n" \
 "While paused (eg. after pressing UC):\n" \
 "Left/Right: move cursor left/right\n" \
@@ -2748,10 +2748,10 @@ Colours, Horizontal Scroll, Music, Show Text, 8 Sprites, Target 1 and 2 */
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
 "On title screen:\n" \
-"SELECT (F2): go to player selection screen\n" \
+"SELECT: go to player selection screen\n" \
 "Otherwise, demo will commence.\n" \
 "On player selection screen:\n" \
-"SELECT (F2): toggle 1/2 players\n" \
+"SELECT: toggle 1/2 players\n" \
 "START: start game\n" \
 "Otherwise, game will reset to title screen.\n" \
 "During game:\n" \
@@ -2764,8 +2764,8 @@ Colours, Horizontal Scroll, Music, Show Text, 8 Sprites, Target 1 and 2 */
 "-----","Up",   "8",    "9",    "A",    "B",
 "Lt",   "Fire", "4/Rt", "5",    "6",    "7",
 "-----","OK/Dn","0",    "1",    "2",    "3",
-"UC (F2): don't press this key!\n" \
-"LC (F3): go to options screen\n" \
+"UC: don't press this key!\n" \
+"LC: go to options screen\n" \
 "On options screen:\n" \
 "0..F: enter time limit (2 digits)\n" \
 "OK when done\n" \
@@ -2785,7 +2785,7 @@ Colours, Horizontal Scroll, Music, Show Text, 8 Sprites, Target 1 and 2 */
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
-"SELECT (F2): choose game variant (1..64)\n" \
+"SELECT: choose game variant (1..64)\n" \
 "START: start game\n" \
 "Duck: duck (only when enemy bullet is present)\n" \
 "Paddle directions: move man\n" \
@@ -2799,7 +2799,7 @@ Colours, Horizontal Scroll, Music, Show Text, 8 Sprites, Target 1 and 2 */
 "-----","Serve","Catch","-----","Serve","Catch",
 "-----","Serve","Catch","-----","Serve","Catch",
 "-----","Serve","Catch","-----","Serve","Catch",
-"SELECT (F2): choose game variant (1..128)\n" \
+"SELECT: choose game variant (1..128)\n" \
 "START: start game\n" \
 "Catch: Catch ball (while held down) (not in all variants)\n" \
 "Paddle directions: move bat (and ball, in certain variants)"
@@ -2970,7 +2970,7 @@ Colours, Horizontal Scroll, Music, Show Text, 8 Sprites, Target 1 and 2 */
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
-"SELECT (F2): change game variant (1..8) (hold down until display changes)\n" \
+"SELECT: change game variant (1..8) (hold down until display changes)\n" \
 "Default variant is 0 (same as 2).\n" \
 "Until pressing START, or after game over, you are in practice mode (movement and sound but no collisions).\n" \
 "START: start game\n" \
@@ -3075,7 +3075,7 @@ Colours, Horizontal Scroll, Music, Show Text, 8 Sprites, Target 1 and 2 */
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
-"UC (F2): don't press this key!\n" \
+"UC: don't press this key!\n" \
 "START: start game\n" \
 "Left player is blue, right player is green.\n" \
 "Paddle directions: move ship\n" \
@@ -3093,8 +3093,8 @@ Colours, Horizontal Scroll, Music, Show Text, 8 Sprites, Target 1 and 2 */
 "On the display, P means +, - means -, n means *, y means ÷.\n" \
 "Then enter second number (two decimal digits).\n" \
 "Then press = key (ENT/NXT).\n" \
-"RST (F5): do another calculation.\n" \
-"MON (F3): return to monitor.\n" \
+"RST: do another calculation.\n" \
+"MON: return to monitor.\n" \
 "Hex digits (A..F) can be entered but should not be."
 },
 { // 225. Crap Game (SI50)
@@ -3110,7 +3110,7 @@ Colours, Horizontal Scroll, Music, Show Text, 8 Sprites, Target 1 and 2 */
 "At \"PLACE BET\":\n" \
 "Enter bet (1..9).\n" \
 "Then press any key except SENS/MON/INT/RST.\n" \
-"SENS (F1): stop dice\n" \
+"SENS: stop dice\n" \
 "Rules are:\n" \
 "First roll (\"PASS 1\" message):\n" \
 "2,3,12: lose\n" \
@@ -3131,9 +3131,9 @@ Colours, Horizontal Scroll, Music, Show Text, 8 Sprites, Target 1 and 2 */
 "Then choose speed and what your train consists of via parallel I/O toggles:\n" \
 "Bits 6..4 control speed (0=stopped, 1=fast..7=slow)\n" \
 "Bits 3..0 control what your train consists of (ie. different graphics).\n" \
-"Then press INT (F2) and then RST (F4) to start.\n" \
+"Then press INT and then RST to start.\n" \
 "While train is moving:\n" \
-"SENS (F1): train moves backwards (right) while held, otherwise forwards (left)."
+"SENS: train moves backwards (right) while held, otherwise forwards (left)."
 },
 { // 227. Beat the Odds (original) (SI50)
         "-----",                "-----",
@@ -3142,13 +3142,13 @@ Colours, Horizontal Scroll, Music, Show Text, 8 Sprites, Target 1 and 2 */
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
-"Press INT (F2). Flag lamp will light (press Ctrl+W or Amiga-W to see this).\n" \
-"Press SENS (F1) to start rolling.\n" \
+"Press INT. Flag lamp will light (press Ctrl+W or Amiga-W to see this).\n" \
+"Press SENS to start rolling.\n" \
 "Lamps will flicker.\n" \
-"Press SENS (F1) to stop rolling.\n" \
+"Press SENS to stop rolling.\n" \
 "Result will be displayed as digits and lamps.\n" \
-"If game not over, press INT (F2) and then SENS (F1) twice for another roll.\n" \
-"If game over (\"YOU HOPE\"), press RST (F4)."
+"If game not over, press INT and then SENS twice for another roll.\n" \
+"If game over (\"YOU HOPE\"), press RST."
 },
 { // 228. Beat the Odds (variation) (SI50)
         "Start",                "Start",
@@ -3157,13 +3157,13 @@ Colours, Horizontal Scroll, Music, Show Text, 8 Sprites, Target 1 and 2 */
 "Start","Start","Start","Start","Start","Start",
 "Start","Start","Start","Start","Start","Start",
 "Start","Start","Start","Start","Start","Start",
-"Press INT (F2). Display will show \"PLACEbET\".\n" \
+"Press INT. Display will show \"PLACEbET\".\n" \
 "Press Start twice to start rolling.\n" \
 "Lamps will flicker.\n" \
-"Press SENS (F1) to stop rolling.\n" \
+"Press SENS to stop rolling.\n" \
 "Result will be displayed as digits and lamps.\n" \
-"If game not over, press INT (F2) to go back to \"PLACEbet\" screen.\n" \
-"If game over (\"YOU HOPE\"), press RST (F4)."
+"If game not over, press INT to go back to \"PLACEbet\" screen.\n" \
+"If game over (\"YOU HOPE\"), press RST."
 },
 { // 229. Monster Munchers (Interton)
         "-----",                "-----",
@@ -3217,7 +3217,7 @@ Colours, Horizontal Scroll, Music, Show Text, 8 Sprites, Target 1 and 2 */
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
-"SELECT (F2): change game variant (1..12) (hold down until display changes)\n" \
+"SELECT: change game variant (1..12) (hold down until display changes)\n" \
 "Default variant is 0 (same as 2).\n" \
 "Until pressing START, or after game over, you are in practice mode (movement and sound but no collisions).\n" \
 "START: start game\n" \
@@ -3234,7 +3234,7 @@ Colours, Horizontal Scroll, Music, Show Text, 8 Sprites, Target 1 and 2 */
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
-"SELECT (F2): choose game variant (1..16)\n" \
+"SELECT: choose game variant (1..16)\n" \
 "START: start game\n" \
 "Paddle directions: move"
 },
@@ -3245,7 +3245,7 @@ Colours, Horizontal Scroll, Music, Show Text, 8 Sprites, Target 1 and 2 */
 "Botom","Botom","Botom","Botom","Botom","Botom",
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
-"SELECT (F2): choose game variant (1..8)\n" \
+"SELECT: choose game variant (1..8)\n" \
 "START: start game\n" \
 "For Crunch's player:\n" \
 "Paddle directions: move Crunch\n" \
@@ -3300,8 +3300,8 @@ Colours, Horizontal Scroll, Music, Show Text, 8 Sprites, Target 1 and 2 */
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
-"SENS (F1): Serve/volley (left player)\n" \
-"INT (F2): Serve/volley (right player)\n"
+"SENS: Serve/volley (left player)\n" \
+"INT: Serve/volley (right player)\n"
 },
 { // 239. Flappy Birds (Augustin) (Interton)
         "Flap" ,                "-----",
@@ -3310,7 +3310,7 @@ Colours, Horizontal Scroll, Music, Show Text, 8 Sprites, Target 1 and 2 */
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
-"SELECT (F2): choose difficulty, which manifests in the upwards movement of the bird which cannot be stopped.\n" \
+"SELECT: choose difficulty, which manifests in the upwards movement of the bird which cannot be stopped.\n" \
 "START: start game\n" \
 "Flap: Flap wings\n\n" \
 "The left joystick is used to seed the random number generator on initial startup."
@@ -3323,8 +3323,8 @@ Colours, Horizontal Scroll, Music, Show Text, 8 Sprites, Target 1 and 2 */
 "-----","Hover","-----","-----","-----","-----",
 "Pause","Hover","Unpau","-----","-----","-----",
 "START: start normal game\n" \
-"A/SELECT (F2): start demo game\n" \
-"B/OPTION (F3): start practice game\n" \
+"A/SELECT: start demo game\n" \
+"B/OPTION: start practice game\n" \
 "Selec = Scene select (1..5)\n" \
 "Start = Start repeat game from current scene\n" \
 "Fire1 = Fire first missile\n" \
@@ -3377,9 +3377,9 @@ Colours, Horizontal Scroll, Music, Show Text, 8 Sprites, Target 1 and 2 */
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
-"RESET to game (F5): press this first\n" \
-"UC (F2): don't press this key!\n" \
-"LC (F3): choose game speed (1..9)\n" \
+"RESET to game: press this first\n" \
+"UC: don't press this key!\n" \
+"LC: choose game speed (1..9)\n" \
 "START or Start: start game\n" \
 "Accel = Accelerate\n" \
 "Paddle directions: change lanes\n" \
@@ -3407,7 +3407,7 @@ Colours, Horizontal Scroll, Music, Show Text, 8 Sprites, Target 1 and 2 */
 "4",    "5",    "6",    "4",    "5",    "6",
 "1",    "2",    "3",    "1",    "2",    "3",
 "Clear","Selec","Enter","Clear","Selec","Enter",
-"UC (F2): choose game variant\n" \
+"UC: choose game variant\n" \
 "START: start game\n" \
 "Selec = Select position (ie. move cursor)\n" \
 "This is the same principle as Mastermind, but the code consist of digits or shapes instead of colours. Furthermore, it is also possible for two players to play simultaneously (each with a different code!). Each player's score, and the total number of games played, are displayed at the top of the screen. In all, 24 different variations of the game can be played with the same program."
@@ -3419,7 +3419,7 @@ Colours, Horizontal Scroll, Music, Show Text, 8 Sprites, Target 1 and 2 */
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
-"SELECT (F2): choose game variant\n" \
+"SELECT: choose game variant\n" \
 "Variants are:\n" \
 "1: Big bucket, computer controls bomber, normal mode.\n" \
 "2: Big bucket, player 2 controls bomber, normal mode.\n" \
@@ -3440,7 +3440,7 @@ Colours, Horizontal Scroll, Music, Show Text, 8 Sprites, Target 1 and 2 */
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
 "START: start game\n" \
-"SELECT (F2): toggle background colour (dark cyan/grey)"
+"SELECT: toggle background colour (dark cyan/grey)"
 },
 { // 249. Tetris (betas) (Interton)
         "Down",                 "-----",
@@ -3450,9 +3450,9 @@ Colours, Horizontal Scroll, Music, Show Text, 8 Sprites, Target 1 and 2 */
 "Frwrd","-----","Frwrd","-----","-----","-----",
 "Bkwrd","-----","Bkwrd","-----","-----","-----",
 "On title screen:\n" \
-"SELECT (F2): toggle mode (A/B)\n" \
+"SELECT: toggle mode (A/B)\n" \
 "START: when done\n" \
-"SELECT (F2): adjust difficulty (0..9)\n" \
+"SELECT: adjust difficulty (0..9)\n" \
 "START: when done\n" \
 "During play:\n" \
 "Down = move piece down (while held)\n" \
@@ -3472,12 +3472,12 @@ Colours, Horizontal Scroll, Music, Show Text, 8 Sprites, Target 1 and 2 */
 "On title screen:\n" \
 "Anti: music\n" \
 "Clock: sound effects\n" \
-"SELECT (F2): toggle mode (A/B)\n" \
+"SELECT: toggle mode (A/B)\n" \
 "START: when done\n" \
-"SELECT (F2): adjust difficulty (0..9)\n" \
+"SELECT: adjust difficulty (0..9)\n" \
 "START: when done\n" \
 "In mode B only:\n" \
-"SELECT (F2): adjust height (0..5)\n" \
+"SELECT: adjust height (0..5)\n" \
 "START: when done\n" \
 "During play:\n" \
 "Down = move piece down (while held)\n" \
@@ -3603,7 +3603,7 @@ Colours, Horizontal Scroll, Music, Show Text, 8 Sprites, Target 1 and 2 */
 "Show" ,"Show" ,"Show" ,"Show" ,"Show" ,"Show",
 "Show" ,"Show" ,"Show" ,"Show" ,"Show" ,"Show",
 "Show" ,"Show" ,"Show" ,"Show" ,"Show" ,"Show",
-"Show or UC/START/LC/RESET (F1-F4): show \"DEAD\""
+"Show or UC/START/LC/RESET: show \"DEAD\""
 },
 { // 262. Arcadian Tree Simulator
         "-----",                "-----",
@@ -3705,7 +3705,7 @@ Colours, Horizontal Scroll, Music, Show Text, 8 Sprites, Target 1 and 2 */
 "-----","-----","-----","-----","-----","-----",
 "START: start game\n" \
 "Paddle directions: move\n" \
-"RESET (F5): at game over"
+"RESET: at game over"
 },
 { // 270. Space Buster
         "Fire",                 "-----",
@@ -3716,7 +3716,7 @@ Colours, Horizontal Scroll, Music, Show Text, 8 Sprites, Target 1 and 2 */
 "-----","-----","-----","-----","-----","-----",
 "START: start game\n" \
 "Paddle left/right: move\n" \
-"RESET (F5): at game over"
+"RESET: at game over"
 },
 { // 271. Table A/B
         "-----",                "-----",
@@ -3744,7 +3744,7 @@ Colours, Horizontal Scroll, Music, Show Text, 8 Sprites, Target 1 and 2 */
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
-"UC (F2): pause\n" \
+"UC: pause\n" \
 "START: unpause"
 },
 { // 274. Page 91, Figure 26/27
@@ -3952,5 +3952,58 @@ Colours, Horizontal Scroll, Music, Show Text, 8 Sprites, Target 1 and 2 */
 "Paddle directions are equivalent to Up/Down/Left/Right keys.\n" \
 "At game over:\n" \
 "Start: go to title screen"
+},
+{ // 290. FujiNet CONFIG.BIN
+        "Fire" ,                "-----",
+"-----","-----","-----","-----","-----","-----",
+"1"    ,"-----","3"    ,"-----","-----","-----",
+"4"    ,"5"    ,"6"    ,"-----","-----","-----",
+"7"    ,"8"    ,"9"    ,"-----","-----","-----",
+"Clear","0"    ,"Enter","-----","-----","-----",
+"At all times:\n" \
+"Left paddle or 8: move cursor\n" \
+"In main menu:\n" \
+"Fire/Enter: select entry\n" \
+"1: rename\n" \
+"3: info\n" \
+"7: wi-fi\n" \
+"9: lobby\n" \
+"In rename/network name/password/filter screens:\n" \
+"Fire: add this character to string\n" \
+"Clear: delete last character from string (ie. backspace)\n" \
+"Enter: done/OK\n" \
+"0: escape (cancel)\n" \
+"In wi-fi screen:\n" \
+"Fire: pick (select) network\n" \
+"Clear: rescan networks\n" \
+"0: skip (cancel)\n" \
+"When navigating filesystem tree:\n" \
+"1: go up one level (to parent directory)\n" \
+"Fire/Enter: select entry\n" \
+"4/6: go to previous/next page of entries\n" \
+"5: copy file\n" \
+"7: apply name filter\n" \
+"Clear: return to main menu\n" \
+"When copying files:\n" \
+"Fire/Enter: pick (select) destination directory (eg. SD)\n" \
+"Clear: cancel copy\n" \
+"After picking destination directory:\n" \
+"5/Fire/Enter: copy file\n" \
+"Clear: cancel copy"
+},
+{ // 291. Tomb
+        "Jump" ,                "-----",
+"-----","-----","-----","-----","-----","-----",
+"-----","-----","-----","-----","-----","-----",
+"Left" ,"Right","Jump" ,"-----","-----","-----",
+"-----","-----","Right","-----","-----","-----",
+"-----","-----","Left" ,"-----","-----","-----",
+"At title screen:\n" \
+"START or Jump: start game\n" \
+"During play:\n" \
+"A: suicide (lose one man)\n" \
+"Paddle up/left/right: jump/move left/move right\n" \
+"At game over:\n" \
+"Jump: return to title screen"
 },
 };

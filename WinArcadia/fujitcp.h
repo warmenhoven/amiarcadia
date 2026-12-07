@@ -3,7 +3,7 @@
 
 #include "fujibus.h"
 
-int fujitcp_init(const char *hostport);
+int fujitcp_init(void);
 void fujitcp_close(void);
 void fujitcp_abort(void);
 bool fujitcp_active(void);

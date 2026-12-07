@@ -912,7 +912,7 @@ EXPORT void update_overlaytips(void)
      || machine == PONG
      || machines[machine].pvis
     )
-    {   make_overlayspecialtip(keytable[key1].overlay[0], keytable[key1].overlay[1], 32, datatip);
+    {   make_overlayspecialtip(keytable[key1].overlay[0], keytable[key1].overlay[1], GUESTKEY_1ST, datatip);
         ti.cbSize   = sizeof(TOOLINFO);
         ti.uFlags   = TTF_SUBCLASS | TTF_CENTERTIP;
         ti.hwnd     = subwin[SUBWINDOW_GAMEINFO].hwnd;
@@ -921,7 +921,7 @@ EXPORT void update_overlaytips(void)
         ti.lpszText = datatip; // this gets copied
         SendMessage(subwin[SUBWINDOW_GAMEINFO].tips, TTM_UPDATETIPTEXT, 0, (LPARAM) (LPTOOLINFO) &ti);
 
-        make_overlayspecialtip(keytable[key2].overlay[0], keytable[key2].overlay[1], 33, datatip);
+        make_overlayspecialtip(keytable[key2].overlay[0], keytable[key2].overlay[1], GUESTKEY_2ND, datatip);
         ti.cbSize   = sizeof(TOOLINFO);
         ti.uFlags   = TTF_SUBCLASS | TTF_CENTERTIP;
         ti.hwnd     = subwin[SUBWINDOW_GAMEINFO].hwnd;
@@ -930,7 +930,7 @@ EXPORT void update_overlaytips(void)
         ti.lpszText = datatip; // this gets copied
         SendMessage(subwin[SUBWINDOW_GAMEINFO].tips, TTM_UPDATETIPTEXT, 0, (LPARAM) (LPTOOLINFO) &ti);
 
-        make_overlayspecialtip(keytable[key3].overlay[0], keytable[key3].overlay[1], 34, datatip);
+        make_overlayspecialtip(keytable[key3].overlay[0], keytable[key3].overlay[1], GUESTKEY_3RD, datatip);
         ti.cbSize   = sizeof(TOOLINFO);
         ti.uFlags   = TTF_SUBCLASS | TTF_CENTERTIP;
         ti.hwnd     = subwin[SUBWINDOW_GAMEINFO].hwnd;
@@ -939,7 +939,7 @@ EXPORT void update_overlaytips(void)
         ti.lpszText = datatip; // this gets copied
         SendMessage(subwin[SUBWINDOW_GAMEINFO].tips, TTM_UPDATETIPTEXT, 0, (LPARAM) (LPTOOLINFO) &ti);
 
-        make_overlayspecialtip(keytable[key4].overlay[0], keytable[key4].overlay[1], 35, datatip);
+        make_overlayspecialtip(keytable[key4].overlay[0], keytable[key4].overlay[1], GUESTKEY_4TH, datatip);
         ti.cbSize   = sizeof(TOOLINFO);
         ti.uFlags   = TTF_SUBCLASS | TTF_CENTERTIP;
         ti.hwnd     = subwin[SUBWINDOW_GAMEINFO].hwnd;

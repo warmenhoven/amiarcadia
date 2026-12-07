@@ -1066,6 +1066,7 @@
 #define IDD_HOSTPADS_LT_LT              1539
 #define IDD_GAMEINFO_QWERTY             1540
 #define IDD_INDUSTRIAL_ROBOT            1541
+#define IDD_FUJINETIP                   1542
 #define IDL_GAMEINFO_4TH                1607
 #define IDL_LEGEND7                     1608
 #define IDL_GAMEINFO_PRESSED            1608
@@ -3365,10 +3366,16 @@
 #define IDL_MOTION                      4403
 #define IDC_MOTION_FORWARDS             4404
 #define IDC_MOTION_PIVOTLTLT            4405
+#define IDC_FUJINETIP                   4405
+#define IDC_FUJINETHOST                 4405
 #define IDC_MOTION_PIVOTRTRT            4406
+#define IDC_FUJINETPORT                 4406
 #define IDC_MOTION_ROTATELT             4407
+#define IDL_FUJINETIP                   4407
 #define IDC_MOTION_STOPPED              4408
+#define IDL_FUJINETPORT                 4408
 #define IDC_MOTION_ROTATERT             4409
+#define IDC_RESETFUJINETIP              4409
 #define IDC_MOTION_PIVOTLTRT            4410
 #define IDC_MOTION_PIVOTRTLT            4411
 #define IDC_MOTION_BACKWARDS            4412
@@ -3790,6 +3797,9 @@
 #define ID_BIOS_NEWTWIN                 40514
 #define ID_PERIPHERALS_FUJINET          40515
 #define ID_PERIPHERALS_FUJINETWEBUI     40516
+#define ID_PERIPHERALS_FUJINETIPADDRESS 40517
+#define ID_PERIPHERALS_FUJINETIP        40518
+#define ID_PERIPHERALS_FUJINETHOSTANDPORT 40519
 #define ID_STATIC                       -1
 
 // Next default values for new objects
@@ -3797,8 +3807,8 @@
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE        664
-#define _APS_NEXT_COMMAND_VALUE         40517
-#define _APS_NEXT_CONTROL_VALUE         4405
+#define _APS_NEXT_COMMAND_VALUE         40520
+#define _APS_NEXT_CONTROL_VALUE         4410
 #define _APS_NEXT_SYMED_VALUE           101
 #endif
 #endif

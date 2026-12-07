@@ -677,6 +677,7 @@ EXPORT const int menucode[MENUITEMS] = {
     -1, // MENUFAKE_TWINBIOS        319
     ID_PERIPHERALS_FUJINET,      // 320
     ID_PERIPHERALS_FUJINETWEBUI, // 321
+    ID_PERIPHERALS_FUJINETIP,    // 322
 }, menuopt[MENUOPTS] = {
     ID_SORTBY_NAME,              //   0 "View" menu
     ID_SORTBY_MACHINE,
@@ -1504,7 +1505,7 @@ EXPORT struct LangStruct langs[LANGUAGES] = {
     "Kopieren Bildschirmfoto (Ctrl+C)",
     "Ausführen REXX-Skript (Ctrl+.)",
     "Schnellladen Momentaufnahme (Ctrl+Shift+9, Alt+L)",
-    "Schnellspeichern Momentaufnahme (Ctrl+Shift+0, Alt+S",
+    "Schnellspeichern Momentaufnahme (Ctrl+Shift+0, Alt+S)",
     "Links selbstschuss? (Ctrl+B)",
     "Rechts selbstschuss? (Ctrl+Y)",
     "Steuerung vertauschen? (Ctrl+J, Alt+J)",
@@ -1791,9 +1792,9 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     switch (msg)
     {
     case WM_CREATE:
-        if (GetKeyState(VK_CAPITAL)) capslock = TRUE; else capslock = FALSE;
+        capslock = (GetKeyState(VK_CAPITAL) & 1) ? TRUE : FALSE;
     acase WM_SYSCOMMAND:
-        if (wParam == SC_MAXIMIZE)
+        if ((wParam & 0xFFF0) == SC_MAXIMIZE)
         {   if (fullscreen) fullscreen = FALSE; else fullscreen = TRUE;
             docommand(MENUITEM_FULLSCREEN);
         } elif (LOWORD(wParam) == ID_FILE_ICONIFY)
@@ -1967,7 +1968,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             oldcurrentgame = currentgame;
             if (movement >= 1) // forwards/up/away
             {   if (currentgame == -1)
-                {   currentgame = foundgames; // move to bottom
+                {   currentgame = foundgames - 1; // move to bottom
                 } else
                 {   for (i = 0; i < movement; i++)
                     {   if (currentgame > 0)
@@ -3061,8 +3062,31 @@ EXPORT void wa_checkinput(void)
     refresh_quals();
 
     while (PeekMessage(&Msg, NULL, 0, 0, PM_REMOVE))
-    {   handled = FALSE;
-        if (Msg.message != WM_KEYDOWN || (ULONG) ((Msg.lParam & 33488896) >> 16) != SCAN_ESCAPE)
+    {   scancode = (ULONG) ((Msg.lParam & 33488896) >> 16);
+
+        if
+        (   subwin[SUBWINDOW_OUTPUT].hwnd
+         && Msg.message == WM_KEYDOWN
+         && scancode == SCAN_TAB
+         && ctrl()
+        )
+        {   if
+            (   Msg.hwnd == subwin[SUBWINDOW_OUTPUT].hwnd
+             || IsChild(subwin[SUBWINDOW_OUTPUT].hwnd, Msg.hwnd)
+            )
+            {   SetForegroundWindow(MainWindowPtr);
+                continue;
+            }
+            if
+            (   Msg.hwnd == MainWindowPtr
+             || IsChild(MainWindowPtr, Msg.hwnd)
+            )
+            {   SetForegroundWindow(subwin[SUBWINDOW_OUTPUT].hwnd);
+                continue;
+        }   }
+
+        handled = FALSE;
+        if (Msg.message != WM_KEYDOWN || scancode != SCAN_ESCAPE)
         {   for (i = 0; i < SUBWINDOWS; i++)
             {   if (!subwin[i].passthrough && subwin[i].hwnd && IsDialogMessage(subwin[i].hwnd, &Msg))
                 {   handled = TRUE;
@@ -3075,34 +3099,22 @@ EXPORT void wa_checkinput(void)
         switch (Msg.message)
         {
         case WM_KEYDOWN:
-            scancode = (ULONG) ((Msg.lParam & 33488896) >> 16);
-            if
-            (   subwin[SUBWINDOW_OUTPUT].hwnd
-             && (Msg.hwnd == subwin[SUBWINDOW_OUTPUT].hwnd || IsChild(subwin[SUBWINDOW_OUTPUT].hwnd, Msg.hwnd))
-            )
-            {   SetActiveWindow(MainWindowPtr);
-                if (scancode != SCAN_TAB)
-                {   handle_keydown(scancode);
-            }   }
-            else
-            {   if (scancode == SCAN_ESCAPE && Msg.hwnd != MainWindowPtr && !IsChild(MainWindowPtr, Msg.hwnd))
-                {   for (i = 0; i < SUBWINDOWS; i++)
-                    {   if (subwin[i].hwnd && (Msg.hwnd == subwin[i].hwnd || IsChild(subwin[i].hwnd, Msg.hwnd)))
-                        {   close_subwindow(i);
-                            break; // for speed
-                }   }   }
-                elif (scancode != SCAN_ESCAPE || !(Msg.lParam & (1 << 30)))
-                {   handle_keydown(scancode);
-            }   }
+            if (scancode == SCAN_ESCAPE && Msg.hwnd != MainWindowPtr && !IsChild(MainWindowPtr, Msg.hwnd))
+            {   for (i = 0; i < SUBWINDOWS; i++)
+                {   if (subwin[i].hwnd && (Msg.hwnd == subwin[i].hwnd || IsChild(subwin[i].hwnd, Msg.hwnd)))
+                    {   close_subwindow(i);
+                        break; // for speed
+            }   }   }
+            elif (scancode != SCAN_ESCAPE || !(Msg.lParam & (1 << 30)))
+            {   handle_keydown(scancode);
+            }
         acase WM_SYSKEYDOWN:
-            scancode = (ULONG) ((Msg.lParam & 33488896) >> 16);
             if (Msg.lParam & (1 << 29))
             {   storedaltcode = scancode;
             } else
             {   handle_keydown(scancode);
             }
         acase WM_KEYUP:
-            scancode = (ULONG) ((Msg.lParam & 33488896) >> 16);
             handle_keyup(scancode);
         acase WM_RBUTTONUP:
             if
@@ -3406,8 +3418,10 @@ EXPORT void freeall(void)
     blanker_on(); // do this *after* uniconify()
     EXITING(29);
     for (i = 0; i < BEZELS; i++)
-    {   DeleteObject(BezelBitMap[i]);
-    }
+    {   if (BezelBitMap[i])
+        {   DeleteObject(BezelBitMap[i]);
+            BezelBitMap[i] = NULL;
+    }   }
     DeleteObject(hFont);
     DeleteObject(hSmallFont);
     DeleteObject(hBoldFont);
@@ -3794,7 +3808,7 @@ EXPORT void calc_size(void)
 
     if (fullscreen && stretching != STRETCHING_NONE && filter != FILTER_3D)
     {   if (stretching == STRETCHING_43)
-        {   if (machines[machine].coinop && !memmapinfo[memmap].rotate || rotating)
+        {   if (machines[machine].coinop && (!memmapinfo[memmap].rotate || rotating))
             {   destwidth = clientheight * 3 / 4; // 3:4
             } else
             {   destwidth = clientheight * 4 / 3; // 4:3
@@ -4125,7 +4139,8 @@ EXPORT void openwindow(FLAG reopen)
 {   int        i;
     HDC        OnScreenRastPort;
     HFONT      OldFontPtr;
-    HMENU      MenuColumnPtr;
+    HMENU      MenuColumnPtr,
+               SubMenuPtr = NULL;
     TEXTMETRIC tm;
 
     ready = FALSE;
@@ -4234,100 +4249,108 @@ EXPORT void openwindow(FLAG reopen)
         himl = ImageList_Create(16, 16, ILC_COLOR8, ICONS, 0);
         // sidebar listview control automatically destroys this image list for us when it is itself destroyed
 
-        // This has to be done in machine order.
-        for (i = 0; i < MEMMAPS; i++)
-        {   hicon = LoadImage(InstancePtr, MAKEINTRESOURCE(memmap_to[i].icon), IMAGE_ICON, 16, 16, 0);
-            DISCARD ImageList_AddIcon(himl, hicon);
-            DeleteObject(hicon);
-        }
-        hicon = LoadImage(InstancePtr, MAKEINTRESOURCE(IDI_FOLDER), IMAGE_ICON, 16, 16, 0);
-        DISCARD ImageList_AddIcon(himl, hicon);
-        DeleteObject(hicon);
-        hicon = LoadImage(InstancePtr, MAKEINTRESOURCE(IDI_ROOT  ), IMAGE_ICON, 16, 16, 0);
-        DISCARD ImageList_AddIcon(himl, hicon);
-        DeleteObject(hicon);
-        hicon = LoadImage(InstancePtr, MAKEINTRESOURCE(IDI_PARENT), IMAGE_ICON, 16, 16, 0);
-        DISCARD ImageList_AddIcon(himl, hicon);
-        DeleteObject(hicon);
+        if (himl)
+        {   // This has to be done in machine order.
+            for (i = 0; i < MEMMAPS; i++)
+            {   hicon = LoadImage(InstancePtr, MAKEINTRESOURCE(memmap_to[i].icon), IMAGE_ICON, 16, 16, 0);
+                if (hicon)
+                {   DISCARD ImageList_AddIcon(himl, hicon);
+                    DeleteObject(hicon);
+            }   }
+            hicon = LoadImage(InstancePtr, MAKEINTRESOURCE(IDI_FOLDER), IMAGE_ICON, 16, 16, 0);
+            if (hicon)
+            {   DISCARD ImageList_AddIcon(himl, hicon);
+                DeleteObject(hicon);
+            }
+            hicon = LoadImage(InstancePtr, MAKEINTRESOURCE(IDI_ROOT  ), IMAGE_ICON, 16, 16, 0);
+            if (hicon)
+            {   DISCARD ImageList_AddIcon(himl, hicon);
+                DeleteObject(hicon);
+            }
+            hicon = LoadImage(InstancePtr, MAKEINTRESOURCE(IDI_PARENT), IMAGE_ICON, 16, 16, 0);
+            if (hicon)
+            {   DISCARD ImageList_AddIcon(himl, hicon);
+                DeleteObject(hicon);
+            }
 
-        for (i = 0; i < GAMEGLYPHS; i++)
-        {   hicon = LoadImage(InstancePtr, MAKEINTRESOURCE(glyph_to_idi[i]), IMAGE_ICON, 16, 16, 0);
-            DISCARD ImageList_AddIcon(himl, hicon);
-            DeleteObject(hicon);
-        }
+            for (i = 0; i < GAMEGLYPHS; i++)
+            {   hicon = LoadImage(InstancePtr, MAKEINTRESOURCE(glyph_to_idi[i]), IMAGE_ICON, 16, 16, 0);
+                if (hicon)
+                {   DISCARD ImageList_AddIcon(himl, hicon);
+                    DeleteObject(hicon);
+            }   }
 
-        if (fullscreen)
-        {   hSideBar = CreateWindowEx
-            (   0,
-                WC_LISTVIEW,
-                "",
-                WS_CHILD
-              | WS_BORDER
-              | WS_HSCROLL
-              | WS_TABSTOP
-              | WS_VSCROLL
-              | WS_VISIBLE
-              | LVS_LIST
-              | LVS_SINGLESEL
-              | LVS_SHOWSELALWAYS
-              | WS_EX_CLIENTEDGE,
-                showtitlebars[wsm] ? (winwidth - sidebarwidth - leftwidth) : (winwidth - sidebarwidth + 2),
-                sidebartopy,
-                sidebarwidth,
-                sidebarheight,
-                MainWindowPtr,
-                (HMENU) IDC_SIDEBAR,
-                InstancePtr,
-                NULL
-            );
-        } else
-        {   hSideBar = CreateWindowEx
-            (   0,
-                WC_LISTVIEW,
-                "",
-                WS_CHILD
-              | WS_BORDER
-              | WS_HSCROLL
-              | WS_TABSTOP
-              | WS_VSCROLL
-              | WS_VISIBLE
-              | LVS_LIST
-              | LVS_SINGLESEL
-              | LVS_SHOWSELALWAYS
-              | WS_EX_CLIENTEDGE,
-                winwidth - sidebarwidth - (leftwidth * 2) + 2,
-                sidebartopy,
-                sidebarwidth,
-                sidebarheight,
-                MainWindowPtr,
-                (HMENU) IDC_SIDEBAR,
-                InstancePtr,
-                NULL
-            );
-        }
+            if (fullscreen)
+            {   hSideBar = CreateWindowEx
+                (   0,
+                    WC_LISTVIEW,
+                    "",
+                    WS_CHILD
+                  | WS_BORDER
+                  | WS_HSCROLL
+                  | WS_TABSTOP
+                  | WS_VSCROLL
+                  | WS_VISIBLE
+                  | LVS_LIST
+                  | LVS_SINGLESEL
+                  | LVS_SHOWSELALWAYS
+                  | WS_EX_CLIENTEDGE,
+                    showtitlebars[wsm] ? (winwidth - sidebarwidth - leftwidth) : (winwidth - sidebarwidth + 2),
+                    sidebartopy,
+                    sidebarwidth,
+                    sidebarheight,
+                    MainWindowPtr,
+                    (HMENU) IDC_SIDEBAR,
+                    InstancePtr,
+                    NULL
+                );
+            } else
+            {   hSideBar = CreateWindowEx
+                (   0,
+                    WC_LISTVIEW,
+                    "",
+                    WS_CHILD
+                  | WS_BORDER
+                  | WS_HSCROLL
+                  | WS_TABSTOP
+                  | WS_VSCROLL
+                  | WS_VISIBLE
+                  | LVS_LIST
+                  | LVS_SINGLESEL
+                  | LVS_SHOWSELALWAYS
+                  | WS_EX_CLIENTEDGE,
+                    winwidth - sidebarwidth - (leftwidth * 2) + 2,
+                    sidebartopy,
+                    sidebarwidth,
+                    sidebarheight,
+                    MainWindowPtr,
+                    (HMENU) IDC_SIDEBAR,
+                    InstancePtr,
+                    NULL
+                );
+            }
 
-        if (hSideBar == NULL)
-        {   rq("Can't create sidebar!");
-        }
+            if (hSideBar)
+            {   ListView_SetBkColor(    hSideBar, EMURGBPEN_WHITE);
+                ListView_SetTextColor(  hSideBar, EMURGBPEN_BLACK);
+                ListView_SetTextBkColor(hSideBar, EMURGBPEN_WHITE);
 
-        ListView_SetBkColor(hSideBar, EMURGBPEN_WHITE);
-        ListView_SetTextColor(hSideBar, EMURGBPEN_BLACK);
-        ListView_SetTextBkColor(hSideBar, EMURGBPEN_WHITE);
-
-        if (language == LANGUAGE_GRE)
-        {   DISCARD SendMessage(hSideBar, WM_SETFONT, (WPARAM) hGreekFont,   MAKELPARAM(TRUE, 0));
-        } elif (language == LANGUAGE_RUS)
-        {   DISCARD SendMessage(hSideBar, WM_SETFONT, (WPARAM) hRussianFont, MAKELPARAM(TRUE, 0));
-        } else
-        {   DISCARD SendMessage(hSideBar, WM_SETFONT, (WPARAM) hFont,        MAKELPARAM(TRUE, 0));
-        }
-        ListView_SetImageList(hSideBar, himl, LVSIL_SMALL);
-    }
+                if (language == LANGUAGE_GRE)
+                {   DISCARD SendMessage(hSideBar, WM_SETFONT, (WPARAM) hGreekFont,   MAKELPARAM(TRUE, 0));
+                } elif (language == LANGUAGE_RUS)
+                {   DISCARD SendMessage(hSideBar, WM_SETFONT, (WPARAM) hRussianFont, MAKELPARAM(TRUE, 0));
+                } else
+                {   DISCARD SendMessage(hSideBar, WM_SETFONT, (WPARAM) hFont,        MAKELPARAM(TRUE, 0));
+                }
+                ListView_SetImageList(hSideBar, himl, LVSIL_SMALL);
+            } else
+            {   rq("Can't create sidebar!");
+    }   }   }
 
     if (!(PopUpMenuPtr = LoadMenu(InstancePtr, MAKEINTRESOURCE(langs[language].popupmenu))))
     {   rq("LoadMenu() failed for pop-up menu!");
     }
-    PopUpMenuPtr = GetSubMenu(PopUpMenuPtr, 0);
+    SubMenuPtr = GetSubMenu(PopUpMenuPtr, 0);
 
     make_statusbar();
 
@@ -4354,17 +4377,17 @@ EXPORT void openwindow(FLAG reopen)
         }   }
         do_recents(MenuPtr);
     }
-    if (PopUpMenuPtr)
+    if (SubMenuPtr)
     {   for (i = 0; i < MIBS; i++)
         {   DISCARD SetMenuItemBitmaps
-            (   PopUpMenuPtr,     // handle of menu
-                mib[i].menuitem,  // menu item to receive new bitmaps
-                MF_BYCOMMAND,     // menu item flags
+            (   SubMenuPtr,      // handle of menu
+                mib[i].menuitem, // menu item to receive new bitmaps
+                MF_BYCOMMAND,    // menu item flags
                 mib[i].mx ? NULL : mib[i].bitmap, // handle of unchecked bitmap
                 mib[i].mx ? mib[i].bitmap : NULL  // handle of checked bitmap
             );
         }
-        do_recents(PopUpMenuPtr);
+        do_recents(SubMenuPtr);
     }
 
     SystemMenuPtr = GetSystemMenu(MainWindowPtr, FALSE);
@@ -4663,6 +4686,7 @@ EXPORT void load_catalog(void)
           +  LocalIOBuffer[7];
     if (!(fbase = (UBYTE*) malloc(fsize)))
     {   code = 4;
+        free(fbase);
         DISCARD fclose(TheLocalHandle);
         // TheLocalHandle = NULL;
         goto DONE;
@@ -4670,6 +4694,7 @@ EXPORT void load_catalog(void)
     p8data = fbase;
     if (fread(p8data, fsize, 1, TheLocalHandle) != 1)
     {   code = 5;
+        free(fbase);
         DISCARD fclose(TheLocalHandle);
         // TheLocalHandle = NULL;
         goto DONE;
@@ -4684,6 +4709,7 @@ EXPORT void load_catalog(void)
 
     if (MAKE_ID(*p8data, *(p8data + 1), *(p8data + 2), *(p8data + 3)) != ID_CTLG)
     {   code = 6;
+        free(fbase);
         goto DONE;
     }
     p8data += 4;
@@ -4707,21 +4733,24 @@ EXPORT void load_catalog(void)
 
     if (dataptr == NULL) // no STRS chunk found
     {   code = 7;
+        free(fbase);
         goto DONE;
     }
 
     langs[language].winbuffer = (UBYTE*) malloc((ULONG) langs[language].size);
     if (langs[language].winbuffer == NULL)
     {   code = 8;
+        free(fbase);
         goto DONE;
     }
 
     code = 0; // success
     memcpy(langs[language].winbuffer, dataptr, (unsigned int) langs[language].size);
+
+DONE:
     free(fbase);
     // fbase = NULL;
 
-DONE:
     if (code)
     {   zprintf(TEXTPEN_ERROR, "Can't load \"%s\" (error %d)!\n\n", langs[language].filename, code);
     } else
@@ -4844,7 +4873,7 @@ EXPORT void capslock_off(void)
 {   UBYTE keys[256];
 
     GetKeyboardState(keys);
-    if (keys[VK_CAPITAL])
+    if (keys[VK_CAPITAL] & 1)
     {   // simulate keypress
         keybd_event(VK_CAPITAL, 0x45, KEYEVENTF_EXTENDEDKEY | 0, 0);
         // simulate key release
@@ -5489,11 +5518,7 @@ EXPORT void process_code(void)
                 )   );
         }   }
     acase SCAN_TAB:
-        if (ctrl())
-        {   if (!shift() && subwin[SUBWINDOW_OUTPUT].hwnd)
-            {   SetActiveWindow(subwin[SUBWINDOW_OUTPUT].hwnd);
-        }   }
-        else
+        if (!ctrl())
         {   if (GetActiveWindow() == subwin[SUBWINDOW_PALETTE].hwnd)
             {   SetFocus
                 (   GetNextDlgTabItem
@@ -6554,14 +6579,15 @@ EXPORT void blanker_on(void)
     {   SystemParametersInfo(SPI_SETSCREENSAVEACTIVE, TRUE, 0, SPIF_SENDWININICHANGE);
 }   }
 
-EXPORT void ActAsServer_IPv6(unsigned short Port)
+EXPORT void ActAsServer_IPv6(void)
 {   ADDRINFO            Hints;
     ADDRINFO           *AddrInfo,
                        *AI;
     TEXT                netportstr[5 + 1];
     int                 FromLength,
                         i,
-                        NumSocks;
+                        NumSocks,
+                        Reuse = 1;
     SOCKET              LSocket[FD_SETSIZE];
     struct sockaddr_storage From;
     struct sockaddr_in* sockaddr_ipv4;
@@ -6570,16 +6596,14 @@ EXPORT void ActAsServer_IPv6(unsigned short Port)
     DWORD               ipbufferlength = 46;
     unsigned long       J;
 
-    FromLength = sizeof(From);
-
     NetClose();
 
     // Look up server address
     memset(&Hints, 0, sizeof(Hints));
     Hints.ai_family   = PF_UNSPEC;
     Hints.ai_socktype = SOCK_STREAM;
-    Hints.ai_flags    = AI_NUMERICHOST;
-    sprintf(netportstr, "%d", (int) Port);
+    Hints.ai_flags    = AI_PASSIVE;
+    sprintf(netportstr, "%d", (int) netport);
     if ((getaddrinfo(NULL, netportstr, &Hints, &AddrInfo)))
     {   zprintf
         (   TEXTPEN_NET,
@@ -6683,6 +6707,19 @@ EXPORT void ActAsServer_IPv6(unsigned short Port)
             )   );
             continue;
         }
+
+        if (setsockopt(LSocket[i], SOL_SOCKET, SO_REUSEADDR, (char*) &Reuse, sizeof(Reuse)) < 0)
+        {   DISCARD CloseSocket(LSocket[i]);
+            LSocket[i] = INVALID_SOCKET;
+            while (--i >= 0)
+            {   if (LSocket[i] != INVALID_SOCKET)
+                {   DISCARD CloseSocket(LSocket[i]);
+                    // LSocket[i] = INVALID_SOCKET;
+            }   }
+            zprintf(TEXTPEN_NET, "Can't reuse address!\n");
+            return;
+        }
+
         // Bind listening socket
         if (bind(LSocket[i], AI->ai_addr, (int) AI->ai_addrlen) == SOCKET_ERROR)
         {   CloseSocket(LSocket[i]);
@@ -6700,6 +6737,11 @@ EXPORT void ActAsServer_IPv6(unsigned short Port)
         if (IoctlSocket(LSocket[i], (long) FIONBIO, &J) < 0)
         {   DISCARD CloseSocket(LSocket[i]);
             LSocket[i] = INVALID_SOCKET;
+            while (--i >= 0)
+            {   if (LSocket[i] != INVALID_SOCKET)
+                {   DISCARD CloseSocket(LSocket[i]);
+                    // LSocket[i] = INVALID_SOCKET;
+            }   }
             zprintf
             (   TEXTPEN_NET,
                 LLL(
@@ -6742,17 +6784,19 @@ EXPORT void ActAsServer_IPv6(unsigned short Port)
 
     lockgui();
     aborting = FALSE;
+    Socket = INVALID_SOCKET;
     if (listen_open()) // always returns TRUE on IBM anyway
     {   do
         {   // Process all messages
             clearmsgs();
             for (i = 0; i < NumSocks; i++)
             {   if (LSocket[i] != INVALID_SOCKET)
-                {   Socket = accept(LSocket[i], (LPSOCKADDR) &From, &FromLength);
+                {   FromLength = sizeof(From);
+                    Socket = accept(LSocket[i], (LPSOCKADDR) &From, &FromLength);
                     if (Socket >= 0)
                     {   break; // important!
         }   }   }   }
-        while (Socket < 0 && !aborting);
+        while (Socket == INVALID_SOCKET && !aborting);
     }
 
     listen_close();
@@ -6768,7 +6812,7 @@ EXPORT void ActAsServer_IPv6(unsigned short Port)
     unlockgui();
 
     // Client failed to connect
-    if (Socket < 0)
+    if (Socket == INVALID_SOCKET)
     {   zprintf
         (   TEXTPEN_NET,
             LLL(
@@ -6778,6 +6822,13 @@ EXPORT void ActAsServer_IPv6(unsigned short Port)
         return;
     }
 
+    J = 0;
+    if (IoctlSocket(Socket, (long) FIONBIO, &J) < 0)
+    {   DISCARD CloseSocket(Socket);
+        Socket = INVALID_SOCKET;
+        zprintf(TEXTPEN_NET, "Can't set blocking socket!\n");
+        return;
+    }
     connected = NET_SERVER;
 
     if (getnameinfo((LPSOCKADDR) &From, FromLength, hostname, sizeof(hostname), NULL, 0, NI_NUMERICHOST) != 0)
@@ -6793,7 +6844,7 @@ EXPORT void ActAsServer_IPv6(unsigned short Port)
     );
 }
 
-EXPORT void ConnectAsClient_IPv6(const char* Server, unsigned short Port)
+EXPORT void ConnectAsClient_IPv6(const char* Server)
 {   ADDRINFO           Hints;
     ADDRINFO          *AddrInfo,
                       *AI;
@@ -6806,7 +6857,7 @@ EXPORT void ConnectAsClient_IPv6(const char* Server, unsigned short Port)
     memset(&Hints, 0, sizeof(Hints));
     Hints.ai_family   = PF_UNSPEC;
     Hints.ai_socktype = SOCK_STREAM;
-    sprintf(netportstr, "%d", (int) Port);
+    sprintf(netportstr, "%d", (int) netport);
     if ((getaddrinfo(Server, netportstr, &Hints, &AddrInfo)))
     {   zprintf
         (   TEXTPEN_NET,
@@ -6832,7 +6883,11 @@ EXPORT void ConnectAsClient_IPv6(const char* Server, unsigned short Port)
         } // implied else
 
         DISCARD CloseSocket(Socket);
+        Socket = INVALID_SOCKET;
     }
+
+    // We are done with the address info chain, so we can free it
+    freeaddrinfo(AddrInfo);
 
     if (AI == NULL)
     {   zprintf
@@ -6843,9 +6898,6 @@ EXPORT void ConnectAsClient_IPv6(const char* Server, unsigned short Port)
         )   );
         return;
     } // implied else
-
-    // We are done with the address info chain, so we can free it
-    freeaddrinfo(AddrInfo);
 
     J = 0;
     if (IoctlSocket(Socket, (long) FIONBIO, &J) < 0)
@@ -7444,8 +7496,8 @@ APIRET APIENTRY rexx_client(CONST CHAR* name, ULONG numargs, RXSTRING args[], CO
 {   if
     (   !crippled
      && (   machine == ARCADIA
-         || machine != INTERTON
-         || machine != ELEKTOR
+         || machine == INTERTON
+         || machine == ELEKTOR
     )   )
     {   if (numargs >= 1)
         {   DISCARD strcpy(hostname, args[0].strptr);
@@ -7920,8 +7972,8 @@ APIRET APIENTRY rexx_server(CONST CHAR* name, ULONG numargs, RXSTRING args[], CO
 {   if
     (   !crippled
      && (   machine == ARCADIA
-         || machine != INTERTON
-         || machine != ELEKTOR
+         || machine == INTERTON
+         || machine == ELEKTOR
     )   )
     {   docommand(MENUITEM_SERVER);
     }

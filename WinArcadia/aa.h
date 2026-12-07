@@ -1,15 +1,15 @@
-#define DECIMALVERSION       "37.01 beta"
-#define INTEGERVERSION       "37.1"
+#define DECIMALVERSION       "37.1"
+#define INTEGERVERSION       "37.10"
 #define MAJORVERSION         0x37
-#define MINORVERSION         0x01
-#define VERSIONSTRING        "\0$VER: AmiArcadia " INTEGERVERSION " (3.12.2026)" // d.m.yyyy format
-#define RELEASEDATE          "03-12-26" // dd-mm-yy format. Year *must* be only 2 digits!
-#define LONGDATE             "3 December 2026" // full month and year
+#define MINORVERSION         0x10
+#define VERSIONSTRING        "\0$VER: AmiArcadia " INTEGERVERSION " (7.12.2026)" // d.m.yyyy format
+#define RELEASEDATE          "07-12-26" // dd-mm-yy format. Year *must* be only 2 digits!
+#define LONGDATE             "7 December 2026" // full month and year
 #define COPYRIGHT            "© 2006-2026 James Jacobs of Amigan Software"
 // VERSIONSTRING needs a leading NUL for OS4 to correctly find it
-#define NEWERCONFIGVERSION   "37.0"  // V37.0  beta+
-#define OLDERCONFIGVERSION   "36.8"  // V36.8      -36.82
-#define OLDESTCONFIGVERSION  "36.73" // V36.73 beta-36.75 beta
+#define NEWERCONFIGVERSION   "37.1"  // V37.1      +
+#define OLDERCONFIGVERSION   "37.0"  // V37.0  beta-37.01 beta
+#define OLDESTCONFIGVERSION  "36.8"  // V36.8      -36.82
 #define RELEASING
 // comment this out during development
 
@@ -1808,7 +1808,8 @@ typedef UWORD MEMFLAG;
 #define MENUFAKE_TWINBIOS         319 // new for V37.0
 #define MENUITEM_FUJINET          320 // new for V37.0
 #define MENUITEM_FUJINETWEBUI     321 // new for V37.0
-#define MENUITEMS                 322 // counting from 1 (ie. last entry is [MENUITEMS-1])
+#define MENUITEM_FUJINETIP        322 // new for V37.1
+#define MENUITEMS                 323 // counting from 1 (ie. last entry is [MENUITEMS-1])
 
 // "View" menu
 #define MENUOPT_SORTBYNAME          0
@@ -4116,6 +4117,10 @@ EXPORT void wa_checkinput(void);
     EXPORT void  IByteWriter1(unsigned int nOffs, unsigned char nVal);
     EXPORT UBYTE IByteReader2(unsigned int nOffs                    );
     EXPORT void  IByteWriter2(unsigned int nOffs, unsigned char nVal);
+
+    #ifdef _WIN64
+        EXPORT void fujinethostwindow(void);
+    #endif
 #endif
 
 #ifdef AMIGA
@@ -4360,8 +4365,8 @@ EXPORT void domouse(void);
 EXPORT void music_mousedown(int whichbutton, int mousex, int mousey);
 EXPORT void music_mouseup(int whichbutton);
 // network
-EXPORT void ActAsServer_IPv6(unsigned short Port);
-EXPORT void ConnectAsClient_IPv6(const char* Server, unsigned short Port);
+EXPORT void ActAsServer_IPv6(void);
+EXPORT void ConnectAsClient_IPv6(const char* Server);
 EXPORT void NetPlay(int Switch);
 EXPORT void NetClose(void);
 EXPORT UBYTE NetReceiveByte(void);

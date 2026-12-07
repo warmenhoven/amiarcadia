@@ -140,7 +140,7 @@ EXPORT int fn_arcadia_load_image(const UBYTE* image, unsigned size)
 #endif
         fn_port_init();
         fujimail_init(&fn_port);
-        if (fujitcp_init("127.0.0.1:11522") != 0)
+        if (fujitcp_init() != 0)
         {   zprintf(TEXTPEN_ERROR, "FujiNet TCP connection failed: error %d!\n", WSAGetLastError());
         }
 #ifdef VERBOSE

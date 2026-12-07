@@ -1146,10 +1146,9 @@ EXPORT void engine_reset(void)
 }
 
 EXPORT int engine_load(FLAG silent)
-{   TRANSIENT int   rc;
-    TRANSIENT ULONG prev_region;
-    TRANSIENT FILE* TheLocalHandle /* = NULL */ ; // LocalHandle is a variable of winbase.h
-    PERSIST   TEXT  tempstring[MAX_PATH + 80];
+{   int   rc;
+    ULONG prev_region;
+    FILE* TheLocalHandle /* = NULL */ ; // LocalHandle is a variable of winbase.h
 
 #ifdef VERBOSE
     zprintf(TEXTPEN_VERBOSE, "Engine is attempting to load \"%s\"...\n", fn_game);
@@ -1166,17 +1165,21 @@ EXPORT int engine_load(FLAG silent)
         alloc_iobuffer((ULONG) filesize); // should check return code
         // assert(IOBuffer);
         if (!(TheLocalHandle = fopen((char*) fn_game, "rb"))) // just cast for lint
-        {   sprintf
-            (   (char*) tempstring,
-                "%s \"%s\"!\n\n",
-                LLL(MSG_ERROR_CANTLOAD, "Can't load"),
-                fn_game
-            ); // maybe say "Can't open \"%s\" for reading!\n\n" instead
+        {   if (!silent)
+            {   sprintf
+                (   (char*) gtempstring,
+                    "%s \"%s\"!\n\n",
+                    LLL(MSG_ERROR_CANTLOAD, "Can't load"),
+                    fn_game
+                ); // maybe say "Can't open \"%s\" for reading!\n\n" instead
+                say(gtempstring);
+            }
             return 0;
         }
         if (fread(IOBuffer, (size_t) filesize, 1, TheLocalHandle) != 1)
         {   fclose(TheLocalHandle);
             // TheLocalHandle = NULL;
+            free_iobuffer();
             return 0;
         }
         fclose(TheLocalHandle);
@@ -2068,6 +2071,7 @@ EXPORT void update_spriteeditor(FLAG force)
 #ifdef WIN32
     for (i = 0; i < 9; i++)
     {   // 0RGB -> 0BGR
+        // assert(hSpriteBrush[i]);
         DeleteObject(hSpriteBrush[i]);
         if (machine == PHUNSY)
         {   switch (i)
@@ -2173,7 +2177,7 @@ EXPORT void update_spriteeditor(FLAG force)
             {   if (viewingsprite < 128)
                 {   dospraddress(y, "-");
                 } else
-                {   sprintf((char*) thetext, "$%X", 0x7000 + (16 * viewingsprite) + y);
+                {   sprintf((char*) thetext, "$%X", 0x7000 + (16 * (viewingsprite - 128)) + y);
                     dospraddress(y, (STRPTR) thetext);
             }   }
 
@@ -3154,8 +3158,6 @@ EXPORT void drawaxesline(int x1, int y1, int x2, int y2, COLORREF colour)
     } elif (dx < 0)
     {   dx = -dx;
         ix = -1;
-    } else
-    {   ix = 0;
     }
 
     if (dy >= 0)
@@ -3163,8 +3165,6 @@ EXPORT void drawaxesline(int x1, int y1, int x2, int y2, COLORREF colour)
     } elif (dy < 0)
     {   dy = -dy;
         iy = -1;
-    } else
-    {   iy = 0;
     }
 
     // scale deltas and store in dx2 and dy2
@@ -5060,7 +5060,7 @@ EXPORT void update_magnifier(void)
     unlockscreen();
 #endif
 
-    guestx -= MAGNIFIERHEIGHT / magscalex / 2;
+    guestx -= MAGNIFIERWIDTH  / magscalex / 2;
     guesty -= MAGNIFIERHEIGHT / magscaley / 2;
     newguesty = guesty;
     finey = remy * 2;
@@ -5473,10 +5473,10 @@ EXPORT void updatepadnames(void)
             setpadtext(IDC_PADS_RT_START  , "");
             setpadtext(IDC_PADS_RT_REVERSE, "");
             setpadtext(IDC_PADS_RT_FORWARD, "");
-            setpadtext(IDC_PADS_LT_RED    , "");
-            setpadtext(IDC_PADS_LT_BLUE   , "");
-            setpadtext(IDC_PADS_LT_GREEN  , "");
-            setpadtext(IDC_PADS_LT_YELLOW , "");
+            setpadtext(IDC_PADS_RT_RED    , "");
+            setpadtext(IDC_PADS_RT_BLUE   , "");
+            setpadtext(IDC_PADS_RT_GREEN  , "");
+            setpadtext(IDC_PADS_RT_YELLOW , "");
 #endif
         } else
         {
@@ -6043,7 +6043,7 @@ EXPORT void update_variant(FLAG force)
         }
         t1 = memory[0x1F5C];
         if
-        (   (memory[0x1F5C] & 0xF0) <= 0x20
+        (    memory[0x1F5C]         <= 0x20
          && (memory[0x1F5C] & 0x0F) <= 0x09
         )
         {   val = (((memory[0x1F5C] & 0xF0) >> 4) * 10)
@@ -6909,7 +6909,7 @@ EXPORT void configure(void)
             selbst_biosver =          known[whichgame].bios;
             fastselbst     =          known[whichgame].flagline ? FALSE : TRUE;
             machines[SELBST].cpf = fastselbst ? 20000.0 : 0.02;
-            // is update_speed() needed?
+            update_speed();
         }
         sensitivity[0]    =
         sensitivity[1]    = (int)   known[whichgame].sensitivity;

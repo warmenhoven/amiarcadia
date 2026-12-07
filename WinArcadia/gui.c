@@ -356,6 +356,7 @@ EXPORT const struct MenuStruct menuinfo1[MENUITEMS] = {
 { ""                               , 0                        , ""                                               , ""        , ""     , ""   , 0, 0,                 -1, ""                                                              ,               -1 }, // 319 MENUFAKE_TWINBIOS
 { "PERIPHERALS.FUJINET"            , 0                        , ""                                               , ""        , ""     , ""   , 0, 0,                 -1, ""                                                              ,               -1 }, // 320 MENUITEM_FUJINET
 { "PERIPHERALS.FUJINETWEBUI"       , 0                        , ""                                               , ""        , ""     , ""   , 0, 0,                 -1, ""                                                              ,               -1 }, // 321 MENUITEM_FUJINETWEBUI
+{ "PERIPHERALS.FUJINETHOST"        , 0                        , ""                                               , ""        , ""     , ""   , 0, 0,                 -1, ""                                                              ,               -1 }, // 322 MENUITEM_FUJINETIP
 }, menuinfo2[MENUOPTS] = {
 { "VIEW.SORTBY.NAME"               , 0                        , ""                                               , ""        , ""     , ""   , 0, 0,                 -1, ""                                                              ,               -1 }, //   0 MENUOPT_SORTBYNAME
 { "VIEW.SORTBY.MACHINE"            , 0                        , ""                                               , ""        , ""     , ""   , 0, 0,                 -1, ""                                                              ,               -1 }, //     MENUOPT_SORTBYMACHINE
@@ -1754,7 +1755,7 @@ EXPORT void updatemenu(int which)
 #ifdef WIN32
     acase MENUITEM_FUJINET:
 #ifdef _WIN64
-        ghost(which, machine != ARCADIA);
+        ghost(which, machine != ARCADIA || cheevos);
 #else
         ghost(which, TRUE);
 #endif
@@ -1762,6 +1763,12 @@ EXPORT void updatemenu(int which)
     acase MENUITEM_FUJINETWEBUI:
 #ifdef _WIN64
         ghost(which, machine != ARCADIA || !fujinet);
+#else
+        ghost(which, TRUE);
+#endif
+    acase MENUITEM_FUJINETIP:
+#ifdef _WIN64
+        ghost(which, machine != ARCADIA);
 #else
         ghost(which, TRUE);
 #endif
@@ -2138,10 +2145,10 @@ EXPORT void updatemenu(int which)
         tick(which, echoconsole);
 #ifdef WIN32
     acase MENUITEM_CHEEVOS1:
-        ghost(which, machine != ARCADIA && machine != INTERTON && machine != ELEKTOR);
+        ghost(which, (machine != ARCADIA && machine != INTERTON && machine != ELEKTOR) || (machine == ARCADIA && fujinet));
         tick(which, cheevos);
     acase MENUITEM_CHEEVOS2:
-        ghost(which, machine != ARCADIA && machine != INTERTON && machine != ELEKTOR);
+        ghost(which, (machine != ARCADIA && machine != INTERTON && machine != ELEKTOR) || (machine == ARCADIA && fujinet));
 #endif
     acase MENUITEM_EMUID:
         ghost(which, machine == PONG || machine == TYPERIGHT);
@@ -3272,10 +3279,14 @@ EXPORT void handle_menu(int command)
         view_monitor(SUBWINDOW_MONITOR_XVI);
 #endif
     // "Peripherals" menu
+#ifdef _WIN64
     acase MENUITEM_FUJINET:
         flipbool(&fujinet, command, TRUE);
     acase MENUITEM_FUJINETWEBUI:
         openurl("http://127.0.0.1:11523/");
+    acase MENUITEM_FUJINETIP:
+        fujinethostwindow();
+#endif
     // "Peripherals|Left controller »" submenu
     acase MENUITEM_AUTOFIRE1:
         flipbool((int*) &autofire[0], command, TRUE);

@@ -2671,15 +2671,15 @@ MODULE INT_PTR CALLBACK SpriteDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LP
             if (machine == PHUNSY)
             {   switch (i)
                 {
-                case  0: j =  7; // black
-                acase 1: j = 16; // grey #2
-                acase 2: j = 17; // grey #3
-                acase 3: j = 18; // grey #4
-                acase 4: j = 19; // grey #5
-                acase 5: j = 20; // grey #6
-                acase 6: j = 21; // grey #7
-                acase 7: j =  0; // white
-                acase 8: j =  6; // blue
+                case  0: j = BLACK;
+                acase 1: j = GREY2;
+                acase 2: j = GREY3;
+                acase 3: j = GREY4;
+                acase 4: j = GREY5;
+                acase 5: j = GREY6;
+                acase 6: j = GREY7;
+                acase 7: j = WHITE;
+                acase 8: j = BLUE;
             }   }
             else
             {   j = i;
@@ -3321,7 +3321,7 @@ MODULE INT_PTR CALLBACK OutputDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LP
                 (   tempstring,
                     "%s (%s)",
                     LLL(MSG_WA_CONSOLE,    "WinArcadia Output"),
-                    LLL(MSG_TABTOACTIVATE, "Tab to activate main window")
+                    LLL(MSG_TABTOACTIVATE, "Ctrl+Tab to activate main window")
                 );
                 DISCARD SetWindowText(hwnd, tempstring);
         }   }

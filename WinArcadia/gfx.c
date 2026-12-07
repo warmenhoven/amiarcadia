@@ -1069,7 +1069,7 @@ EXPORT void show_position(int x, int y, FLAG setting)
                 sprintf
                 (   (char*) ENDOF(coords),
                     ". H: $%X:7..6,%d. V: $%X:%d",
-                    0x1F00 + PVI_VERTGRID + (whichset * 2) + ((px >= 96) ? 1 : 0),
+                    0x1F00 + PVI_VERTGRID + whichset + ((px >= 96) ? 1 : 0),
                     (px >= 96) ? (7 - ((px - 96) / 8)) : (7 - ((px - 32) / 8)),
                     0x1FA8 + (whichset / 4),
                     bit

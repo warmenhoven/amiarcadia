@@ -28,7 +28,7 @@ LANGUAGE LANG_POLISH, SUBLANG_DEFAULT
 // Menu
 //
 
-IDR_MAINMENU_POL MENU 
+IDR_MAINMENU_POL MENU
 BEGIN
     POPUP "Plik (&F)"
     BEGIN
@@ -362,6 +362,7 @@ BEGIN
         MENUITEM SEPARATOR
         MENUITEM "Fuji&Net?",                   ID_PERIPHERALS_FUJINET
         MENUITEM "FujiNet &Web UI...",          ID_PERIPHERALS_FUJINETWEBUI
+        MENUITEM "FujiNet &host and port...",   ID_PERIPHERALS_FUJINETIP
     END
     POPUP "&Opcje"
     BEGIN
@@ -621,7 +622,7 @@ BEGIN
     MENUITEM "&RetroAchievements",          ID_EMULATOR_CHEEVOS
 END
 
-IDR_POPUPMENU_POL MENU 
+IDR_POPUPMENU_POL MENU
 BEGIN
     POPUP "Menu"
     BEGIN
@@ -1220,7 +1221,6 @@ END
 #endif    // Polish resources
 /////////////////////////////////////////////////////////////////////////////
 
-
 /////////////////////////////////////////////////////////////////////////////
 // Russian resources
 
@@ -1235,20 +1235,22 @@ LANGUAGE LANG_RUSSIAN, SUBLANG_DEFAULT
 // Menu
 //
 
-IDR_MAINMENU_RUS MENU 
+IDR_MAINMENU_RUS MENU DISCARDABLE
 BEGIN
-    POPUP "???? (&F)"
+    POPUP "Τΰιλ (&F)"
     BEGIN
-        MENUITEM "???????? ???? (&G)\tF5, Alt+R", ID_FILE_RESET
-        MENUITEM "???????? ?????? (&J)\tCtrl+Comma, Shift+F5", ID_FILE_RESETTOMONITOR
-        MENUITEM "?????????????????? ?????? (&T)", ID_FILE_REINITIALIZE
+        MENUITEM "Ραπξρθςό θγπσ (&G)\tF5, Alt+R", ID_FILE_RESET
+        MENUITEM "Ραπξρθςό μΰψθνσ (&J)\tCtrl+Comma, Shift+F5",
+                                                ID_FILE_RESETTOMONITOR
+        MENUITEM "Πεθνθφθΰλθηθπξβΰςό μΰψθνσ (&T)", ID_FILE_REINITIALIZE
         MENUITEM SEPARATOR
-        MENUITEM "???????... (&O)\tCtrl+O",     ID_FILE_OPEN
-        MENUITEM "?????? ????? ???? (&R)\tCtrl+R", ID_FILE_REVERT
-        MENUITEM "??????? ???????? (&Q)\tCtrl+Shift+9, Alt+L", ID_FILE_QUICKLOAD
+        MENUITEM "Ξςκπϋςό... (&O)\tCtrl+O",     ID_FILE_OPEN
+        MENUITEM "Οξλνϋι ραπξρ θγπϋ (&R)\tCtrl+R", ID_FILE_REVERT
+        MENUITEM "Αϋρςπΰÿ ηΰγπσηκΰ (&Q)\tCtrl+Shift+9, Alt+L",
+                                                ID_FILE_QUICKLOAD
         MENUITEM SEPARATOR
-        MENUITEM "????????? ???? ???... (&S)\tCtrl+S", ID_FILE_SAVESNP
-        POPUP "????????? ???????? ??? (&N)"
+        MENUITEM "Ρξυπΰνθςό θγπσ κΰκ... (&S)\tCtrl+S", ID_FILE_SAVESNP
+        POPUP "Ρξυπΰνθςό ρκπθνψξς κΰκ (&N)"
         BEGIN
             MENUITEM "&BMP...\tCtrl+Y",             ID_FILE_SAVEBMP
             MENUITEM "&GIF...",                     ID_FILE_SAVEGIF
@@ -1258,63 +1260,67 @@ BEGIN
             MENUITEM "&PNG...",                     ID_FILE_SAVEPNG
             MENUITEM "&TIFF...",                    ID_FILE_SAVETIFF
             MENUITEM SEPARATOR
-            MENUITEM "A&SCII ???c?...",             ID_FILE_SAVEASCII
+            MENUITEM "A&SCII ςεκcς...",             ID_FILE_SAVEASCII
             MENUITEM "AS&M...",                     ID_FILE_SAVEASM
         END
-        MENUITEM "??????? ?????????? (&U)\tCtrl+Shift+0, Alt+S", ID_FILE_QUICKSAVE
+        MENUITEM "Αϋρςπξε ρξυπΰνενθε (&U)\tCtrl+Shift+0, Alt+S",
+                                                ID_FILE_QUICKSAVE
         MENUITEM SEPARATOR
-        MENUITEM "????? ???... (&A)",           ID_FILE_AUDIT
-        MENUITEM "???????? ??????????... (&Y)", ID_FILE_REGISTER
+        MENUITEM "ΐσδθς θγπ... (&A)",           ID_FILE_AUDIT
+        MENUITEM "Τΰιλξβϋε ΰρρξφθΰφθθ... (&Y)", ID_FILE_REGISTER
         MENUITEM SEPARATOR
-        MENUITEM "???????? ? ???? (&I)\tCtrl+F12", ID_FILE_ICONIFY
-        MENUITEM "????? (&X)\tShift+Esc",       ID_FILE_EXIT
+        MENUITEM "Ρβεπνσςό β ςπει (&I)\tCtrl+F12", ID_FILE_ICONIFY
+        MENUITEM "Βϋυξδ (&X)\tShift+Esc",       ID_FILE_EXIT
     END
-    POPUP "?????? (&E)"
+    POPUP "Οπΰβκΰ (&E)"
     BEGIN
         MENUITEM "&Memory...\tCtrl+Shift+3",    ID_TOOLS_MEMORY
-        MENUITEM "???????? ???????... (&P)\tCtrl+Shift+4", ID_TOOLS_PALETTE
+        MENUITEM "Πεδΰκςξπ οΰλθςπϋ... (&P)\tCtrl+Shift+4", ID_TOOLS_PALETTE
         MENUITEM "&Screen",                     ID_TOOLS_SCREENEDITOR
         MENUITEM "Spr&ites/characters...\tCtrl+Shift+5", ID_TOOLS_SPRITES
         MENUITEM SEPARATOR
-        MENUITEM "?????????? ???????? (&C)\tCtrl+C", ID_EDIT_COPY
+        MENUITEM "Κξοθπξβΰςό ρκπθνψξς (&C)\tCtrl+C", ID_EDIT_COPY
         MENUITEM "Copy all &text",              ID_EDIT_COPYTEXT
-        MENUITEM "???????? ????? (&P)\tCtrl+V", ID_EDIT_PASTETEXT
+        MENUITEM "Βρςΰβθςό ςεκρς (&P)\tCtrl+V", ID_EDIT_PASTETEXT
         MENUITEM SEPARATOR
-        MENUITEM "?????? ????? ?????? (&E)",    ID_EDIT_EMPTYCLIPBOARD
+        MENUITEM "Οσρςξι αστεπ ξαμενΰ (&E)",    ID_EDIT_EMPTYCLIPBOARD
     END
-    POPUP "??? (&V)"
+    POPUP "Βθδ (&V)"
     BEGIN
-        MENUITEM "??????? ?????? ???????????... (&H)\tCtrl+Shift+1", ID_VIEW_HISCORES
+        MENUITEM "Òΰαλθφΰ λσχψθυ πεησλόςΰςξβ... (&H)\tCtrl+Shift+1",
+                                                ID_VIEW_HISCORES
         MENUITEM SEPARATOR
-        MENUITEM "????????? (&G)\tCtrl+/",      ID_VIEW_DEBUGGER
-        MENUITEM "??????? ???? (&M)\tCtrl+M",   ID_VIEW_MENU
-        MENUITEM "????????? ???? (&P)\tCtrl+X", ID_VIEW_POINTER
-        MENUITEM "??????? ?????? (&I)\tCtrl+I", ID_VIEW_SIDEBAR
-        MENUITEM "?????? ??????? (&W)\tCtrl+D", ID_VIEW_STATUS
-        MENUITEM "????????? ???? (&T)\tCtrl+E", ID_VIEW_TITLE
-        MENUITEM "?????? ???????????? (&L)\tCtrl+E", ID_VIEW_TOOL
+        MENUITEM "Δεαΰγγεπ? (&G)\tCtrl+/",      ID_VIEW_DEBUGGER
+        MENUITEM "Γλΰβνξε μενώ (&M)\tCtrl+M",   ID_VIEW_MENU
+        MENUITEM "Σκΰηΰςελό μϋψθ (&P)\tCtrl+X", ID_VIEW_POINTER
+        MENUITEM "Αξκξβΰÿ οΰνελό (&I)\tCtrl+I", ID_VIEW_SIDEBAR
+        MENUITEM "Ρςΰςσρ ρςπξκΰ? (&W)\tCtrl+D", ID_VIEW_STATUS
+        MENUITEM "Ηΰγξλξβξκ ξκνΰ (&T)\tCtrl+E", ID_VIEW_TITLE
+        MENUITEM "Οΰνελό θνρςπσμενςξβ (&L)\tCtrl+E", ID_VIEW_TOOL
         MENUITEM SEPARATOR
-        MENUITEM "?????????? ????? (&B)",       ID_VIEW_BUILTIN
-        POPUP "?????????? ? ??????? ?????? ?? (&D)"
+        MENUITEM "Βρςπξεννϋε θγπϋ? (&B)",       ID_VIEW_BUILTIN
+        POPUP "Ρξπςθπξβκΰ β αξκξβξι οΰνελθ οξ (&D)"
         BEGIN
-            MENUITEM "???????? ????/???????? (&N)", ID_SORTBY_NAME
-            MENUITEM "?????? (&M)",                 ID_SORTBY_MACHINE
+            MENUITEM "Νΰηβΰνθώ θγπϋ/κΰςΰλξγΰ (&N)", ID_SORTBY_NAME
+            MENUITEM "Μΰψθνε (&M)",                 ID_SORTBY_MACHINE
         END
         MENUITEM SEPARATOR
-        POPUP "?????????? ???????? ?... (&X)"
+        POPUP "Οξκΰηϋβΰςό ρκξπξρςό β... (&X)"
         BEGIN
-            MENUITEM "?????? ? ??????? (&F)",       ID_INDICATOR_FPS
-            MENUITEM "??? (&K)",                    ID_INDICATOR_KHZ
-            MENUITEM "????????? (&P)",              ID_INDICATOR_PERCENT
+            MENUITEM "Κΰδπΰυ β ρεκσνδσ (&F)",       ID_INDICATOR_FPS
+            MENUITEM "ΚΓφ (&K)",                    ID_INDICATOR_KHZ
+            MENUITEM "Οπξφενςΰυ (&P)",              ID_INDICATOR_PERCENT
         END
     END
-    POPUP "??????? (&M)"
+    POPUP "Μΰκπξρϋ (&M)"
     BEGIN
-        MENUITEM "?????? ??????... (&R)\tCtrl+Shift+[", ID_MACRO_STARTRECORDING
-        MENUITEM "????????????? (&P)",          ID_MACRO_RESTARTPLAYBACK
-        MENUITEM "????????? ??????/??????????????? (&T)\tCtrl+Shift+]", ID_MACRO_STOP
+        MENUITEM "Νΰχΰςό ηΰοθρό... (&R)\tCtrl+Shift+[",
+                                                ID_MACRO_STARTRECORDING
+        MENUITEM "Βξροπξθηβερςθ (&P)",          ID_MACRO_RESTARTPLAYBACK
+        MENUITEM "Ηΰκξνχθςό ηΰοθρό/βξροπξθηβεδενθε (&T)\tCtrl+Shift+]",
+                                                ID_MACRO_STOP
         MENUITEM SEPARATOR
-        MENUITEM "????????? ??????? (&L)",      ID_MACRO_LOOP
+        MENUITEM "Ηΰφθκλθςό μΰκπξρ? (&L)",      ID_MACRO_LOOP
         MENUITEM SEPARATOR
         POPUP "Generate &animations"
         BEGIN
@@ -1335,8 +1341,9 @@ BEGIN
         END
         MENUITEM "&Generate during playback?",  ID_MACRO_GENERATE
         MENUITEM SEPARATOR
-        MENUITEM "????????? RE&XX ??????\tCtrl+.", ID_MACRO_RUNREXX
-        MENUITEM "????????? ????????? ?????? (&E)\tCtrl+Shift+.", ID_MACRO_REPEATREXX
+        MENUITEM "Ηΰοσρςθςό RE&XX ρκπθος\tCtrl+.", ID_MACRO_RUNREXX
+        MENUITEM "Οξβςξπθςό οξρλεδνθι ρκπθος (&E)\tCtrl+Shift+.",
+                                                ID_MACRO_REPEATREXX
     END
     POPUP "&Debug"
     BEGIN
@@ -1353,16 +1360,23 @@ BEGIN
         BEGIN
             MENUITEM "*<command>",                  ID_DEBUG_ASTERISK
             MENUITEM "ASM <filename>",              ID_DEBUG_ASM
-            MENUITEM "DISGAME [<start-addr> <end-addr>] [<filename>]", ID_DEBUG_DISGAME
+            MENUITEM "DISGAME [<start-addr> <end-addr>] [<filename>]",
+                                                    ID_DEBUG_DISGAME
             MENUITEM "ED|EDIT <filename>",          ID_DEBUG_EDIT
             MENUITEM "LOADBIN <start-addr> <filename>", ID_DEBUG_LOAD
-            MENUITEM "SAVEAOF|SAVEEOF <start-addr> <end-addr> [<filename> [<game-start> [<block-size>]]]", ID_DEBUG_SAVEAOF
-            MENUITEM "SAVEBIN <start-addr> <end-addr> <filename>", ID_DEBUG_SAVE
-            MENUITEM "SAVEBPNF <start-addr> <end-addr> <filename>", ID_DEBUG_SAVEBPNF
-            MENUITEM "SAVECMD|SAVEIMAG|SAVEMOD <start-addr> <end-addr> [<filename> [<game-start>]]", ID_DEBUG_SAVECMD
-            MENUITEM "SAVEHEX <start-addr> <end-addr> <filename>", ID_DEBUG_SAVEHEX
+            MENUITEM "SAVEAOF|SAVEEOF <start-addr> <end-addr> [<filename> [<game-start> [<block-size>]]]",
+                                                    ID_DEBUG_SAVEAOF
+            MENUITEM "SAVEBIN <start-addr> <end-addr> <filename>",
+                                                    ID_DEBUG_SAVE
+            MENUITEM "SAVEBPNF <start-addr> <end-addr> <filename>",
+                                                    ID_DEBUG_SAVEBPNF
+            MENUITEM "SAVECMD|SAVEIMAG|SAVEMOD <start-addr> <end-addr> [<filename> [<game-start>]]",
+                                                    ID_DEBUG_SAVECMD
+            MENUITEM "SAVEHEX <start-addr> <end-addr> <filename>",
+                                                    ID_DEBUG_SAVEHEX
             MENUITEM "SAVESMS <end-addr> <filename>", ID_DEBUG_SAVESMS
-            MENUITEM "SAVETVC <start-addr> <end-addr> [<filename> [<game-start>]]", ID_DEBUG_SAVETVC
+            MENUITEM "SAVETVC <start-addr> <end-addr> [<filename> [<game-start>]]",
+                                                    ID_DEBUG_SAVETVC
         END
         POPUP "Dis&k"
         BEGIN
@@ -1383,7 +1397,8 @@ BEGIN
             MENUITEM "DOKE <address> [<value>]",    ID_DEBUG_DOKE
             MENUITEM "E|POKE [<address> [<value>]]", ID_DEBUG_POKE
             MENUITEM "FPOKE <address> <value>",     ID_DEBUG_FPOKE
-            MENUITEM "WRITEPORT <port>|CTRL|DATA <value>", ID_DEBUG_WRITEPORT
+            MENUITEM "WRITEPORT <port>|CTRL|DATA <value>",
+                                                    ID_DEBUG_WRITEPORT
         END
         POPUP "&View"
         BEGIN
@@ -1394,7 +1409,8 @@ BEGIN
             MENUITEM "ERROR <number>",              ID_DEBUG_ERROR
             MENUITEM "FPEEK <start-addr> [<end-addr>]", ID_DEBUG_FPEEK
             MENUITEM "HISTORY",                     ID_DEBUG_HISTORY
-            MENUITEM "IM [<start-addr> <end-addr>] [<filename>]", ID_DEBUG_IM
+            MENUITEM "IM [<start-addr> <end-addr>] [<filename>]",
+                                                    ID_DEBUG_IM
             MENUITEM "LIST",                        ID_DEBUG_LIST
             MENUITEM "READPORT <port>|CTRL|DATA",   ID_DEBUG_READPORT
             MENUITEM SEPARATOR
@@ -1438,7 +1454,8 @@ BEGIN
         END
         POPUP "&Breakpoints"
         BEGIN
-            MENUITEM "BP <start-addr> [<end-addr>] [<addr/reg> <condition> <value>]", ID_DEBUG_BP
+            MENUITEM "BP <start-addr> [<end-addr>] [<addr/reg> <condition> <value>]",
+                                                    ID_DEBUG_BP
             MENUITEM "BC [<start-addr> [<end-addr>]]", ID_DEBUG_BC
             MENUITEM "BL",                          ID_DEBUG_BL
             MENUITEM SEPARATOR
@@ -1446,11 +1463,13 @@ BEGIN
             MENUITEM "FC [<start-addr> [<end-addr>]]", ID_DEBUG_FC
             MENUITEM "FL",                          ID_DEBUG_FL
             MENUITEM SEPARATOR
-            MENUITEM "IP [<start-port> [<end-port>] [<addr/reg> <condition> <value>]]", ID_DEBUG_IP
+            MENUITEM "IP [<start-port> [<end-port>] [<addr/reg> <condition> <value>]]",
+                                                    ID_DEBUG_IP
             MENUITEM "IC [<start-port> [<end-port>]]", ID_DEBUG_IC
             MENUITEM "IL",                          ID_DEBUG_IL
             MENUITEM SEPARATOR
-            MENUITEM "WP <start-addr> [<end-addr>] [<addr/reg> <condition> <value>]", ID_DEBUG_WP
+            MENUITEM "WP <start-addr> [<end-addr>] [<addr/reg> <condition> <value>]",
+                                                    ID_DEBUG_WP
             MENUITEM "WC [<start-addr> [<end-addr>]]", ID_DEBUG_WC
             MENUITEM "WL",                          ID_DEBUG_WL
             MENUITEM SEPARATOR
@@ -1470,10 +1489,13 @@ BEGIN
         END
         POPUP "&Tools"
         BEGIN
-            MENUITEM "CO|COMP <1st-start> <1st-end> <2nd-start>", ID_DEBUG_COMP
-            MENUITEM "COPY|MOVE <source-start> <source-end> <target-start>", ID_DEBUG_COPY
+            MENUITEM "CO|COMP <1st-start> <1st-end> <2nd-start>",
+                                                    ID_DEBUG_COMP
+            MENUITEM "COPY|MOVE <source-start> <source-end> <target-start>",
+                                                    ID_DEBUG_COPY
             MENUITEM "FILL <start-addr> <end-addr> <value>", ID_DEBUG_FILL
-            MENUITEM "FIND [[<start-addr> <end-addr>] <value>]", ID_DEBUG_FIND
+            MENUITEM "FIND [[<start-addr> <end-addr>] <value>]",
+                                                    ID_DEBUG_FIND
             MENUITEM "REL <source-addr> [*]<target-addr>", ID_DEBUG_REL
             MENUITEM "SWAP <1st-start> <1st-end> <2nd-start>", ID_DEBUG_SWAP
             MENUITEM "TRAIN [<value>]",             ID_DEBUG_TRAIN
@@ -1505,7 +1527,7 @@ BEGIN
             MENUITEM "GR",                          ID_DEBUG_GR
             MENUITEM "WARN",                        ID_DEBUG_WARN
         END
-        POPUP "??????? (&A)"
+        POPUP "Γπΰτθκΰ (&A)"
         BEGIN
             MENUITEM "DRAW 0",                      ID_DEBUG_DRAW_0
             MENUITEM "DRAW 1",                      ID_DEBUG_DRAW_1
@@ -1518,50 +1540,54 @@ BEGIN
             MENUITEM "SPR 2",                       ID_DEBUG_SPR_2
         END
         MENUITEM SEPARATOR
-        MENUITEM "???????? (&D)\tShift+Tab",    ID_TOOLS_DEBUGGER
+        MENUITEM "Δεαΰγγεπ (&D)\tShift+Tab",    ID_TOOLS_DEBUGGER
     END
-    POPUP "??????????? (&T)"
+    POPUP "Θνρςπσμενςϋ (&T)"
     BEGIN
-        MENUITEM "??????? CPU(s)... (&O)\tShift+F12", ID_TOOLS_MONITOR_CPUS
-        MENUITEM "??????? PS&Gs...\tCtrl+Shift+6", ID_TOOLS_MONITOR_PSGS
-        MENUITEM "??????? &UVI/PVI(s)...\tCtrl+`", ID_TOOLS_MONITOR_XVI
+        MENUITEM "Μξνθςξπ CPU(s)... (&O)\tShift+F12", ID_TOOLS_MONITOR_CPUS
+        MENUITEM "Μξνθςξπ PS&Gs...\tCtrl+Shift+6", ID_TOOLS_MONITOR_PSGS
+        MENUITEM "Μξνθςξπ &UVI/PVI(s)...\tCtrl+`", ID_TOOLS_MONITOR_XVI
         MENUITEM SEPARATOR
-        MENUITEM "??????????? ??????????... (&K)", ID_TOOLS_MUSIC
+        MENUITEM "Μσηϋκΰλόνΰÿ κλΰβθΰςσπΰ... (&K)", ID_TOOLS_MUSIC
         MENUITEM SEPARATOR
-        MENUITEM "????? ????????... (&E)",      ID_FILE_SERVER
-        MENUITEM "???????????? ??? ??????... (&Z)", ID_FILE_CLIENT
+        MENUITEM "Ρςΰςό ρεπβεπξμ... (&E)",      ID_FILE_SERVER
+        MENUITEM "Οξδκλώχθςόρÿ κΰκ κλθενς... (&Z)", ID_FILE_CLIENT
         MENUITEM SEPARATOR
         MENUITEM "&RetroAchievements?",         ID_TOOLS_CHEEVOS
     END
     POPUP "&Peripherals"
     BEGIN
-        MENUITEM "??????????... (&E)\tCtrl+W",  ID_TOOLS_CONTROLS
-        MENUITEM "DIP ?????????????... (&D)\tCtrl+Shift+2", ID_TOOLS_DIPS
+        MENUITEM "Σοπΰβλενθε... (&E)\tCtrl+W",  ID_TOOLS_CONTROLS
+        MENUITEM "DIP οεπεκλώχΰςελθ... (&D)\tCtrl+Shift+2", ID_TOOLS_DIPS
         MENUITEM SEPARATOR
-        POPUP "????? ?????????? (&L)"
+        POPUP "Λεβϋι κξνςπξλλεπ (&L)"
         BEGIN
-            MENUITEM "????/??????? (&M)",           ID_LEFT_TRACKBALL
-            MENUITEM "&1-? ????????/?????",         ID_LEFT_1STDJOY
-            MENUITEM "&2-? ????????/?????",         ID_LEFT_2NDDJOY
-            MENUITEM "?? ?????????? (&K)",          ID_LEFT_NONE
+            MENUITEM "Μϋψό/ςπεκαξλ (&M)",           ID_LEFT_TRACKBALL
+            MENUITEM "&1-ι δζξιρςθκ/οσλός",         ID_LEFT_1STDJOY
+            MENUITEM "&2-ι δζξιρςθκ/οσλός",         ID_LEFT_2NDDJOY
+            MENUITEM "Ξς κλΰβθΰςσπϋ (&K)",          ID_LEFT_NONE
             MENUITEM SEPARATOR
-            MENUITEM "?????????????? ????????? (&A)\tCtrl+B", ID_LEFT_AUTOFIRE
-            MENUITEM "????-???????? ?????? ??? ???????? (&R)", ID_LEFT_REQUIREBUTTON
+            MENUITEM "ΐβςξμΰςθχερκΰÿ ρςπελόαΰ? (&A)\tCtrl+B",
+                                                    ID_LEFT_AUTOFIRE
+            MENUITEM "ΐβςξ-ρςπελόαΰ ςξλόκξ οπθ νΰζΰςθθ? (&R)",
+                                                    ID_LEFT_REQUIREBUTTON
             MENUITEM "Force feedback? (&F)",        ID_LEFT_FORCEFEEDBACK
         END
-        POPUP "?????? ?????????? (&R)"
+        POPUP "Οπΰβϋι κξνςπξλλεπ (&R)"
         BEGIN
-            MENUITEM "????/??????? (&M)",           ID_RIGHT_TRACKBALL
-            MENUITEM "&1-? ????????/?????",         ID_RIGHT_1STDJOY
-            MENUITEM "&2-? ????????/?????",         ID_RIGHT_2NDDJOY
-            MENUITEM "?? ?????????? (&K)",          ID_RIGHT_NONE
+            MENUITEM "Μϋψό/ςπεκαξλ (&M)",           ID_RIGHT_TRACKBALL
+            MENUITEM "&1-ι δζξιρςθκ/οσλός",         ID_RIGHT_1STDJOY
+            MENUITEM "&2-ι δζξιρςθκ/οσλός",         ID_RIGHT_2NDDJOY
+            MENUITEM "Ξς κλΰβθΰςσπϋ (&K)",          ID_RIGHT_NONE
             MENUITEM SEPARATOR
-            MENUITEM "?????????????? ????????? (&A)\tCtrl+Z", ID_RIGHT_AUTOFIRE
-            MENUITEM "????-???????? ?????? ??? ???????? (&R)", ID_RIGHT_REQUIREBUTTON
+            MENUITEM "ΐβςξμΰςθχερκΰÿ ρςπελόαΰ? (&A)\tCtrl+Z",
+                                                    ID_RIGHT_AUTOFIRE
+            MENUITEM "ΐβςξ-ρςπελόαΰ ςξλόκξ οπθ νΰζΰςθθ? (&R)",
+                                                    ID_RIGHT_REQUIREBUTTON
             MENUITEM "Force feedback? (&F)",        ID_RIGHT_FORCEFEEDBACK
         END
         MENUITEM SEPARATOR
-        MENUITEM "??????????... (&T)",          ID_TOOLS_TAPEDECK
+        MENUITEM "Κασετόφωνο... (&T)",          ID_TOOLS_TAPEDECK
         MENUITEM "&Floppy disk drive(s)...",    ID_TOOLS_FLOPPYDRIVE
         MENUITEM "&Industrial/scientific...",   ID_PERIPHERALS_INDUSTRIAL
         MENUITEM "P&apertape unit(s)...",       ID_TOOLS_PAPERTAPE
@@ -1569,8 +1595,9 @@ BEGIN
         MENUITEM SEPARATOR
         MENUITEM "Fuji&Net?",                   ID_PERIPHERALS_FUJINET
         MENUITEM "FujiNet &Web UI...",          ID_PERIPHERALS_FUJINETWEBUI
+        MENUITEM "FujiNet &host and port...",   ID_PERIPHERALS_FUJINETIP
     END
-    POPUP "????????? (&O)"
+    POPUP "Νΰρςπξικθ (&O)"
     BEGIN
         POPUP "&BIOS"
         BEGIN
@@ -1600,21 +1627,23 @@ BEGIN
             MENUITEM "&Mini-Monitor",               ID_BIOS_MINIMONITOR
             MENUITEM "PHUNS&Y",                     ID_BIOS_PHUNSY
             MENUITEM SEPARATOR
-            MENUITEM "??? (&N)",                    ID_BIOS_SELBST00
+            MENUITEM "Νες (&N)",                    ID_BIOS_SELBST00
             MENUITEM "Selbstbaucomputer monitor 0.&9", ID_BIOS_SELBST09
             MENUITEM "Selbstbaucomputer monitor &1.0", ID_BIOS_SELBST10
             MENUITEM "Selbstbaucomputer monitor &2.0", ID_BIOS_SELBST20
         END
-        POPUP "?????? (&C)"
+        POPUP "Φβεςξβ (&C)"
         BEGIN
-            MENUITEM "???????? ?????????? ??????? (&A)", ID_COLOURS_ARTEFACTS
+            MENUITEM "έμσλÿφθÿ ρμεψθβΰνθÿ φβεςξβ? (&A)",
+                                                    ID_COLOURS_ARTEFACTS
             MENUITEM "&Darken backgrounds?",        ID_COLOURS_DARKENBG
-            MENUITEM "???????? ?????? Flag ??? PSU? (&F)", ID_GRAPHICS_FLAGLINE
-            MENUITEM "???????? ??????? (&V)",       ID_COLOURS_INVERSE
+            MENUITEM "έμσλÿφθÿ βϋβξδΰ Flag δλÿ PSU? (&F)",
+                                                    ID_GRAPHICS_FLAGLINE
+            MENUITEM "Θνβεπρθÿ φβεςξβ? (&V)",       ID_COLOURS_INVERSE
             MENUITEM SEPARATOR
-            MENUITEM "???????? ?? ?????? (&B)",     ID_COLOURS_AMBER
-            MENUITEM "??????? ?? ?????? (&G)",      ID_COLOURS_GREEN
-            MENUITEM "?????-????? ????? (&Y)",      ID_COLOURS_GREYSCALE
+            MENUITEM "ίνςΰπνϋι νΰ χεπνξμ (&B)",     ID_COLOURS_AMBER
+            MENUITEM "Ηελενϋι νΰ χεπνξμ (&G)",      ID_COLOURS_GREEN
+            MENUITEM "ΧΈπνξ-αελϋι πεζθμ (&Y)",      ID_COLOURS_GREYSCALE
             MENUITEM "Pure &colours",               ID_COLOURS_PURE
             MENUITEM "&PVI colours",                ID_COLOURS_PVI
             MENUITEM "&UVI colours",                ID_COLOURS_UVI
@@ -1637,18 +1666,21 @@ BEGIN
             MENUITEM "&P1 DOS 1.1",                 ID_DOS_P1DOS
             MENUITEM "Non&e",                       ID_DOS_NOCD2650DOS
         END
-        POPUP "???????? (&E)"
+        POPUP "έμσλÿςξπ (&E)"
         BEGIN
-            MENUITEM "??????????????? (&A)",        ID_EMULATOR_AUTOSAVE
-            MENUITEM "????????? ??????? ?????????? ??? ???????? (&H)", ID_EMULATOR_STARTUPUPDATES
-            MENUITEM "????????????? ??????? (&C)",  ID_EMULATOR_CONFIRM
-            MENUITEM "???????? ? ??????? ????/?????? (&E)", ID_LOG_CONSOLE
-            MENUITEM "?????????? ????????? (&Y)",   ID_EMULATOR_EMUID
-            MENUITEM "???????????? ??? ?????????? (&P)", ID_EMULATOR_POST
+            MENUITEM "ΐβςξρξυπΰνενθε? (&A)",        ID_EMULATOR_AUTOSAVE
+            MENUITEM "Οπξβεπÿςό νΰλθχθε ξανξβλενθι οπθ ηΰοσρκε? (&H)",
+                                                    ID_EMULATOR_STARTUPUPDATES
+
+            MENUITEM "Οξδςβεπζδενθε βϋυξδΰ? (&C)",  ID_EMULATOR_CONFIRM
+            MENUITEM "Ξςπΰζΰςό β κξνρξλθ ββξδ/βϋβξδ? (&E)", ID_LOG_CONSOLE
+            MENUITEM "Ξοπεδελθςό ύμσλÿςξπ? (&Y)",   ID_EMULATOR_EMUID
+            MENUITEM "Ρΰμξοπξβεπκΰ οπθ βκλώχενθθ? (&P)", ID_EMULATOR_POST
             MENUITEM "Randomi&ze memory?",          ID_EMULATOR_RANDOMIZE
-            MENUITEM "???????????? ????? (&G)",     ID_EMULATOR_SENSEGAME
+            MENUITEM "Πΰροξηνΰβΰςό θγπϋ? (&G)",     ID_EMULATOR_SENSEGAME
             MENUITEM "&Show tips at startup?",      ID_EMULATOR_SHOWTOD
-            MENUITEM "???????????? ?????????-????????? (&U)", ID_EMULATOR_USESTUBS
+            MENUITEM "Θροξλόηξβΰςό οπξγπΰμμϋ-ηΰγλσψκθ? (&U)",
+                                                    ID_EMULATOR_USESTUBS
             MENUITEM SEPARATOR
             MENUITEM "Appen&d to WinArcadia.log",   ID_LOG_APPEND
             MENUITEM "&Ignore WinArcadia.log",      ID_LOG_IGNORE
@@ -1656,86 +1688,100 @@ BEGIN
             MENUITEM SEPARATOR
             MENUITEM "Pa&ths...",                   ID_EMULATOR_PATHS
         END
-        POPUP "??????? (&F)"
+        POPUP "Τθλόςπϋ (&F)"
         BEGIN
             MENUITEM "&3D",                         ID_FILTERS_3D
             MENUITEM "&HQx",                        ID_FILTERS_HQX
             MENUITEM "S&cale2x/3x/4x",              ID_FILTERS_SCALE2X
-            MENUITEM "??? (&N)",                    ID_FILTERS_NONE
+            MENUITEM "Νες (&N)",                    ID_FILTERS_NONE
             MENUITEM SEPARATOR
-            MENUITEM "?????????????? (&S)",         ID_GRAPHICS_SCANLINES
+            MENUITEM "Χεπεηοξλξρθφΰ? (&S)",         ID_GRAPHICS_SCANLINES
             MENUITEM "S&tretch 4:3?",               ID_FILTERS_STRETCHWINDOWED
+
             MENUITEM SEPARATOR
             MENUITEM "N&o stretching",              ID_FILTERS_UNSTRETCHED
             MENUITEM "Stretch &4:3",                ID_FILTERS_STRETCH43
-            MENUITEM "????????? ?? ???????? ?????? (&F)", ID_FILTERS_STRETCHTOFIT
+            MENUITEM "Πΰρςÿνσςό δξ πΰημεπξβ ύκπΰνΰ (&F)",
+                                                    ID_FILTERS_STRETCHTOFIT
         END
-        POPUP "??????? (&G)"
+        POPUP "Γπΰτθκΰ (&G)"
         BEGIN
-            MENUITEM "?????? &1?\tCtrl+F1",         ID_GRAPHICS_1XSIZE
-            MENUITEM "?????? &2?\tCtrl+F2",         ID_GRAPHICS_2XSIZE
-            MENUITEM "?????? &3?\tCtrl+F3",         ID_GRAPHICS_3XSIZE
-            MENUITEM "?????? &4?\tCtrl+F4",         ID_GRAPHICS_4XSIZE
-            MENUITEM "?????? &5?\tCtrl+F5",         ID_GRAPHICS_5XSIZE
-            MENUITEM "?????? &6?\tCtrl+F6",         ID_GRAPHICS_6XSIZE
+            MENUITEM "Πΰημεπ &1υ\tCtrl+F1",         ID_GRAPHICS_1XSIZE
+            MENUITEM "Πΰημεπ &2υ\tCtrl+F2",         ID_GRAPHICS_2XSIZE
+            MENUITEM "Πΰημεπ &3υ\tCtrl+F3",         ID_GRAPHICS_3XSIZE
+            MENUITEM "Πΰημεπ &4υ\tCtrl+F4",         ID_GRAPHICS_4XSIZE
+            MENUITEM "Πΰημεπ &5υ\tCtrl+F5",         ID_GRAPHICS_5XSIZE
+            MENUITEM "Πΰημεπ &6υ\tCtrl+F6",         ID_GRAPHICS_6XSIZE
             MENUITEM SEPARATOR
             MENUITEM "Be&zel?",                     ID_VDU_BEZEL
-            MENUITEM "??????? ????????? (&B)",      ID_GRAPHICS_USEMARGINS
+            MENUITEM "Γΰψενθε ξαλΰρςει? (&B)",      ID_GRAPHICS_USEMARGINS
             MENUITEM "Blinking c&ursor?",           ID_VDU_BLINK
-            MENUITEM "???????? ?????????? (&J)",    ID_GRAPHICS_DEJITTER
-            MENUITEM "?????????? ??? ????????? ????? (&E)", ID_GRAPHICS_SKIES
-            MENUITEM "????????? ??????????? ?????????? (&I)", ID_GRAPHICS_CORNERS
-            MENUITEM "?????? ?????? (&F)\tAlt+Enter, Ctrl+F, F11", ID_GRAPHICS_FULLSCREEN
+            MENUITEM "Δεζθςςεπ γξπθηξνςϋ? (&J)",    ID_GRAPHICS_DEJITTER
+            MENUITEM "Σλσχψεννϋι βθδ ηβΈηδνξγξ τξνΰ? (&E)",
+                                                    ID_GRAPHICS_SKIES
+            MENUITEM "Ηΰοξλνÿςό οεπερεχενθÿ ρεγμενςξβ? (&I)",
+                                                    ID_GRAPHICS_CORNERS
+            MENUITEM "Οξλνϋι ύκπΰν? (&F)\tAlt+Enter, Ctrl+F, F11",
+                                                    ID_GRAPHICS_FULLSCREEN
             MENUITEM "&Invert flashed characters?", ID_VDU_COOMER
-            MENUITEM "????????? (&N)\tCtrl+N",      ID_GRAPHICS_NARROW
-            MENUITEM "????????? ?????? (&R)",       ID_GRAPHICS_ROTATE
+            MENUITEM "Ρσζθβΰςό? (&N)\tCtrl+N",      ID_GRAPHICS_NARROW
+            MENUITEM "Οξβεπνσςό ύκπΰν? (&R)",       ID_GRAPHICS_ROTATE
             MENUITEM SEPARATOR
-            MENUITEM "?????????? ?????????? LED ????????? (&T)", ID_GRAPHICS_UNLIT
+            MENUITEM "Οξκΰηϋβΰςό νεΰκςθβνϋε LED ρεγμενςϋ? (&T)",
+                                                    ID_GRAPHICS_UNLIT
             MENUITEM "Show &LEDs?",                 ID_GRAPHICS_SHOWLEDS
         END
-        POPUP "?????????? (&I)"
+        POPUP "Σοπΰβλενθε (&I)"
         BEGIN
-            MENUITEM "?????????? ??????????? (&G)", ID_INPUT_ANALOG
-            MENUITEM "?????????? ????????? ????????????? (&H)", ID_INPUT_SHOWPOSITIONS
+            MENUITEM "ΐνΰλξγξβξε σοπΰβλενθε? (&G)", ID_INPUT_ANALOG
+            MENUITEM "Οξκΰηϋβΰςό οξλξζενθε κξνςπξλλεπξβ? (&H)",
+                                                    ID_INPUT_SHOWPOSITIONS
             MENUITEM "Spri&ng-loaded paddles?",     ID_INPUT_SPRINGLOADED
-            MENUITEM "???????? ??????? ???????????? (&S)\tCtrl+J, Alt+J", ID_INPUT_SWAPPED
+            MENUITEM "Οξμενÿςό μερςΰμθ κξνςπξλλεπϋ? (&S)\tCtrl+J, Alt+J",
+                                                    ID_INPUT_SWAPPED
             MENUITEM SEPARATOR
-            MENUITEM "??????????... (&B)",          ID_INPUT_CALIBRATE
-            MENUITEM "???????????? ?????? ?????????... (&A)", ID_INPUT_REARRANGE
-            MENUITEM "?????????????? ???????... (&R)\tCtrl+Shift+8", ID_INPUT_REDEFINE
-            MENUITEM "????????????????... (&E)",    ID_INPUT_SENSITIVITY
+            MENUITEM "Κΰλθαπξβκΰ... (&B)",          ID_INPUT_CALIBRATE
+            MENUITEM "Οεπερςΰνξβκΰ κνξοξκ γειμοΰδξβ... (&A)",
+                                                    ID_INPUT_REARRANGE
+            MENUITEM "Οεπεξοπεδελθςό κλΰβθψθ... (&R)\tCtrl+Shift+8",
+                                                    ID_INPUT_REDEFINE
+            MENUITEM "Χσβρςβθςελόνξρςό... (&E)",    ID_INPUT_SENSITIVITY
             MENUITEM SEPARATOR
-            MENUITEM "????????? ?????? ???????? (&P)", ID_INPUT_LOWERCASE
-            MENUITEM "?????????? ?????? (&C)",      ID_INPUT_CONFINE
+            MENUITEM "Πΰηπεψθςό νθζνθι πεγθρςπ? (&P)", ID_INPUT_LOWERCASE
+            MENUITEM "Ξγπΰνθχθςό μϋψκσ? (&C)",      ID_INPUT_CONFINE
             MENUITEM "&Erase deleted characters?",  ID_INPUT_ERASEDEL
-            MENUITEM "????????? ?????? ?????????????? (&I)", ID_INPUT_AUTOCOIN
+            MENUITEM "Βρςΰβλÿςό μξνεςϋ ΰβςξμΰςθχερκθ? (&I)",
+                                                    ID_INPUT_AUTOCOIN
             MENUITEM "Pass right &mouse button to guest?", ID_INPUT_GUESTRMB
             MENUITEM "&Queue keystrokes?",          ID_INPUT_QUEUEKEYSTROKES
             MENUITEM SEPARATOR
-            MENUITEM "????????? ????-?????????? (IBM PC) (&Y)", ID_INPUT_HOSTLAYOUT
-            MENUITEM "????????? EA 78ut4 ?????????? (&K)", ID_INPUT_EALAYOUT
+            MENUITEM "Πΰρκλΰδκΰ υξρς-κλΰβθΰςσπϋ (IBM PC) (&Y)",
+                                                    ID_INPUT_HOSTLAYOUT
+            MENUITEM "Πΰρκλΰδκΰ EA 78ut4 κλΰβθΰςσπϋ (&K)", ID_INPUT_EALAYOUT
             MENUITEM "&Teletype keyboard layout",   ID_INPUT_TTLAYOUT
         END
-        POPUP "???? (&N)"
+        POPUP "ίηϋκ (&N)"
         BEGIN
-            MENUITEM "?????????? (&E)",             ID_LANGUAGE_ENG
-            MENUITEM "??????????? (&D)",            ID_LANGUAGE_HOL
-            MENUITEM "??????????? (&F)",            ID_LANGUAGE_FRA
-            MENUITEM "???????? (&G)",               ID_LANGUAGE_GER
+            MENUITEM "ΐνγλθιρκθι (&E)",             ID_LANGUAGE_ENG
+            MENUITEM "Γξλλΰνδρκθι (&D)",            ID_LANGUAGE_HOL
+            MENUITEM "Τπΰνφσηρκθι (&F)",            ID_LANGUAGE_FRA
+            MENUITEM "Νεμεφκθι (&G)",               ID_LANGUAGE_GER
             MENUITEM "Gree&k",                      ID_LANGUAGE_GRE
-            MENUITEM "??????????? (&I)",            ID_LANGUAGE_ITA
+            MENUITEM "Θςΰλόÿνρκθι (&I)",            ID_LANGUAGE_ITA
             MENUITEM "&Polish",                     ID_LANGUAGE_POL
-            MENUITEM "??????? (&R)",                ID_LANGUAGE_RUS
-            MENUITEM "????????? (&S)",              ID_LANGUAGE_SPA
+            MENUITEM "Πσρρκθι (&R)",                ID_LANGUAGE_RUS
+            MENUITEM "Θροΰνρκθι (&S)",              ID_LANGUAGE_SPA
         END
-        POPUP "?????? (&M)"
+        POPUP "Μΰψθνΰ (&M)"
         BEGIN
             MENUITEM "&Emerson Arcadia 2001\tCtrl+1", ID_MACHINE_ARCADIA
             MENUITEM "&Interton VC 4000\tCtrl+2",   ID_MACHINE_INTERTON
-            MENUITEM "Elektor T&V Games Computer\tCtrl+3", ID_MACHINE_ELEKTOR
-            MENUITEM "?????? ?? ???? &PIPBUG\tCtrl+4", ID_MACHINE_PIPBUG
-            MENUITEM "?????? ?? ???? &BINBUG\tCtrl+5", ID_MACHINE_BINBUG
-            MENUITEM "&Signetics Instructor 50\tCtrl+6", ID_MACHINE_INSTRUCTOR
+            MENUITEM "Elektor T&V Games Computer\tCtrl+3",
+                                                    ID_MACHINE_ELEKTOR
+            MENUITEM "Μΰψθνΰ νΰ αΰηε &PIPBUG\tCtrl+4", ID_MACHINE_PIPBUG
+            MENUITEM "Μΰψθνΰ νΰ αΰηε &BINBUG\tCtrl+5", ID_MACHINE_BINBUG
+            MENUITEM "&Signetics Instructor 50\tCtrl+6",
+                                                    ID_MACHINE_INSTRUCTOR
             MENUITEM "Signetics T&WIN\tCtrl+7",     ID_MACHINE_TWIN
             MENUITEM "&Central Data 2650\tCtrl+8",  ID_MACHINE_CD2650
             MENUITEM "PHUNS&Y\tCtrl+9",             ID_MACHINE_PHUNSY
@@ -1751,50 +1797,55 @@ BEGIN
             MENUITEM SEPARATOR
             MENUITEM "AY-3-8&500/8550\tCtrl+Shift+F8", ID_MACHINE_8550
             MENUITEM "AY-3-8&600\tCtrl+Shift+F9",   ID_MACHINE_8600
-            MENUITEM "VTech Type-&right\tCtrl+Shift+F11", ID_MACHINE_TYPERIGHT
+            MENUITEM "VTech Type-&right\tCtrl+Shift+F11",
+                                                    ID_MACHINE_TYPERIGHT
         END
-        POPUP "???? (&U)"
+        POPUP "Ηβσκ (&U)"
         BEGIN
-            MENUITEM "????????? (&E)\tCtrl+U",      ID_SOUND_ENABLED
+            MENUITEM "Βκλώχθςό? (&E)\tCtrl+U",      ID_SOUND_ENABLED
             MENUITEM SEPARATOR
-            MENUITEM "??????????? ????????... (&J)\tCtrl+Shift+Semicolon", ID_SOUND_ADJUST
+            MENUITEM "Πεγσλθπξβκΰ ρκξπξρςθ... (&J)\tCtrl+Shift+Semicolon",
+                                                    ID_SOUND_ADJUST
             MENUITEM SEPARATOR
-            MENUITEM "?????????? ?????? (&A)",      ID_SOUND_AMBIENT
-            MENUITEM "????????? ???????????? (&R)", ID_SOUND_RETUNE
+            MENUITEM "Ξκπσζΰώωθε ηβσκθ? (&A)",      ID_SOUND_AMBIENT
+            MENUITEM "Νΰρςπξθςό ςξνΰλόνξρςό? (&R)", ID_SOUND_RETUNE
         END
-        POPUP "???????? (&P)"
+        POPUP "Ρκξπξρςό (&P)"
         BEGIN
-            MENUITEM "??????????? ????????... (&J)", ID_SPEED_ADJUST
+            MENUITEM "Πεγσλθπξβκΰ ρκξπξρςθ... (&J)", ID_SPEED_ADJUST
             MENUITEM SEPARATOR
-            MENUITEM "????? (&D)\tPause",           ID_SPEED_PAUSED
-            MENUITEM "????? ??? ?????????? ????? (&A)", ID_SPEED_AUTOPAUSE
+            MENUITEM "Οΰσηΰ (&D)\tPause",           ID_SPEED_PAUSED
+            MENUITEM "Οΰσηΰ οπθ νεΰκςθβνξμ ξκνε? (&A)", ID_SPEED_AUTOPAUSE
             MENUITEM SEPARATOR
             MENUITEM "E&xactly 50/60 FPS?",         ID_SPEED_EXACT
-            MENUITEM "?????????? ??????? ??????????? (&R)", ID_SPEED_LIMIT
-            MENUITEM "????? (&T)\tCtrl+T, Alt+W",   ID_SPEED_TURBO
+            MENUITEM "Ξγπΰνθχθςό χΰρςξςσ ξανξβλενθÿ? (&R)", ID_SPEED_LIMIT
+            MENUITEM "Òσπαξ (&T)\tCtrl+T, Alt+W",   ID_SPEED_TURBO
             MENUITEM SEPARATOR
             MENUITEM "&NTSC\tCtrl+[",               ID_SPEED_NTSC
             MENUITEM "&PAL\tCtrl+]",                ID_SPEED_PAL
             MENUITEM SEPARATOR
-            MENUITEM "??????? ????????? (&H)",      ID_SPEED_HIGHPRI
-            MENUITEM "?????????? ????????? (&O)",   ID_SPEED_NORMALPRI
-            MENUITEM "?????? ????????? (&L)",       ID_SPEED_LOWPRI
+            MENUITEM "Βϋρξκθι οπθξπθςες (&H)",      ID_SPEED_HIGHPRI
+            MENUITEM "Νξπμΰλόνϋι οπθξπθςες (&O)",   ID_SPEED_NORMALPRI
+            MENUITEM "Νθηκθι οπθξπθςες (&L)",       ID_SPEED_LOWPRI
         END
-        POPUP "??????? (&S)"
+        POPUP "Ροπΰιςϋ (&S)"
         BEGIN
-            MENUITEM "??????????? ???????????? ????????? (&C)\tCtrl+L", ID_SPRITES_COLLISIONS
+            MENUITEM "Ξοπεδελενθε ρςξλκνξβενθÿ ροπΰιςξβ? (&C)\tCtrl+L",
+                                                    ID_SPRITES_COLLISIONS
             MENUITEM SEPARATOR
             MENUITEM "&Multiplex",                  ID_DEMULTIPLEX_MULTIPLEX
             MENUITEM "&Transparent",                ID_DEMULTIPLEX_TRANSPARENT
+
             MENUITEM "&Opaque",                     ID_DEMULTIPLEX_OPAQUE
         END
-        POPUP "??????? (&T)"
+        POPUP "Òπενεπϋ (&T)"
         BEGIN
-            MENUITEM "??????????? ?????? (&L)",     ID_CHEATS_LIVES
-            MENUITEM "??????????? ?????/??????????? (&T)", ID_CHEATS_TIME
-            MENUITEM "?????????????? (&I)",         ID_CHEATS_INVINCIBILITY
+            MENUITEM "Αερκξνεχνϋε ζθηνθ? (&L)",     ID_CHEATS_LIVES
+            MENUITEM "Αερκξνεχνξε βπεμÿ/βξξπσζενθε? (&T)", ID_CHEATS_TIME
+            MENUITEM "Νεοξαεδθμξρςό? (&I)",         ID_CHEATS_INVINCIBILITY
             MENUITEM SEPARATOR
-            MENUITEM "?????????? ??????? (&S)\tCtrl+Shift+`", ID_CHEATS_LEVELSKIP
+            MENUITEM "Οπξοσρςθςό σπξβενό (&S)\tCtrl+Shift+`",
+                                                    ID_CHEATS_LEVELSKIP
         END
         POPUP "&VDU"
         BEGIN
@@ -1810,40 +1861,43 @@ BEGIN
             MENUITEM "&Lowercase",                  ID_VDU_LOWERCASE
         END
     END
-    POPUP "?????? (&H)"
+    POPUP "Οξμξωό (&H)"
     BEGIN
-        MENUITEM "?????????? ?? ????... (&I)\tCtrl+Shift+7", ID_HELP_GAMEINFO
-        MENUITEM "???? ????????/????... (&P)\tCtrl+G", ID_HELP_PADS
-        MENUITEM "???? ??????????... (&K)\tCtrl+K", ID_HELP_KYBD
-        MENUITEM "?????????? ??????????... (&O)", ID_HELP_OPCODES
+        MENUITEM "Θντξπμΰφθÿ ξα θγπε... (&I)\tCtrl+Shift+7",
+                                                ID_HELP_GAMEINFO
+        MENUITEM "Υξρς γειμοΰδϋ/Μϋψό... (&P)\tCtrl+G", ID_HELP_PADS
+        MENUITEM "Υξρς κλΰβθΰςσπΰ... (&K)\tCtrl+K", ID_HELP_KYBD
+        MENUITEM "Θνρςπσκφθθ οπξφερρξπΰ... (&O)", ID_HELP_OPCODES
         MENUITEM SEPARATOR
-        MENUITEM "?????? ?? ????????????????... (&C)", ID_HELP_CODINGGUIDE
-        MENUITEM "??????? ? ?????... (&G)",     ID_HELP_GAMINGGUIDE
-        MENUITEM "?????? ?? WinArcadia... (&M)", ID_HELP_MANUAL
+        MENUITEM "Μΰνσΰλ οξ οπξγπΰμμθπξβΰνθώ... (&C)", ID_HELP_CODINGGUIDE
+        MENUITEM "Μΰνσΰλϋ κ θγπΰμ... (&G)",     ID_HELP_GAMINGGUIDE
+        MENUITEM "Μΰνσΰλ οξ WinArcadia... (&M)", ID_HELP_MANUAL
         MENUITEM SEPARATOR
-        MENUITEM "????????? ??????????... (&U)", ID_HELP_UPDATE
+        MENUITEM "Οπξβεπθςό ξανξβλενθÿ... (&U)", ID_HELP_UPDATE
         MENUITEM SEPARATOR
-        MENUITEM "? ?????????... (&A)\tCtrl+Shift+/", ID_HELP_ABOUT
+        MENUITEM "Ξ οπξγπΰμμε... (&A)\tCtrl+Shift+/", ID_HELP_ABOUT
     END
     MENUITEM "&RetroAchievements",          ID_EMULATOR_CHEEVOS
 END
 
-IDR_POPUPMENU_RUS MENU 
+IDR_POPUPMENU_RUS MENU DISCARDABLE
 BEGIN
     POPUP "Menu"
     BEGIN
-        POPUP "???? (&F)"
+        POPUP "Τΰιλ (&F)"
         BEGIN
-            MENUITEM "???????? ???? (&G)\tF5, Alt+R", ID_FILE_RESET
-            MENUITEM "???????? ?????? (&J)\tCtrl+Comma, Shift+F5", ID_FILE_RESETTOMONITOR
-            MENUITEM "?????????????????? ?????? (&T)", ID_FILE_REINITIALIZE
+            MENUITEM "Ραπξρθςό θγπσ (&G)\tF5, Alt+R", ID_FILE_RESET
+            MENUITEM "Ραπξρθςό μΰψθνσ (&J)\tCtrl+Comma, Shift+F5",
+                                                    ID_FILE_RESETTOMONITOR
+            MENUITEM "Πεθνθφθΰλθηθπξβΰςό μΰψθνσ (&T)", ID_FILE_REINITIALIZE
             MENUITEM SEPARATOR
-            MENUITEM "???????... (&O)\tCtrl+O",     ID_FILE_OPEN
-            MENUITEM "?????? ????? ???? (&R)\tCtrl+R", ID_FILE_REVERT
-            MENUITEM "??????? ???????? (&Q)\tCtrl+Shift+9, Alt+L", ID_FILE_QUICKLOAD
+            MENUITEM "Ξςκπϋςό... (&O)\tCtrl+O",     ID_FILE_OPEN
+            MENUITEM "Οξλνϋι ραπξρ θγπϋ (&R)\tCtrl+R", ID_FILE_REVERT
+            MENUITEM "Αϋρςπΰÿ ηΰγπσηκΰ (&Q)\tCtrl+Shift+9, Alt+L",
+                                                    ID_FILE_QUICKLOAD
             MENUITEM SEPARATOR
-            MENUITEM "????????? ???? ???... (&S)\tCtrl+S", ID_FILE_SAVESNP
-            POPUP "????????? ???????? ??? (&N)"
+            MENUITEM "Ρξυπΰνθςό θγπσ κΰκ... (&S)\tCtrl+S", ID_FILE_SAVESNP
+            POPUP "Ρξυπΰνθςό ρκπθνψξς κΰκ (&N)"
             BEGIN
                 MENUITEM "&BMP...\tCtrl+Y",             ID_FILE_SAVEBMP
                 MENUITEM "&GIF...",                     ID_FILE_SAVEGIF
@@ -1853,63 +1907,69 @@ BEGIN
                 MENUITEM "&PNG...",                     ID_FILE_SAVEPNG
                 MENUITEM "&TIFF...",                    ID_FILE_SAVETIFF
                 MENUITEM SEPARATOR
-                MENUITEM "A&SCII ???c?...",             ID_FILE_SAVEASCII
+                MENUITEM "A&SCII ςεκcς...",             ID_FILE_SAVEASCII
                 MENUITEM "AS&M...",                     ID_FILE_SAVEASM
             END
-            MENUITEM "??????? ?????????? (&U)\tCtrl+Shift+0, Alt+S", ID_FILE_QUICKSAVE
+            MENUITEM "Αϋρςπξε ρξυπΰνενθε (&U)\tCtrl+Shift+0, Alt+S",
+                                                    ID_FILE_QUICKSAVE
             MENUITEM SEPARATOR
-            MENUITEM "????? ???... (&A)",           ID_FILE_AUDIT
-            MENUITEM "???????? ??????????... (&Y)", ID_FILE_REGISTER
+            MENUITEM "ΐσδθς θγπ... (&A)",           ID_FILE_AUDIT
+            MENUITEM "Τΰιλξβϋε ΰρρξφθΰφθθ... (&Y)", ID_FILE_REGISTER
             MENUITEM SEPARATOR
-            MENUITEM "???????? ? ???? (&I)\tCtrl+F12", ID_FILE_ICONIFY
-            MENUITEM "????? (&X)\tShift+Esc",       ID_FILE_EXIT
+            MENUITEM "Ρβεπνσςό β ςπει (&I)\tCtrl+F12", ID_FILE_ICONIFY
+            MENUITEM "Βϋυξδ (&X)\tShift+Esc",       ID_FILE_EXIT
         END
-        POPUP "?????? (&E)"
+        POPUP "Οπΰβκΰ (&E)"
         BEGIN
             MENUITEM "&Memory...\tCtrl+Shift+3",    ID_TOOLS_MEMORY
-            MENUITEM "???????? ???????... (&P)\tCtrl+Shift+4", ID_TOOLS_PALETTE
+            MENUITEM "Πεδΰκςξπ οΰλθςπϋ... (&P)\tCtrl+Shift+4",
+                                                    ID_TOOLS_PALETTE
             MENUITEM "&Screen",                     ID_TOOLS_SCREENEDITOR
-            MENUITEM "Spr&ites/characters...\tCtrl+Shift+5", ID_TOOLS_SPRITES
+            MENUITEM "Spr&ites/characters...\tCtrl+Shift+5",
+                                                    ID_TOOLS_SPRITES
             MENUITEM SEPARATOR
-            MENUITEM "?????????? ???????? (&C)\tCtrl+C", ID_EDIT_COPY
+            MENUITEM "Κξοθπξβΰςό ρκπθνψξς (&C)\tCtrl+C", ID_EDIT_COPY
             MENUITEM "Copy all &text",              ID_EDIT_COPYTEXT
-            MENUITEM "???????? ????? (&P)\tCtrl+V", ID_EDIT_PASTETEXT
+            MENUITEM "Βρςΰβθςό ςεκρς (&P)\tCtrl+V", ID_EDIT_PASTETEXT
             MENUITEM SEPARATOR
-            MENUITEM "?????? ????? ?????? (&E)",    ID_EDIT_EMPTYCLIPBOARD
+            MENUITEM "Οσρςξι αστεπ ξαμενΰ (&E)",    ID_EDIT_EMPTYCLIPBOARD
         END
-        POPUP "??? (&V)"
+        POPUP "Βθδ (&V)"
         BEGIN
-            MENUITEM "??????? ?????? ???????????... (&H)\tCtrl+Shift+1", ID_VIEW_HISCORES
+            MENUITEM "Òΰαλθφΰ λσχψθυ πεησλόςΰςξβ... (&H)\tCtrl+Shift+1",
+                                                    ID_VIEW_HISCORES
             MENUITEM SEPARATOR
-            MENUITEM "????????? (&G)\tCtrl+/",      ID_VIEW_DEBUGGER
-            MENUITEM "??????? ???? (&M)\tCtrl+M",   ID_VIEW_MENU
-            MENUITEM "????????? ???? (&P)\tCtrl+X", ID_VIEW_POINTER
-            MENUITEM "??????? ?????? (&I)\tCtrl+I", ID_VIEW_SIDEBAR
-            MENUITEM "?????? ??????? (&W)\tCtrl+D", ID_VIEW_STATUS
-            MENUITEM "????????? ???? (&T)\tCtrl+E", ID_VIEW_TITLE
-            MENUITEM "?????? ???????????? (&L)\tCtrl+E", ID_VIEW_TOOL
+            MENUITEM "Δεαΰγγεπ? (&G)\tCtrl+/",      ID_VIEW_DEBUGGER
+            MENUITEM "Γλΰβνξε μενώ (&M)\tCtrl+M",   ID_VIEW_MENU
+            MENUITEM "Σκΰηΰςελό μϋψθ (&P)\tCtrl+X", ID_VIEW_POINTER
+            MENUITEM "Αξκξβΰÿ οΰνελό (&I)\tCtrl+I", ID_VIEW_SIDEBAR
+            MENUITEM "Ρςΰςσρ ρςπξκΰ? (&W)\tCtrl+D", ID_VIEW_STATUS
+            MENUITEM "Ηΰγξλξβξκ ξκνΰ (&T)\tCtrl+E", ID_VIEW_TITLE
+            MENUITEM "Οΰνελό θνρςπσμενςξβ (&L)\tCtrl+E", ID_VIEW_TOOL
             MENUITEM SEPARATOR
-            MENUITEM "?????????? ????? (&B)",       ID_VIEW_BUILTIN
-            POPUP "?????????? ? ??????? ?????? ?? (&D)"
+            MENUITEM "Βρςπξεννϋε θγπϋ? (&B)",       ID_VIEW_BUILTIN
+            POPUP "Ρξπςθπξβκΰ β αξκξβξι οΰνελθ οξ (&D)"
             BEGIN
-                MENUITEM "???????? ????/???????? (&N)", ID_SORTBY_NAME
-                MENUITEM "?????? (&M)",                 ID_SORTBY_MACHINE
+                MENUITEM "Νΰηβΰνθώ θγπϋ/κΰςΰλξγΰ (&N)", ID_SORTBY_NAME
+                MENUITEM "Μΰψθνε (&M)",                 ID_SORTBY_MACHINE
             END
             MENUITEM SEPARATOR
-            POPUP "?????????? ???????? ?... (&X)"
+            POPUP "Οξκΰηϋβΰςό ρκξπξρςό β... (&X)"
             BEGIN
-                MENUITEM "?????? ? ??????? (&F)",       ID_INDICATOR_FPS
-                MENUITEM "??? (&K)",                    ID_INDICATOR_KHZ
-                MENUITEM "????????? (&P)",              ID_INDICATOR_PERCENT
+                MENUITEM "Κΰδπΰυ β ρεκσνδσ (&F)",       ID_INDICATOR_FPS
+                MENUITEM "ΚΓφ (&K)",                    ID_INDICATOR_KHZ
+                MENUITEM "Οπξφενςΰυ (&P)",              ID_INDICATOR_PERCENT
             END
         END
-        POPUP "??????? (&M)"
+        POPUP "Μΰκπξρϋ (&M)"
         BEGIN
-            MENUITEM "?????? ??????... (&R)\tCtrl+Shift+[", ID_MACRO_STARTRECORDING
-            MENUITEM "????????????? (&P)",          ID_MACRO_RESTARTPLAYBACK
-            MENUITEM "????????? ??????/??????????????? (&T)\tCtrl+Shift+]", ID_MACRO_STOP
+            MENUITEM "Νΰχΰςό ηΰοθρό... (&R)\tCtrl+Shift+[",
+                                                    ID_MACRO_STARTRECORDING
+            MENUITEM "Βξροπξθηβερςθ (&P)",          ID_MACRO_RESTARTPLAYBACK
+            MENUITEM "Ηΰκξνχθςό ηΰοθρό/βξροπξθηβεδενθε (&T)\tCtrl+Shift+]",
+                                                    ID_MACRO_STOP
             MENUITEM SEPARATOR
-            MENUITEM "????????? ??????? (&L)",      ID_MACRO_LOOP
+            MENUITEM "Ηΰφθκλθςό μΰκπξρ? (&L)",      ID_MACRO_LOOP
             MENUITEM SEPARATOR
             POPUP "Generate &animations"
             BEGIN
@@ -1930,8 +1990,9 @@ BEGIN
             END
             MENUITEM "&Generate during playback?",  ID_MACRO_GENERATE
             MENUITEM SEPARATOR
-            MENUITEM "????????? RE&XX ??????\tCtrl+.", ID_MACRO_RUNREXX
-            MENUITEM "????????? ????????? ?????? (&E)\tCtrl+Shift+.", ID_MACRO_REPEATREXX
+            MENUITEM "Ηΰοσρςθςό RE&XX ρκπθος\tCtrl+.", ID_MACRO_RUNREXX
+            MENUITEM "Οξβςξπθςό οξρλεδνθι ρκπθος (&E)\tCtrl+Shift+.",
+                                                    ID_MACRO_REPEATREXX
         END
         POPUP "&Debug"
         BEGIN
@@ -1948,16 +2009,23 @@ BEGIN
             BEGIN
                 MENUITEM "*<command>",                  ID_DEBUG_ASTERISK
                 MENUITEM "ASM <filename>",              ID_DEBUG_ASM
-                MENUITEM "DISGAME [<start-addr> <end-addr>] [<filename>]", ID_DEBUG_DISGAME
+                MENUITEM "DISGAME [<start-addr> <end-addr>] [<filename>]",
+                                                        ID_DEBUG_DISGAME
                 MENUITEM "ED|EDIT <filename>",          ID_DEBUG_EDIT
                 MENUITEM "LOADBIN <start-addr> <filename>", ID_DEBUG_LOAD
-                MENUITEM "SAVEAOF|SAVEEOF <start-addr> <end-addr> [<filename> [<game-start> [<block-size>]]]", ID_DEBUG_SAVEAOF
-                MENUITEM "SAVEBIN <start-addr> <end-addr> <filename>", ID_DEBUG_SAVE
-                MENUITEM "SAVEBPNF <start-addr> <end-addr> <filename>", ID_DEBUG_SAVEBPNF
-                MENUITEM "SAVECMD|SAVEIMAG|SAVEMOD <start-addr> <end-addr> [<filename> [<game-start>]]", ID_DEBUG_SAVECMD
-                MENUITEM "SAVEHEX <start-addr> <end-addr> <filename>", ID_DEBUG_SAVEHEX
+                MENUITEM "SAVEAOF|SAVEEOF <start-addr> <end-addr> [<filename> [<game-start> [<block-size>]]]",
+                                                        ID_DEBUG_SAVEAOF
+                MENUITEM "SAVEBIN <start-addr> <end-addr> <filename>",
+                                                        ID_DEBUG_SAVE
+                MENUITEM "SAVEBPNF <start-addr> <end-addr> <filename>",
+                                                        ID_DEBUG_SAVEBPNF
+                MENUITEM "SAVECMD|SAVEIMAG|SAVEMOD <start-addr> <end-addr> [<filename> [<game-start>]]",
+                                                        ID_DEBUG_SAVECMD
+                MENUITEM "SAVEHEX <start-addr> <end-addr> <filename>",
+                                                        ID_DEBUG_SAVEHEX
                 MENUITEM "SAVESMS <end-addr> <filename>", ID_DEBUG_SAVESMS
-                MENUITEM "SAVETVC <start-addr> <end-addr> [<filename> [<game-start>]]", ID_DEBUG_SAVETVC
+                MENUITEM "SAVETVC <start-addr> <end-addr> [<filename> [<game-start>]]",
+                                                        ID_DEBUG_SAVETVC
             END
             POPUP "Dis&k"
             BEGIN
@@ -1966,7 +2034,8 @@ BEGIN
                 MENUITEM "EXTRACT [<filename>]",        ID_DEBUG_EXTRACT
                 MENUITEM "INJECT <filename>",           ID_DEBUG_INJECT
                 MENUITEM "REN|RENAME <oldname> <newname>", ID_DEBUG_REN
-                MENUITEM "SWAPDISKS <1st-drive> <2nd-drive>", ID_DEBUG_SWAPDISKS
+                MENUITEM "SWAPDISKS <1st-drive> <2nd-drive>",
+                                                        ID_DEBUG_SWAPDISKS
                 MENUITEM SEPARATOR
                 MENUITEM "DRIVE 0",                     ID_DEBUG_DRIVE_0
                 MENUITEM "DRIVE 1",                     ID_DEBUG_DRIVE_1
@@ -1978,7 +2047,8 @@ BEGIN
                 MENUITEM "DOKE <address> [<value>]",    ID_DEBUG_DOKE
                 MENUITEM "E|POKE [<address> [<value>]]", ID_DEBUG_POKE
                 MENUITEM "FPOKE <address> <value>",     ID_DEBUG_FPOKE
-                MENUITEM "WRITEPORT <port>|CTRL|DATA <value>", ID_DEBUG_WRITEPORT
+                MENUITEM "WRITEPORT <port>|CTRL|DATA <value>",
+                                                        ID_DEBUG_WRITEPORT
             END
             POPUP "&View"
             BEGIN
@@ -1989,7 +2059,8 @@ BEGIN
                 MENUITEM "ERROR <number>",              ID_DEBUG_ERROR
                 MENUITEM "FPEEK <start-addr> [<end-addr>]", ID_DEBUG_FPEEK
                 MENUITEM "HISTORY",                     ID_DEBUG_HISTORY
-                MENUITEM "IM [<start-addr> <end-addr>] [<filename>]", ID_DEBUG_IM
+                MENUITEM "IM [<start-addr> <end-addr>] [<filename>]",
+                                                        ID_DEBUG_IM
                 MENUITEM "LIST",                        ID_DEBUG_LIST
                 MENUITEM "READPORT <port>|CTRL|DATA",   ID_DEBUG_READPORT
                 MENUITEM SEPARATOR
@@ -2033,7 +2104,8 @@ BEGIN
             END
             POPUP "&Breakpoints"
             BEGIN
-                MENUITEM "BP <start-addr> [<end-addr>] [<addr/reg> <condition> <value>]", ID_DEBUG_BP
+                MENUITEM "BP <start-addr> [<end-addr>] [<addr/reg> <condition> <value>]",
+                                                        ID_DEBUG_BP
                 MENUITEM "BC [<start-addr> [<end-addr>]]", ID_DEBUG_BC
                 MENUITEM "BL",                          ID_DEBUG_BL
                 MENUITEM SEPARATOR
@@ -2041,11 +2113,13 @@ BEGIN
                 MENUITEM "FC [<start-addr> [<end-addr>]]", ID_DEBUG_FC
                 MENUITEM "FL",                          ID_DEBUG_FL
                 MENUITEM SEPARATOR
-                MENUITEM "IP [<start-port> [<end-port>] [<addr/reg> <condition> <value>]]", ID_DEBUG_IP
+                MENUITEM "IP [<start-port> [<end-port>] [<addr/reg> <condition> <value>]]",
+                                                        ID_DEBUG_IP
                 MENUITEM "IC [<start-port> [<end-port>]]", ID_DEBUG_IC
                 MENUITEM "IL",                          ID_DEBUG_IL
                 MENUITEM SEPARATOR
-                MENUITEM "WP <start-addr> [<end-addr>] [<addr/reg> <condition> <value>]", ID_DEBUG_WP
+                MENUITEM "WP <start-addr> [<end-addr>] [<addr/reg> <condition> <value>]",
+                                                        ID_DEBUG_WP
                 MENUITEM "WC [<start-addr> [<end-addr>]]", ID_DEBUG_WC
                 MENUITEM "WL",                          ID_DEBUG_WL
                 MENUITEM SEPARATOR
@@ -2059,18 +2133,24 @@ BEGIN
             POPUP "&Symbols"
             BEGIN
                 MENUITEM "CLEARSYM [<label>]",          ID_DEBUG_CLEARSYM
-                MENUITEM "DEFSYM <label> <address> [C|D|P|U]", ID_DEBUG_DEFSYM
+                MENUITEM "DEFSYM <label> <address> [C|D|P|U]",
+                                                        ID_DEBUG_DEFSYM
                 MENUITEM "LOADSYM [<filename>]",        ID_DEBUG_LOADSYM
                 MENUITEM "SAVESYM <filename>",          ID_DEBUG_SAVESYM
             END
             POPUP "&Tools"
             BEGIN
-                MENUITEM "CO|COMP <1st-start> <1st-end> <2nd-start>", ID_DEBUG_COMP
-                MENUITEM "COPY|MOVE <source-start> <source-end> <target-start>", ID_DEBUG_COPY
-                MENUITEM "FILL <start-addr> <end-addr> <value>", ID_DEBUG_FILL
-                MENUITEM "FIND [[<start-addr> <end-addr>] <value>]", ID_DEBUG_FIND
+                MENUITEM "CO|COMP <1st-start> <1st-end> <2nd-start>",
+                                                        ID_DEBUG_COMP
+                MENUITEM "COPY|MOVE <source-start> <source-end> <target-start>",
+                                                        ID_DEBUG_COPY
+                MENUITEM "FILL <start-addr> <end-addr> <value>",
+                                                        ID_DEBUG_FILL
+                MENUITEM "FIND [[<start-addr> <end-addr>] <value>]",
+                                                        ID_DEBUG_FIND
                 MENUITEM "REL <source-addr> [*]<target-addr>", ID_DEBUG_REL
-                MENUITEM "SWAP <1st-start> <1st-end> <2nd-start>", ID_DEBUG_SWAP
+                MENUITEM "SWAP <1st-start> <1st-end> <2nd-start>",
+                                                        ID_DEBUG_SWAP
                 MENUITEM "TRAIN [<value>]",             ID_DEBUG_TRAIN
             END
             POPUP "&Options"
@@ -2078,6 +2158,7 @@ BEGIN
                 MENUITEM "BASE 2|% (binary)",           ID_DEBUG_BASE_BINARY
                 MENUITEM "BASE 8|@ (octal)",            ID_DEBUG_BASE_OCTAL
                 MENUITEM "BASE 10|! (decimal)",         ID_DEBUG_BASE_DECIMAL
+
                 MENUITEM "BASE 16|$ (hexadecimal)",     ID_DEBUG_BASE_HEX
                 MENUITEM SEPARATOR
                 MENUITEM "CPU 0 (2650/2650A)",          ID_DEBUG_CPU_0
@@ -2100,7 +2181,7 @@ BEGIN
                 MENUITEM "GR",                          ID_DEBUG_GR
                 MENUITEM "WARN",                        ID_DEBUG_WARN
             END
-            POPUP "??????? (&A)"
+            POPUP "Γπΰτθκΰ (&A)"
             BEGIN
                 MENUITEM "DRAW 0",                      ID_DEBUG_DRAW_0
                 MENUITEM "DRAW 1",                      ID_DEBUG_DRAW_1
@@ -2113,59 +2194,71 @@ BEGIN
                 MENUITEM "SPR 2",                       ID_DEBUG_SPR_2
             END
             MENUITEM SEPARATOR
-            MENUITEM "???????? (&D)\tShift+Tab",    ID_TOOLS_DEBUGGER
+            MENUITEM "Δεαΰγγεπ (&D)\tShift+Tab",    ID_TOOLS_DEBUGGER
         END
-        POPUP "??????????? (&T)"
+        POPUP "Θνρςπσμενςϋ (&T)"
         BEGIN
-            MENUITEM "??????? CPU(s)... (&O)\tShift+F12", ID_TOOLS_MONITOR_CPUS
-            MENUITEM "??????? PS&Gs...\tCtrl+Shift+6", ID_TOOLS_MONITOR_PSGS
-            MENUITEM "??????? &UVI/PVI(s)...\tCtrl+`", ID_TOOLS_MONITOR_XVI
+            MENUITEM "Μξνθςξπ CPU(s)... (&O)\tShift+F12",
+                                                    ID_TOOLS_MONITOR_CPUS
+            MENUITEM "Μξνθςξπ PS&Gs...\tCtrl+Shift+6", ID_TOOLS_MONITOR_PSGS
+            MENUITEM "Μξνθςξπ &UVI/PVI(s)...\tCtrl+`", ID_TOOLS_MONITOR_XVI
             MENUITEM SEPARATOR
-            MENUITEM "??????????? ??????????... (&K)", ID_TOOLS_MUSIC
+            MENUITEM "Μσηϋκΰλόνΰÿ κλΰβθΰςσπΰ... (&K)", ID_TOOLS_MUSIC
             MENUITEM SEPARATOR
-            MENUITEM "????? ????????... (&E)",      ID_FILE_SERVER
-            MENUITEM "???????????? ??? ??????... (&Z)", ID_FILE_CLIENT
+            MENUITEM "Ρςΰςό ρεπβεπξμ... (&E)",      ID_FILE_SERVER
+            MENUITEM "Οξδκλώχθςόρÿ κΰκ κλθενς... (&Z)", ID_FILE_CLIENT
             MENUITEM SEPARATOR
             MENUITEM "&RetroAchievements?",         ID_TOOLS_CHEEVOS
         END
         POPUP "&Peripherals"
         BEGIN
-            MENUITEM "??????????... (&E)\tCtrl+W",  ID_TOOLS_CONTROLS
-            MENUITEM "DIP ?????????????... (&D)\tCtrl+Shift+2", ID_TOOLS_DIPS
+            MENUITEM "Σοπΰβλενθε... (&E)\tCtrl+W",  ID_TOOLS_CONTROLS
+            MENUITEM "DIP οεπεκλώχΰςελθ... (&D)\tCtrl+Shift+2",
+                                                    ID_TOOLS_DIPS
             MENUITEM SEPARATOR
-            POPUP "????? ?????????? (&L)"
+            POPUP "Λεβϋι κξνςπξλλεπ (&L)"
             BEGIN
-                MENUITEM "????/??????? (&M)",           ID_LEFT_TRACKBALL
-                MENUITEM "&1-? ????????/?????",         ID_LEFT_1STDJOY
-                MENUITEM "&2-? ????????/?????",         ID_LEFT_2NDDJOY
-                MENUITEM "?? ?????????? (&K)",          ID_LEFT_NONE
+                MENUITEM "Μϋψό/ςπεκαξλ (&M)",           ID_LEFT_TRACKBALL
+                MENUITEM "&1-ι δζξιρςθκ/οσλός",         ID_LEFT_1STDJOY
+                MENUITEM "&2-ι δζξιρςθκ/οσλός",         ID_LEFT_2NDDJOY
+                MENUITEM "Ξς κλΰβθΰςσπϋ (&K)",          ID_LEFT_NONE
                 MENUITEM SEPARATOR
-                MENUITEM "?????????????? ????????? (&A)\tCtrl+B", ID_LEFT_AUTOFIRE
-                MENUITEM "????-???????? ?????? ??? ???????? (&R)", ID_LEFT_REQUIREBUTTON
+                MENUITEM "ΐβςξμΰςθχερκΰÿ ρςπελόαΰ? (&A)\tCtrl+B",
+                                                        ID_LEFT_AUTOFIRE
+                MENUITEM "ΐβςξ-ρςπελόαΰ ςξλόκξ οπθ νΰζΰςθθ? (&R)",
+                                                        ID_LEFT_REQUIREBUTTON
+
                 MENUITEM "Force feedback? (&F)",        ID_LEFT_FORCEFEEDBACK
+
             END
-            POPUP "?????? ?????????? (&R)"
+            POPUP "Οπΰβϋι κξνςπξλλεπ (&R)"
             BEGIN
-                MENUITEM "????/??????? (&M)",           ID_RIGHT_TRACKBALL
-                MENUITEM "&1-? ????????/?????",         ID_RIGHT_1STDJOY
-                MENUITEM "&2-? ????????/?????",         ID_RIGHT_2NDDJOY
-                MENUITEM "?? ?????????? (&K)",          ID_RIGHT_NONE
+                MENUITEM "Μϋψό/ςπεκαξλ (&M)",           ID_RIGHT_TRACKBALL
+                MENUITEM "&1-ι δζξιρςθκ/οσλός",         ID_RIGHT_1STDJOY
+                MENUITEM "&2-ι δζξιρςθκ/οσλός",         ID_RIGHT_2NDDJOY
+                MENUITEM "Ξς κλΰβθΰςσπϋ (&K)",          ID_RIGHT_NONE
                 MENUITEM SEPARATOR
-                MENUITEM "?????????????? ????????? (&A)\tCtrl+Z", ID_RIGHT_AUTOFIRE
-                MENUITEM "????-???????? ?????? ??? ???????? (&R)", ID_RIGHT_REQUIREBUTTON
+                MENUITEM "ΐβςξμΰςθχερκΰÿ ρςπελόαΰ? (&A)\tCtrl+Z",
+                                                        ID_RIGHT_AUTOFIRE
+                MENUITEM "ΐβςξ-ρςπελόαΰ ςξλόκξ οπθ νΰζΰςθθ? (&R)",
+                                                        ID_RIGHT_REQUIREBUTTON
+
                 MENUITEM "Force feedback? (&F)",        ID_RIGHT_FORCEFEEDBACK
+
             END
             MENUITEM SEPARATOR
-            MENUITEM "??????????... (&T)",          ID_TOOLS_TAPEDECK
+            MENUITEM "Κασετόφωνο... (&T)",          ID_TOOLS_TAPEDECK
             MENUITEM "&Floppy disk drive(s)...",    ID_TOOLS_FLOPPYDRIVE
             MENUITEM "&Industrial/scientific...",   ID_PERIPHERALS_INDUSTRIAL
+
             MENUITEM "P&apertape unit(s)...",       ID_TOOLS_PAPERTAPE
             MENUITEM "&Printer(s)...",              ID_TOOLS_PRINTER
             MENUITEM SEPARATOR
             MENUITEM "Fuji&Net?",                   ID_PERIPHERALS_FUJINET
             MENUITEM "FujiNet &Web UI...",          ID_PERIPHERALS_FUJINETWEBUI
+            MENUITEM "FujiNet &host and port...",   ID_PERIPHERALS_FUJINETIP
         END
-        POPUP "????????? (&O)"
+        POPUP "Νΰρςπξικθ (&O)"
         BEGIN
             POPUP "&BIOS"
             BEGIN
@@ -2195,21 +2288,23 @@ BEGIN
                 MENUITEM "&Mini-Monitor",               ID_BIOS_MINIMONITOR
                 MENUITEM "PHUNS&Y",                     ID_BIOS_PHUNSY
                 MENUITEM SEPARATOR
-                MENUITEM "??? (&N)",                    ID_BIOS_SELBST00
+                MENUITEM "Νες (&N)",                    ID_BIOS_SELBST00
                 MENUITEM "Selbstbaucomputer monitor 0.&9", ID_BIOS_SELBST09
                 MENUITEM "Selbstbaucomputer monitor &1.0", ID_BIOS_SELBST10
                 MENUITEM "Selbstbaucomputer monitor &2.0", ID_BIOS_SELBST20
             END
-            POPUP "?????? (&C)"
+            POPUP "Φβεςξβ (&C)"
             BEGIN
-                MENUITEM "???????? ?????????? ??????? (&A)", ID_COLOURS_ARTEFACTS
+                MENUITEM "έμσλÿφθÿ ρμεψθβΰνθÿ φβεςξβ? (&A)",
+                                                        ID_COLOURS_ARTEFACTS
                 MENUITEM "&Darken backgrounds?",        ID_COLOURS_DARKENBG
-                MENUITEM "???????? ?????? Flag ??? PSU? (&F)", ID_GRAPHICS_FLAGLINE
-                MENUITEM "???????? ??????? (&V)",       ID_COLOURS_INVERSE
+                MENUITEM "έμσλÿφθÿ βϋβξδΰ Flag δλÿ PSU? (&F)",
+                                                        ID_GRAPHICS_FLAGLINE
+                MENUITEM "Θνβεπρθÿ φβεςξβ? (&V)",       ID_COLOURS_INVERSE
                 MENUITEM SEPARATOR
-                MENUITEM "???????? ?? ?????? (&B)",     ID_COLOURS_AMBER
-                MENUITEM "??????? ?? ?????? (&G)",      ID_COLOURS_GREEN
-                MENUITEM "?????-????? ????? (&Y)",      ID_COLOURS_GREYSCALE
+                MENUITEM "ίνςΰπνϋι νΰ χεπνξμ (&B)",     ID_COLOURS_AMBER
+                MENUITEM "Ηελενϋι νΰ χεπνξμ (&G)",      ID_COLOURS_GREEN
+                MENUITEM "ΧΈπνξ-αελϋι πεζθμ (&Y)",      ID_COLOURS_GREYSCALE
                 MENUITEM "Pure &colours",               ID_COLOURS_PURE
                 MENUITEM "&PVI colours",                ID_COLOURS_PVI
                 MENUITEM "&UVI colours",                ID_COLOURS_UVI
@@ -2232,18 +2327,25 @@ BEGIN
                 MENUITEM "&P1 DOS 1.1",                 ID_DOS_P1DOS
                 MENUITEM "Non&e",                       ID_DOS_NOCD2650DOS
             END
-            POPUP "???????? (&E)"
+            POPUP "έμσλÿςξπ (&E)"
             BEGIN
-                MENUITEM "??????????????? (&A)",        ID_EMULATOR_AUTOSAVE
-                MENUITEM "????????? ??????? ?????????? ??? ???????? (&H)", ID_EMULATOR_STARTUPUPDATES
-                MENUITEM "????????????? ??????? (&C)",  ID_EMULATOR_CONFIRM
-                MENUITEM "???????? ? ??????? ????/?????? (&E)", ID_LOG_CONSOLE
-                MENUITEM "?????????? ????????? (&Y)",   ID_EMULATOR_EMUID
-                MENUITEM "???????????? ??? ?????????? (&P)", ID_EMULATOR_POST
+                MENUITEM "ΐβςξρξυπΰνενθε? (&A)",        ID_EMULATOR_AUTOSAVE
+                MENUITEM "Οπξβεπÿςό νΰλθχθε ξανξβλενθι οπθ ηΰοσρκε? (&H)",
+                                                        ID_EMULATOR_STARTUPUPDATES
+
+                MENUITEM "Οξδςβεπζδενθε βϋυξδΰ? (&C)",  ID_EMULATOR_CONFIRM
+                MENUITEM "Ξςπΰζΰςό β κξνρξλθ ββξδ/βϋβξδ? (&E)",
+                                                        ID_LOG_CONSOLE
+                MENUITEM "Ξοπεδελθςό ύμσλÿςξπ? (&Y)",   ID_EMULATOR_EMUID
+                MENUITEM "Ρΰμξοπξβεπκΰ οπθ βκλώχενθθ? (&P)",
+                                                        ID_EMULATOR_POST
                 MENUITEM "Randomi&ze memory?",          ID_EMULATOR_RANDOMIZE
-                MENUITEM "???????????? ????? (&G)",     ID_EMULATOR_SENSEGAME
+
+                MENUITEM "Πΰροξηνΰβΰςό θγπϋ? (&G)",     ID_EMULATOR_SENSEGAME
+
                 MENUITEM "&Show tips at startup?",      ID_EMULATOR_SHOWTOD
-                MENUITEM "???????????? ?????????-????????? (&U)", ID_EMULATOR_USESTUBS
+                MENUITEM "Θροξλόηξβΰςό οπξγπΰμμϋ-ηΰγλσψκθ? (&U)",
+                                                        ID_EMULATOR_USESTUBS
                 MENUITEM SEPARATOR
                 MENUITEM "Appen&d to WinArcadia.log",   ID_LOG_APPEND
                 MENUITEM "&Ignore WinArcadia.log",      ID_LOG_IGNORE
@@ -2251,86 +2353,112 @@ BEGIN
                 MENUITEM SEPARATOR
                 MENUITEM "Pa&ths...",                   ID_EMULATOR_PATHS
             END
-            POPUP "??????? (&F)"
+            POPUP "Τθλόςπϋ (&F)"
             BEGIN
                 MENUITEM "&3D",                         ID_FILTERS_3D
                 MENUITEM "&HQx",                        ID_FILTERS_HQX
                 MENUITEM "S&cale2x/3x/4x",              ID_FILTERS_SCALE2X
-                MENUITEM "??? (&N)",                    ID_FILTERS_NONE
+                MENUITEM "Νες (&N)",                    ID_FILTERS_NONE
                 MENUITEM SEPARATOR
-                MENUITEM "?????????????? (&S)",         ID_GRAPHICS_SCANLINES
+                MENUITEM "Χεπεηοξλξρθφΰ? (&S)",         ID_GRAPHICS_SCANLINES
+
                 MENUITEM "S&tretch 4:3?",               ID_FILTERS_STRETCHWINDOWED
+
                 MENUITEM SEPARATOR
                 MENUITEM "N&o stretching",              ID_FILTERS_UNSTRETCHED
+
                 MENUITEM "Stretch &4:3",                ID_FILTERS_STRETCH43
-                MENUITEM "????????? ?? ???????? ?????? (&F)", ID_FILTERS_STRETCHTOFIT
+                MENUITEM "Πΰρςÿνσςό δξ πΰημεπξβ ύκπΰνΰ (&F)",
+                                                        ID_FILTERS_STRETCHTOFIT
+
             END
-            POPUP "??????? (&G)"
+            POPUP "Γπΰτθκΰ (&G)"
             BEGIN
-                MENUITEM "?????? &1?\tCtrl+F1",         ID_GRAPHICS_1XSIZE
-                MENUITEM "?????? &2?\tCtrl+F2",         ID_GRAPHICS_2XSIZE
-                MENUITEM "?????? &3?\tCtrl+F3",         ID_GRAPHICS_3XSIZE
-                MENUITEM "?????? &4?\tCtrl+F4",         ID_GRAPHICS_4XSIZE
-                MENUITEM "?????? &5?\tCtrl+F5",         ID_GRAPHICS_5XSIZE
-                MENUITEM "?????? &6?\tCtrl+F6",         ID_GRAPHICS_6XSIZE
+                MENUITEM "Πΰημεπ &1υ\tCtrl+F1",         ID_GRAPHICS_1XSIZE
+                MENUITEM "Πΰημεπ &2υ\tCtrl+F2",         ID_GRAPHICS_2XSIZE
+                MENUITEM "Πΰημεπ &3υ\tCtrl+F3",         ID_GRAPHICS_3XSIZE
+                MENUITEM "Πΰημεπ &4υ\tCtrl+F4",         ID_GRAPHICS_4XSIZE
+                MENUITEM "Πΰημεπ &5υ\tCtrl+F5",         ID_GRAPHICS_5XSIZE
+                MENUITEM "Πΰημεπ &6υ\tCtrl+F6",         ID_GRAPHICS_6XSIZE
                 MENUITEM SEPARATOR
                 MENUITEM "Be&zel?",                     ID_VDU_BEZEL
-                MENUITEM "??????? ????????? (&B)",      ID_GRAPHICS_USEMARGINS
+                MENUITEM "Γΰψενθε ξαλΰρςει? (&B)",      ID_GRAPHICS_USEMARGINS
+
                 MENUITEM "Blinking c&ursor?",           ID_VDU_BLINK
-                MENUITEM "???????? ?????????? (&J)",    ID_GRAPHICS_DEJITTER
-                MENUITEM "?????????? ??? ????????? ????? (&E)", ID_GRAPHICS_SKIES
-                MENUITEM "????????? ??????????? ?????????? (&I)", ID_GRAPHICS_CORNERS
-                MENUITEM "?????? ?????? (&F)\tAlt+Enter, Ctrl+F, F11", ID_GRAPHICS_FULLSCREEN
+                MENUITEM "Δεζθςςεπ γξπθηξνςϋ? (&J)",    ID_GRAPHICS_DEJITTER
+                MENUITEM "Σλσχψεννϋι βθδ ηβΈηδνξγξ τξνΰ? (&E)",
+                                                        ID_GRAPHICS_SKIES
+                MENUITEM "Ηΰοξλνÿςό οεπερεχενθÿ ρεγμενςξβ? (&I)",
+                                                        ID_GRAPHICS_CORNERS
+                MENUITEM "Οξλνϋι ύκπΰν? (&F)\tAlt+Enter, Ctrl+F, F11",
+                                                        ID_GRAPHICS_FULLSCREEN
+
                 MENUITEM "&Invert flashed characters?", ID_VDU_COOMER
-                MENUITEM "????????? (&N)\tCtrl+N",      ID_GRAPHICS_NARROW
-                MENUITEM "????????? ?????? (&R)",       ID_GRAPHICS_ROTATE
+                MENUITEM "Ρσζθβΰςό? (&N)\tCtrl+N",      ID_GRAPHICS_NARROW
+                MENUITEM "Οξβεπνσςό ύκπΰν? (&R)",       ID_GRAPHICS_ROTATE
                 MENUITEM SEPARATOR
-                MENUITEM "?????????? ?????????? LED ????????? (&T)", ID_GRAPHICS_UNLIT
+                MENUITEM "Οξκΰηϋβΰςό νεΰκςθβνϋε LED ρεγμενςϋ? (&T)",
+                                                        ID_GRAPHICS_UNLIT
                 MENUITEM "Show &LEDs?",                 ID_GRAPHICS_SHOWLEDS
             END
-            POPUP "?????????? (&I)"
+            POPUP "Σοπΰβλενθε (&I)"
             BEGIN
-                MENUITEM "?????????? ??????????? (&G)", ID_INPUT_ANALOG
-                MENUITEM "?????????? ????????? ????????????? (&H)", ID_INPUT_SHOWPOSITIONS
+                MENUITEM "ΐνΰλξγξβξε σοπΰβλενθε? (&G)", ID_INPUT_ANALOG
+                MENUITEM "Οξκΰηϋβΰςό οξλξζενθε κξνςπξλλεπξβ? (&H)",
+                                                        ID_INPUT_SHOWPOSITIONS
+
                 MENUITEM "Spri&ng-loaded paddles?",     ID_INPUT_SPRINGLOADED
-                MENUITEM "???????? ??????? ???????????? (&S)\tCtrl+J, Alt+J", ID_INPUT_SWAPPED
+
+                MENUITEM "Οξμενÿςό μερςΰμθ κξνςπξλλεπϋ? (&S)\tCtrl+J, Alt+J",
+                                                        ID_INPUT_SWAPPED
                 MENUITEM SEPARATOR
-                MENUITEM "??????????... (&B)",          ID_INPUT_CALIBRATE
-                MENUITEM "???????????? ?????? ?????????... (&A)", ID_INPUT_REARRANGE
-                MENUITEM "?????????????? ???????... (&R)\tCtrl+Shift+8", ID_INPUT_REDEFINE
-                MENUITEM "????????????????... (&E)",    ID_INPUT_SENSITIVITY
+                MENUITEM "Κΰλθαπξβκΰ... (&B)",          ID_INPUT_CALIBRATE
+                MENUITEM "Οεπερςΰνξβκΰ κνξοξκ γειμοΰδξβ... (&A)",
+                                                        ID_INPUT_REARRANGE
+                MENUITEM "Οεπεξοπεδελθςό κλΰβθψθ... (&R)\tCtrl+Shift+8",
+                                                        ID_INPUT_REDEFINE
+                MENUITEM "Χσβρςβθςελόνξρςό... (&E)",    ID_INPUT_SENSITIVITY
                 MENUITEM SEPARATOR
-                MENUITEM "????????? ?????? ???????? (&P)", ID_INPUT_LOWERCASE
-                MENUITEM "?????????? ?????? (&C)",      ID_INPUT_CONFINE
+                MENUITEM "Πΰηπεψθςό νθζνθι πεγθρςπ? (&P)",
+                                                        ID_INPUT_LOWERCASE
+                MENUITEM "Ξγπΰνθχθςό μϋψκσ? (&C)",      ID_INPUT_CONFINE
                 MENUITEM "&Erase deleted characters?",  ID_INPUT_ERASEDEL
-                MENUITEM "????????? ?????? ?????????????? (&I)", ID_INPUT_AUTOCOIN
-                MENUITEM "Pass right &mouse button to guest?", ID_INPUT_GUESTRMB
+                MENUITEM "Βρςΰβλÿςό μξνεςϋ ΰβςξμΰςθχερκθ? (&I)",
+                                                        ID_INPUT_AUTOCOIN
+                MENUITEM "Pass right &mouse button to guest?",
+                                                        ID_INPUT_GUESTRMB
                 MENUITEM "&Queue keystrokes?",          ID_INPUT_QUEUEKEYSTROKES
+
                 MENUITEM SEPARATOR
-                MENUITEM "????????? ????-?????????? (IBM PC) (&Y)", ID_INPUT_HOSTLAYOUT
-                MENUITEM "????????? EA 78ut4 ?????????? (&K)", ID_INPUT_EALAYOUT
+                MENUITEM "Πΰρκλΰδκΰ υξρς-κλΰβθΰςσπϋ (IBM PC) (&Y)",
+                                                        ID_INPUT_HOSTLAYOUT
+                MENUITEM "Πΰρκλΰδκΰ EA 78ut4 κλΰβθΰςσπϋ (&K)",
+                                                        ID_INPUT_EALAYOUT
                 MENUITEM "&Teletype keyboard layout",   ID_INPUT_TTLAYOUT
             END
-            POPUP "???? (&N)"
+            POPUP "ίηϋκ (&N)"
             BEGIN
-                MENUITEM "?????????? (&E)",             ID_LANGUAGE_ENG
-                MENUITEM "??????????? (&D)",            ID_LANGUAGE_HOL
-                MENUITEM "??????????? (&F)",            ID_LANGUAGE_FRA
-                MENUITEM "???????? (&G)",               ID_LANGUAGE_GER
+                MENUITEM "ΐνγλθιρκθι (&E)",             ID_LANGUAGE_ENG
+                MENUITEM "Γξλλΰνδρκθι (&D)",            ID_LANGUAGE_HOL
+                MENUITEM "Τπΰνφσηρκθι (&F)",            ID_LANGUAGE_FRA
+                MENUITEM "Νεμεφκθι (&G)",               ID_LANGUAGE_GER
                 MENUITEM "Gree&k",                      ID_LANGUAGE_GRE
-                MENUITEM "??????????? (&I)",            ID_LANGUAGE_ITA
+                MENUITEM "Θςΰλόÿνρκθι (&I)",            ID_LANGUAGE_ITA
                 MENUITEM "&Polish",                     ID_LANGUAGE_POL
-                MENUITEM "??????? (&R)",                ID_LANGUAGE_RUS
-                MENUITEM "????????? (&S)",              ID_LANGUAGE_SPA
+                MENUITEM "Πσρρκθι (&R)",                ID_LANGUAGE_RUS
+                MENUITEM "Θροΰνρκθι (&S)",              ID_LANGUAGE_SPA
             END
-            POPUP "?????? (&M)"
+            POPUP "Μΰψθνΰ (&M)"
             BEGIN
                 MENUITEM "&Emerson Arcadia 2001\tCtrl+1", ID_MACHINE_ARCADIA
                 MENUITEM "&Interton VC 4000\tCtrl+2",   ID_MACHINE_INTERTON
-                MENUITEM "Elektor T&V Games Computer\tCtrl+3", ID_MACHINE_ELEKTOR
-                MENUITEM "?????? ?? ???? &PIPBUG\tCtrl+4", ID_MACHINE_PIPBUG
-                MENUITEM "?????? ?? ???? &BINBUG\tCtrl+5", ID_MACHINE_BINBUG
-                MENUITEM "&Signetics Instructor 50\tCtrl+6", ID_MACHINE_INSTRUCTOR
+                MENUITEM "Elektor T&V Games Computer\tCtrl+3",
+                                                        ID_MACHINE_ELEKTOR
+                MENUITEM "Μΰψθνΰ νΰ αΰηε &PIPBUG\tCtrl+4", ID_MACHINE_PIPBUG
+                MENUITEM "Μΰψθνΰ νΰ αΰηε &BINBUG\tCtrl+5", ID_MACHINE_BINBUG
+                MENUITEM "&Signetics Instructor 50\tCtrl+6",
+                                                        ID_MACHINE_INSTRUCTOR
+
                 MENUITEM "Signetics T&WIN\tCtrl+7",     ID_MACHINE_TWIN
                 MENUITEM "&Central Data 2650\tCtrl+8",  ID_MACHINE_CD2650
                 MENUITEM "PHUNS&Y\tCtrl+9",             ID_MACHINE_PHUNSY
@@ -2339,57 +2467,71 @@ BEGIN
                 MENUITEM SEPARATOR
                 MENUITEM "&Astro Wars\tCtrl+Shift+F2",  ID_MACHINE_ASTROWARS
                 MENUITEM "Gala&xia\tCtrl+Shift+F3",     ID_MACHINE_GALAXIA
-                MENUITEM "&Laser Battle\tCtrl+Shift+F4", ID_MACHINE_LASERBATTLE
+                MENUITEM "&Laser Battle\tCtrl+Shift+F4",
+                                                        ID_MACHINE_LASERBATTLE
+
                 MENUITEM "La&zarian\tCtrl+Shift+F5",    ID_MACHINE_LAZARIAN
                 MENUITEM "Malzak &1\tCtrl+Shift+F6",    ID_MACHINE_M1
                 MENUITEM "Malzak &2\tCtrl+Shift+F7",    ID_MACHINE_M2
                 MENUITEM SEPARATOR
                 MENUITEM "AY-3-8&500/8550\tCtrl+Shift+F8", ID_MACHINE_8550
                 MENUITEM "AY-3-8&600\tCtrl+Shift+F9",   ID_MACHINE_8600
-                MENUITEM "VTech Type-&right\tCtrl+Shift+F11", ID_MACHINE_TYPERIGHT
+                MENUITEM "VTech Type-&right\tCtrl+Shift+F11",
+                                                        ID_MACHINE_TYPERIGHT
             END
-            POPUP "???? (&U)"
+            POPUP "Ηβσκ (&U)"
             BEGIN
-                MENUITEM "????????? (&E)\tCtrl+U",      ID_SOUND_ENABLED
+                MENUITEM "Βκλώχθςό? (&E)\tCtrl+U",      ID_SOUND_ENABLED
                 MENUITEM SEPARATOR
-                MENUITEM "??????????? ????????... (&J)\tCtrl+Shift+Semicolon", ID_SOUND_ADJUST
+                MENUITEM "Πεγσλθπξβκΰ ρκξπξρςθ... (&J)\tCtrl+Shift+Semicolon",
+                                                        ID_SOUND_ADJUST
                 MENUITEM SEPARATOR
-                MENUITEM "?????????? ?????? (&A)",      ID_SOUND_AMBIENT
-                MENUITEM "????????? ???????????? (&R)", ID_SOUND_RETUNE
+                MENUITEM "Ξκπσζΰώωθε ηβσκθ? (&A)",      ID_SOUND_AMBIENT
+                MENUITEM "Νΰρςπξθςό ςξνΰλόνξρςό? (&R)", ID_SOUND_RETUNE
             END
-            POPUP "???????? (&P)"
+            POPUP "Ρκξπξρςό (&P)"
             BEGIN
-                MENUITEM "??????????? ????????... (&J)", ID_SPEED_ADJUST
+                MENUITEM "Πεγσλθπξβκΰ ρκξπξρςθ... (&J)", ID_SPEED_ADJUST
                 MENUITEM SEPARATOR
-                MENUITEM "????? (&D)\tPause",           ID_SPEED_PAUSED
-                MENUITEM "????? ??? ?????????? ????? (&A)", ID_SPEED_AUTOPAUSE
+                MENUITEM "Οΰσηΰ (&D)\tPause",           ID_SPEED_PAUSED
+                MENUITEM "Οΰσηΰ οπθ νεΰκςθβνξμ ξκνε? (&A)",
+                                                        ID_SPEED_AUTOPAUSE
                 MENUITEM SEPARATOR
                 MENUITEM "E&xactly 50/60 FPS?",         ID_SPEED_EXACT
-                MENUITEM "?????????? ??????? ??????????? (&R)", ID_SPEED_LIMIT
-                MENUITEM "????? (&T)\tCtrl+T, Alt+W",   ID_SPEED_TURBO
+                MENUITEM "Ξγπΰνθχθςό χΰρςξςσ ξανξβλενθÿ? (&R)",
+                                                        ID_SPEED_LIMIT
+                MENUITEM "Òσπαξ (&T)\tCtrl+T, Alt+W",   ID_SPEED_TURBO
                 MENUITEM SEPARATOR
                 MENUITEM "&NTSC\tCtrl+[",               ID_SPEED_NTSC
                 MENUITEM "&PAL\tCtrl+]",                ID_SPEED_PAL
                 MENUITEM SEPARATOR
-                MENUITEM "??????? ????????? (&H)",      ID_SPEED_HIGHPRI
-                MENUITEM "?????????? ????????? (&O)",   ID_SPEED_NORMALPRI
-                MENUITEM "?????? ????????? (&L)",       ID_SPEED_LOWPRI
+                MENUITEM "Βϋρξκθι οπθξπθςες (&H)",      ID_SPEED_HIGHPRI
+                MENUITEM "Νξπμΰλόνϋι οπθξπθςες (&O)",   ID_SPEED_NORMALPRI
+                MENUITEM "Νθηκθι οπθξπθςες (&L)",       ID_SPEED_LOWPRI
             END
-            POPUP "??????? (&S)"
+            POPUP "Ροπΰιςϋ (&S)"
             BEGIN
-                MENUITEM "??????????? ???????????? ????????? (&C)\tCtrl+L", ID_SPRITES_COLLISIONS
+                MENUITEM "Ξοπεδελενθε ρςξλκνξβενθÿ ροπΰιςξβ? (&C)\tCtrl+L",
+                                                        ID_SPRITES_COLLISIONS
+
                 MENUITEM SEPARATOR
                 MENUITEM "&Multiplex",                  ID_DEMULTIPLEX_MULTIPLEX
+
                 MENUITEM "&Transparent",                ID_DEMULTIPLEX_TRANSPARENT
+
                 MENUITEM "&Opaque",                     ID_DEMULTIPLEX_OPAQUE
+
             END
-            POPUP "??????? (&T)"
+            POPUP "Òπενεπϋ (&T)"
             BEGIN
-                MENUITEM "??????????? ?????? (&L)",     ID_CHEATS_LIVES
-                MENUITEM "??????????? ?????/??????????? (&T)", ID_CHEATS_TIME
-                MENUITEM "?????????????? (&I)",         ID_CHEATS_INVINCIBILITY
+                MENUITEM "Αερκξνεχνϋε ζθηνθ? (&L)",     ID_CHEATS_LIVES
+                MENUITEM "Αερκξνεχνξε βπεμÿ/βξξπσζενθε? (&T)",
+                                                        ID_CHEATS_TIME
+                MENUITEM "Νεοξαεδθμξρςό? (&I)",         ID_CHEATS_INVINCIBILITY
+
                 MENUITEM SEPARATOR
-                MENUITEM "?????????? ??????? (&S)\tCtrl+Shift+`", ID_CHEATS_LEVELSKIP
+                MENUITEM "Οπξοσρςθςό σπξβενό (&S)\tCtrl+Shift+`",
+                                                        ID_CHEATS_LEVELSKIP
             END
             POPUP "&VDU"
             BEGIN
@@ -2405,39 +2547,40 @@ BEGIN
                 MENUITEM "&Lowercase",                  ID_VDU_LOWERCASE
             END
         END
-        POPUP "?????? (&H)"
+        POPUP "Οξμξωό (&H)"
         BEGIN
-            MENUITEM "?????????? ?? ????... (&I)\tCtrl+Shift+7", ID_HELP_GAMEINFO
-            MENUITEM "???? ????????/????... (&P)\tCtrl+G", ID_HELP_PADS
-            MENUITEM "???? ??????????... (&K)\tCtrl+K", ID_HELP_KYBD
-            MENUITEM "?????????? ??????????... (&O)", ID_HELP_OPCODES
+            MENUITEM "Θντξπμΰφθÿ ξα θγπε... (&I)\tCtrl+Shift+7",
+                                                    ID_HELP_GAMEINFO
+            MENUITEM "Υξρς γειμοΰδϋ/Μϋψό... (&P)\tCtrl+G", ID_HELP_PADS
+            MENUITEM "Υξρς κλΰβθΰςσπΰ... (&K)\tCtrl+K", ID_HELP_KYBD
+            MENUITEM "Θνρςπσκφθθ οπξφερρξπΰ... (&O)", ID_HELP_OPCODES
             MENUITEM SEPARATOR
-            MENUITEM "?????? ?? ????????????????... (&C)", ID_HELP_CODINGGUIDE
-            MENUITEM "??????? ? ?????... (&G)",     ID_HELP_GAMINGGUIDE
-            MENUITEM "?????? ?? WinArcadia... (&M)", ID_HELP_MANUAL
+            MENUITEM "Μΰνσΰλ οξ οπξγπΰμμθπξβΰνθώ... (&C)",
+                                                    ID_HELP_CODINGGUIDE
+            MENUITEM "Μΰνσΰλϋ κ θγπΰμ... (&G)",     ID_HELP_GAMINGGUIDE
+            MENUITEM "Μΰνσΰλ οξ WinArcadia... (&M)", ID_HELP_MANUAL
             MENUITEM SEPARATOR
-            MENUITEM "????????? ??????????... (&U)", ID_HELP_UPDATE
+            MENUITEM "Οπξβεπθςό ξανξβλενθÿ... (&U)", ID_HELP_UPDATE
             MENUITEM SEPARATOR
-            MENUITEM "? ?????????... (&A)\tCtrl+Shift+/", ID_HELP_ABOUT
+            MENUITEM "Ξ οπξγπΰμμε... (&A)\tCtrl+Shift+/", ID_HELP_ABOUT
         END
         MENUITEM "&RetroAchievements",          ID_EMULATOR_CHEEVOS
     END
 END
 
-IDR_TRAYMENU_RUS MENU 
+IDR_TRAYMENU_RUS MENU DISCARDABLE
 BEGIN
     POPUP "Menu"
     BEGIN
-        MENUITEM "?????",                       ID_SPEED_PAUSED
+        MENUITEM "Οΰσηΰ",                       ID_SPEED_PAUSED
         MENUITEM SEPARATOR
-        MENUITEM "??????????",                  ID_FILE_UNICONIFY
-        MENUITEM "?????",                       ID_FILE_EXIT
+        MENUITEM "Πΰηβεπνσςό",                  ID_FILE_UNICONIFY
+        MENUITEM "Βϋυξδ",                       ID_FILE_EXIT
     END
 END
 
 #endif    // Russian resources
 /////////////////////////////////////////////////////////////////////////////
-
 
 /////////////////////////////////////////////////////////////////////////////
 // German (Germany) resources
@@ -2453,7 +2596,7 @@ LANGUAGE LANG_GERMAN, SUBLANG_GERMAN
 // Menu
 //
 
-IDR_MAINMENU_GER MENU 
+IDR_MAINMENU_GER MENU
 BEGIN
     POPUP "Projekt (&F)"
     BEGIN
@@ -2787,6 +2930,7 @@ BEGIN
         MENUITEM SEPARATOR
         MENUITEM "Fuji&Net?",                   ID_PERIPHERALS_FUJINET
         MENUITEM "FujiNet &Web UI...",          ID_PERIPHERALS_FUJINETWEBUI
+        MENUITEM "FujiNet &host and port...",   ID_PERIPHERALS_FUJINETIP
     END
     POPUP "Einstellungen (&O)"
     BEGIN
@@ -3046,7 +3190,7 @@ BEGIN
     MENUITEM "&RetroAchievements",          ID_EMULATOR_CHEEVOS
 END
 
-IDR_POPUPMENU_GER MENU 
+IDR_POPUPMENU_GER MENU
 BEGIN
     POPUP "Menu"
     BEGIN
@@ -3382,6 +3526,7 @@ BEGIN
             MENUITEM SEPARATOR
             MENUITEM "Fuji&Net?",                   ID_PERIPHERALS_FUJINET
             MENUITEM "FujiNet &Web UI...",          ID_PERIPHERALS_FUJINETWEBUI
+            MENUITEM "FujiNet &host and port...",   ID_PERIPHERALS_FUJINETIP
         END
         POPUP "Einstellungen (&O)"
         BEGIN
@@ -3642,7 +3787,7 @@ BEGIN
     END
 END
 
-IDR_TRAYMENU_GER MENU 
+IDR_TRAYMENU_GER MENU
 BEGIN
     POPUP "Menu"
     BEGIN
@@ -3655,7 +3800,6 @@ END
 
 #endif    // German (Germany) resources
 /////////////////////////////////////////////////////////////////////////////
-
 
 /////////////////////////////////////////////////////////////////////////////
 // English (U.S.) resources
@@ -3797,7 +3941,6 @@ IDU_PURPLECROSS         CURSOR                  "purcross.cur"
 #endif    // English (U.S.) resources
 /////////////////////////////////////////////////////////////////////////////
 
-
 /////////////////////////////////////////////////////////////////////////////
 // French (France) resources
 
@@ -3812,7 +3955,7 @@ LANGUAGE LANG_FRENCH, SUBLANG_FRENCH
 // Menu
 //
 
-IDR_MAINMENU_FRA MENU 
+IDR_MAINMENU_FRA MENU
 BEGIN
     POPUP "&Fichier"
     BEGIN
@@ -4146,6 +4289,7 @@ BEGIN
         MENUITEM SEPARATOR
         MENUITEM "Fuji&Net?",                   ID_PERIPHERALS_FUJINET
         MENUITEM "FujiNet &Web UI...",          ID_PERIPHERALS_FUJINETWEBUI
+        MENUITEM "FujiNet &host and port...",   ID_PERIPHERALS_FUJINETIP
     END
     POPUP "&Options"
     BEGIN
@@ -4405,7 +4549,7 @@ BEGIN
     MENUITEM "&RetroAchievements",          ID_EMULATOR_CHEEVOS
 END
 
-IDR_POPUPMENU_FRA MENU 
+IDR_POPUPMENU_FRA MENU
 BEGIN
     POPUP "Menu"
     BEGIN
@@ -4741,6 +4885,7 @@ BEGIN
             MENUITEM SEPARATOR
             MENUITEM "Fuji&Net?",                   ID_PERIPHERALS_FUJINET
             MENUITEM "FujiNet &Web UI...",          ID_PERIPHERALS_FUJINETWEBUI
+            MENUITEM "FujiNet &host and port...",   ID_PERIPHERALS_FUJINETIP
         END
         POPUP "&Options"
         BEGIN
@@ -5001,7 +5146,7 @@ BEGIN
     END
 END
 
-IDR_TRAYMENU_FRA MENU 
+IDR_TRAYMENU_FRA MENU
 BEGIN
     POPUP "Menu"
     BEGIN
@@ -5014,7 +5159,6 @@ END
 
 #endif    // French (France) resources
 /////////////////////////////////////////////////////////////////////////////
-
 
 /////////////////////////////////////////////////////////////////////////////
 // Italian (Italy) resources
@@ -5030,7 +5174,7 @@ LANGUAGE LANG_ITALIAN, SUBLANG_ITALIAN
 // Menu
 //
 
-IDR_MAINMENU_ITA MENU 
+IDR_MAINMENU_ITA MENU
 BEGIN
     POPUP "Progetto (&F)"
     BEGIN
@@ -5364,6 +5508,7 @@ BEGIN
         MENUITEM SEPARATOR
         MENUITEM "Fuji&Net?",                   ID_PERIPHERALS_FUJINET
         MENUITEM "FujiNet &Web UI...",          ID_PERIPHERALS_FUJINETWEBUI
+        MENUITEM "FujiNet &host and port...",   ID_PERIPHERALS_FUJINETIP
     END
     POPUP "Imp&ostazioni"
     BEGIN
@@ -5623,7 +5768,7 @@ BEGIN
     MENUITEM "&RetroAchievements",          ID_EMULATOR_CHEEVOS
 END
 
-IDR_POPUPMENU_ITA MENU 
+IDR_POPUPMENU_ITA MENU
 BEGIN
     POPUP "Menu"
     BEGIN
@@ -5959,6 +6104,7 @@ BEGIN
             MENUITEM SEPARATOR
             MENUITEM "Fuji&Net?",                   ID_PERIPHERALS_FUJINET
             MENUITEM "FujiNet &Web UI...",          ID_PERIPHERALS_FUJINETWEBUI
+            MENUITEM "FujiNet &host and port...",   ID_PERIPHERALS_FUJINETIP
         END
         POPUP "Imp&ostazioni"
         BEGIN
@@ -6219,7 +6365,7 @@ BEGIN
     END
 END
 
-IDR_TRAYMENU_ITA MENU 
+IDR_TRAYMENU_ITA MENU
 BEGIN
     POPUP "Menu"
     BEGIN
@@ -6232,7 +6378,6 @@ END
 
 #endif    // Italian (Italy) resources
 /////////////////////////////////////////////////////////////////////////////
-
 
 /////////////////////////////////////////////////////////////////////////////
 // Dutch (Netherlands) resources
@@ -6248,7 +6393,7 @@ LANGUAGE LANG_DUTCH, SUBLANG_DUTCH
 // Menu
 //
 
-IDR_MAINMENU_HOL MENU 
+IDR_MAINMENU_HOL MENU
 BEGIN
     POPUP "Bestand (&F)"
     BEGIN
@@ -6582,6 +6727,7 @@ BEGIN
         MENUITEM SEPARATOR
         MENUITEM "Fuji&Net?",                   ID_PERIPHERALS_FUJINET
         MENUITEM "FujiNet &Web UI...",          ID_PERIPHERALS_FUJINETWEBUI
+        MENUITEM "FujiNet &host and port...",   ID_PERIPHERALS_FUJINETIP
     END
     POPUP "&Opties"
     BEGIN
@@ -6841,7 +6987,7 @@ BEGIN
     MENUITEM "&RetroAchievements",          ID_EMULATOR_CHEEVOS
 END
 
-IDR_TRAYMENU_HOL MENU 
+IDR_TRAYMENU_HOL MENU
 BEGIN
     POPUP "Menu"
     BEGIN
@@ -6852,7 +6998,7 @@ BEGIN
     END
 END
 
-IDR_POPUPMENU_HOL MENU 
+IDR_POPUPMENU_HOL MENU
 BEGIN
     POPUP "Menu"
     BEGIN
@@ -7188,6 +7334,7 @@ BEGIN
             MENUITEM SEPARATOR
             MENUITEM "Fuji&Net?",                   ID_PERIPHERALS_FUJINET
             MENUITEM "FujiNet &Web UI...",          ID_PERIPHERALS_FUJINETWEBUI
+            MENUITEM "FujiNet &host and port...",   ID_PERIPHERALS_FUJINETIP
         END
         POPUP "&Opties"
         BEGIN
@@ -7451,7 +7598,6 @@ END
 #endif    // Dutch (Netherlands) resources
 /////////////////////////////////////////////////////////////////////////////
 
-
 /////////////////////////////////////////////////////////////////////////////
 // English (Australia) resources
 
@@ -7466,7 +7612,7 @@ LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_AUS
 // Menu
 //
 
-IDR_POPUPMENU_ENG MENU 
+IDR_POPUPMENU_ENG MENU
 BEGIN
     POPUP "Menu"
     BEGIN
@@ -7802,6 +7948,7 @@ BEGIN
             MENUITEM SEPARATOR
             MENUITEM "Fuji&Net?",                   ID_PERIPHERALS_FUJINET
             MENUITEM "FujiNet &Web UI...",          ID_PERIPHERALS_FUJINETWEBUI
+            MENUITEM "FujiNet &host and port...",   ID_PERIPHERALS_FUJINETHOSTANDPORT
         END
         POPUP "&Options"
         BEGIN
@@ -8062,7 +8209,7 @@ BEGIN
     END
 END
 
-IDR_TRAYMENU_ENG MENU 
+IDR_TRAYMENU_ENG MENU
 BEGIN
     POPUP "Menu"
     BEGIN
@@ -8073,7 +8220,7 @@ BEGIN
     END
 END
 
-IDR_MAINMENU_ENG MENU 
+IDR_MAINMENU_ENG MENU
 BEGIN
     POPUP "&File"
     BEGIN
@@ -8407,6 +8554,7 @@ BEGIN
         MENUITEM SEPARATOR
         MENUITEM "Fuji&Net?",                   ID_PERIPHERALS_FUJINET
         MENUITEM "FujiNet &Web UI...",          ID_PERIPHERALS_FUJINETWEBUI
+        MENUITEM "FujiNet &host and port...",   ID_PERIPHERALS_FUJINETIP
     END
     POPUP "&Options"
     BEGIN
@@ -8666,7 +8814,7 @@ BEGIN
     MENUITEM "&RetroAchievements",          ID_EMULATOR_CHEEVOS
 END
 
-IDR_TRAYMENU_POL MENU 
+IDR_TRAYMENU_POL MENU
 BEGIN
     POPUP "Menu"
     BEGIN
@@ -8676,7 +8824,6 @@ BEGIN
         MENUITEM "Exit",                        ID_FILE_EXIT
     END
 END
-
 
 /////////////////////////////////////////////////////////////////////////////
 //
@@ -9161,6 +9308,8 @@ BEGIN
     LTEXT           "3rd button",IDL_3RDBUTTON,259,241,65,8
     LTEXT           "",IDL_GAMEINFO_4TH,243,252,12,10,SS_CENTERIMAGE | SS_SUNKEN
     LTEXT           "4th button",IDL_4THBUTTON,259,252,65,8
+    LTEXT           "",IDL_GAMEINFO_PRESSED,243,263,12,10,SS_CENTERIMAGE | SS_SUNKEN
+    LTEXT           "Pressed",IDL_GAMEINFO_PRESSED2,259,263,65,8
     LTEXT           "Reference:",IDL_AUTOLABEL3,38,27,86,8
     CTEXT           "Hover over a button for more information.",IDL_HOVER,134,294,230,11,SS_CENTERIMAGE
     CONTROL         "Show Palladium keys?",IDC_SHOWPALLADIUMKEYS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,293,118,12
@@ -9176,8 +9325,6 @@ BEGIN
     CONTROL         439,IDL_BOX,"Static",SS_BITMAP,305,8,60,74
     LTEXT           "Current variant:",IDL_AUTOLABEL9,38,89,86,8
     LTEXT           "-",IDC_AUTOSENSE9,131,88,234,9,SS_CENTERIMAGE | SS_SUNKEN
-    LTEXT           "",IDL_GAMEINFO_PRESSED,243,262,12,10,SS_CENTERIMAGE | SS_SUNKEN
-    LTEXT           "Pressed",IDL_GAMEINFO_PRESSED2,259,263,65,8
 END
 
 IDD_MONITOR_XVI_ELEKTOR DIALOGEX 0, 0, 410, 179
@@ -11502,6 +11649,8 @@ BEGIN
     LTEXT           "3rd button",IDL_3RDBUTTON,259,241,65,8
     LTEXT           "",IDL_GAMEINFO_4TH,243,252,12,10,SS_CENTERIMAGE | SS_SUNKEN
     LTEXT           "4th button",IDL_4THBUTTON,259,252,65,8
+    LTEXT           "",IDL_GAMEINFO_PRESSED,243,263,12,10,SS_CENTERIMAGE | SS_SUNKEN
+    LTEXT           "Pressed",IDL_GAMEINFO_PRESSED2,259,263,65,8
     CTEXT           "Hover over a button for more information.",IDL_HOVER,10,295,212,11,SS_CENTERIMAGE
     CONTROL         "Show Palladium keys?",IDC_SHOWPALLADIUMKEYS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,231,295,132,12
     GROUPBOX        "Legend",IDL_GAMEINFOLEGEND,231,198,134,90
@@ -11509,8 +11658,6 @@ BEGIN
     ICON            IDI_ARCADIA,IDL_GLYPH,8,41,20,20
     LTEXT           "Current variant:",IDL_AUTOLABEL9,38,89,86,8
     LTEXT           "-",IDC_AUTOSENSE9,131,88,234,9,SS_CENTERIMAGE | SS_SUNKEN
-    LTEXT           "",IDL_GAMEINFO_PRESSED,243,262,12,10,SS_CENTERIMAGE | SS_SUNKEN
-    LTEXT           "Pressed",IDL_GAMEINFO_PRESSED2,259,263,65,8
 END
 
 IDD_REDEFINE_SMALL DIALOGEX 0, 0, 471, 222
@@ -14649,6 +14796,8 @@ BEGIN
     LTEXT           "3rd button",IDL_3RDBUTTON,259,237,65,8
     LTEXT           "",IDL_GAMEINFO_4TH,243,248,12,10,SS_CENTERIMAGE | SS_SUNKEN
     LTEXT           "4th button",IDL_4THBUTTON,259,248,65,8
+    LTEXT           "",IDL_GAMEINFO_PRESSED,243,259,12,10,SS_CENTERIMAGE | SS_SUNKEN
+    LTEXT           "Pressed",IDL_GAMEINFO_PRESSED2,259,259,65,8
     CTEXT           "Hover over a button for more information.",IDL_HOVER,231,304,130,17
     CONTROL         "Show Palladium keys?",IDC_SHOWPALLADIUMKEYS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,231,284,132,12
     GROUPBOX        "Legend",IDL_GAMEINFOLEGEND,231,198,134,78
@@ -14656,8 +14805,6 @@ BEGIN
     ICON            IDI_ARCADIA,IDL_GLYPH,8,41,20,20
     LTEXT           "Current variant:",IDL_AUTOLABEL9,38,89,86,8
     LTEXT           "-",IDC_AUTOSENSE9,131,88,234,9,SS_CENTERIMAGE | SS_SUNKEN
-    LTEXT           "",IDL_GAMEINFO_PRESSED,243,258,12,10,SS_CENTERIMAGE | SS_SUNKEN
-    LTEXT           "Pressed",IDL_GAMEINFO_PRESSED2,259,259,65,8
 END
 
 IDD_CONTROLS_RADIOBULLETIN DIALOG  0, 0, 686, 207
@@ -15113,6 +15260,19 @@ BEGIN
     GROUPBOX        "Wheel Motors",IDL_WHEELMOTORS,150,33,122,72
 END
 
+IDD_FUJINETIP DIALOGEX 0, 0, 249, 81
+STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTERMOUSE | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "FujiNet Host & Port"
+FONT 8, "MS Sans Serif", 0, 0, 0x0
+BEGIN
+    EDITTEXT        IDC_FUJINETHOST,93,9,145,12,ES_AUTOHSCROLL
+    EDITTEXT        IDC_FUJINETPORT,93,23,145,12,ES_AUTOHSCROLL | ES_NUMBER
+    RTEXT           "Host:",IDL_FUJINETIP,9,11,75,8
+    RTEXT           "Port:",IDL_FUJINETPORT,9,25,75,8
+    PUSHBUTTON      "&Reset to defaults",IDC_RESETFUJINETIP,6,47,236,13
+    CONTROL         "&OK",IDOK,"Button",BS_OWNERDRAW | WS_TABSTOP,6,62,117,13
+    CONTROL         "&Cancel",IDCANCEL,"Button",BS_OWNERDRAW | WS_TABSTOP,125,62,117,13
+END
 
 /////////////////////////////////////////////////////////////////////////////
 //
@@ -15333,8 +15493,8 @@ IDI_I_TOMB              ICON                    "i_grid1.ico"
 //
 
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION 37,0,1,0
- PRODUCTVERSION 37,0,1,0
+ FILEVERSION 37,1,0,1
+ PRODUCTVERSION 37,1,0,1
  FILEFLAGSMASK 0x3fL
 #ifdef _DEBUG
  FILEFLAGS 0x1L
@@ -15352,13 +15512,13 @@ BEGIN
             VALUE "Comments", "Think Signetics. Sig 'em! We want you to have the best."
             VALUE "CompanyName", "Amigan Software"
             VALUE "FileDescription", "WinArcadia multi-emulator"
-            VALUE "FileVersion", "37.01"
+            VALUE "FileVersion", "37.1"
             VALUE "InternalName", "WinArcadia"
             VALUE "LegalCopyright", "Copyright © 2006-2026 James Jacobs"
             VALUE "LegalTrademarks", "WinArcadia"
             VALUE "OriginalFilename", "WinArcadia.exe"
             VALUE "ProductName", "WinArcadia"
-            VALUE "ProductVersion", "37.01"
+            VALUE "ProductVersion", "37.1"
         END
     END
     BLOCK "VarFileInfo"
@@ -15367,19 +15527,18 @@ BEGIN
     END
 END
 
-
 #ifdef APSTUDIO_INVOKED
 /////////////////////////////////////////////////////////////////////////////
 //
 // TEXTINCLUDE
 //
 
-1 TEXTINCLUDE 
+1 TEXTINCLUDE
 BEGIN
     "resource.h\0"
 END
 
-2 TEXTINCLUDE 
+2 TEXTINCLUDE
 BEGIN
     "#ifndef __BORLANDC__\r\n"
     "#include ""winres.h""\r\n"
@@ -15387,7 +15546,7 @@ BEGIN
     "\0"
 END
 
-3 TEXTINCLUDE 
+3 TEXTINCLUDE
 BEGIN
     "\r\n"
     "\0"
@@ -15395,14 +15554,13 @@ END
 
 #endif    // APSTUDIO_INVOKED
 
-
 /////////////////////////////////////////////////////////////////////////////
 //
 // DESIGNINFO
 //
 
 #ifdef APSTUDIO_INVOKED
-GUIDELINES DESIGNINFO 
+GUIDELINES DESIGNINFO
 BEGIN
     IDD_ABOUT, DIALOG
     BEGIN
@@ -15429,7 +15587,6 @@ END
 #endif    // English (Australia) resources
 /////////////////////////////////////////////////////////////////////////////
 
-
 /////////////////////////////////////////////////////////////////////////////
 // Spanish resources
 
@@ -15444,7 +15601,7 @@ LANGUAGE LANG_SPANISH, SUBLANG_SPANISH_MODERN
 // Menu
 //
 
-IDR_MAINMENU_SPA MENU 
+IDR_MAINMENU_SPA MENU
 BEGIN
     POPUP "Archivo (&F)"
     BEGIN
@@ -15778,6 +15935,7 @@ BEGIN
         MENUITEM SEPARATOR
         MENUITEM "Fuji&Net?",                   ID_PERIPHERALS_FUJINET
         MENUITEM "FujiNet &Web UI...",          ID_PERIPHERALS_FUJINETWEBUI
+        MENUITEM "FujiNet &host and port...",   ID_PERIPHERALS_FUJINETIP
     END
     POPUP "&Opciones"
     BEGIN
@@ -16037,7 +16195,7 @@ BEGIN
     MENUITEM "&RetroAchievements",          ID_EMULATOR_CHEEVOS
 END
 
-IDR_POPUPMENU_SPA MENU 
+IDR_POPUPMENU_SPA MENU
 BEGIN
     POPUP "Menu"
     BEGIN
@@ -16373,6 +16531,7 @@ BEGIN
             MENUITEM SEPARATOR
             MENUITEM "Fuji&Net?",                   ID_PERIPHERALS_FUJINET
             MENUITEM "FujiNet &Web UI...",          ID_PERIPHERALS_FUJINETWEBUI
+            MENUITEM "FujiNet &host and port...",   ID_PERIPHERALS_FUJINETIP
         END
         POPUP "&Opciones"
         BEGIN
@@ -16633,7 +16792,7 @@ BEGIN
     END
 END
 
-IDR_TRAYMENU_SPA MENU 
+IDR_TRAYMENU_SPA MENU
 BEGIN
     POPUP "Menu"
     BEGIN
@@ -16646,7 +16805,6 @@ END
 
 #endif    // Spanish resources
 /////////////////////////////////////////////////////////////////////////////
-
 
 /////////////////////////////////////////////////////////////////////////////
 // Greek resources
@@ -16662,20 +16820,23 @@ LANGUAGE LANG_GREEK, SUBLANG_DEFAULT
 // Menu
 //
 
-IDR_MAINMENU_GRE MENU 
+IDR_MAINMENU_GRE MENU DISCARDABLE
 BEGIN
-    POPUP "???as?a (&F)"
+    POPUP "Εργασία (&F)"
     BEGIN
-        MENUITEM "?pa?af??? st? pa????d? (&G)\tF5, Alt+R", ID_FILE_RESET
-        MENUITEM "?etap?d?s? st? BIOS (&J)\tCtrl+Comma, Shift+F5", ID_FILE_RESETTOMONITOR
-        MENUITEM "?pa?ap??et??µas?a µ??a??? (&T)", ID_FILE_REINITIALIZE
+        MENUITEM "Επαναφορά στο παιχνίδι (&G)\tF5, Alt+R", ID_FILE_RESET
+        MENUITEM "Μεταπήδηση στο BIOS (&J)\tCtrl+Comma, Shift+F5",
+                                                ID_FILE_RESETTOMONITOR
+        MENUITEM "Επαναπροετοιμασία μηχανής (&T)", ID_FILE_REINITIALIZE
         MENUITEM SEPARATOR
-        MENUITEM "?????µa... (&O)\tCtrl+O",     ID_FILE_OPEN
-        MENUITEM "??ast??f? (&R)\tCtrl+R",      ID_FILE_REVERT
-        MENUITEM "?at?stas? ???????? f??t?s?? (&Q)\tCtrl+Shift+9, Alt+L", ID_FILE_QUICKLOAD
+        MENUITEM "Άνοιγμα... (&O)\tCtrl+O",     ID_FILE_OPEN
+        MENUITEM "Αναστροφή (&R)\tCtrl+R",      ID_FILE_REVERT
+        MENUITEM "Κατάσταση γρήγορης φόρτωσης (&Q)\tCtrl+Shift+9, Alt+L",
+                                                ID_FILE_QUICKLOAD
         MENUITEM SEPARATOR
-        MENUITEM "?p????e?s? ?at?stas? ??... (&S)...\tCtrl+S", ID_FILE_SAVESNP
-        POPUP "?p????e?s? e????a? ?? (&N)"
+        MENUITEM "Αποθήκευση Κατάσταση ως... (&S)...\tCtrl+S",
+                                                ID_FILE_SAVESNP
+        POPUP "Αποθήκευση εικόνας ως (&N)"
         BEGIN
             MENUITEM "&BMP...\tCtrl+Y",             ID_FILE_SAVEBMP
             MENUITEM "&GIF...",                     ID_FILE_SAVEGIF
@@ -16685,72 +16846,77 @@ BEGIN
             MENUITEM "&PNG...",                     ID_FILE_SAVEPNG
             MENUITEM "&TIFF...",                    ID_FILE_SAVETIFF
             MENUITEM SEPARATOR
-            MENUITEM "?e?µe?? A&SCII...",           ID_FILE_SAVEASCII
+            MENUITEM "Κείμενο A&SCII...",           ID_FILE_SAVEASCII
             MENUITEM "AS&M...",                     ID_FILE_SAVEASM
         END
-        MENUITEM "?at?stas? ???????? ap????e?s?? (&U)\tCtrl+Shift+0, Alt+S", ID_FILE_QUICKSAVE
+        MENUITEM "Κατάσταση γρήγορης αποθήκευσης (&U)\tCtrl+Shift+0, Alt+S",
+                                                ID_FILE_QUICKSAVE
         MENUITEM SEPARATOR
-        MENUITEM "??e???? pa????d???... (&A)",  ID_FILE_AUDIT
-        MENUITEM "?ata????s? t?p?? a??e???... (&Y)", ID_FILE_REGISTER
+        MENUITEM "Έλεγχος παιχνιδιών... (&A)",  ID_FILE_AUDIT
+        MENUITEM "Καταχώρηση τύπων αρχείου... (&Y)", ID_FILE_REGISTER
         MENUITEM SEPARATOR
-        MENUITEM "??????p???s? (&I)\tCtrl+F12", ID_FILE_ICONIFY
-        MENUITEM "???d?? (&X)\tShift+Esc",      ID_FILE_EXIT
+        MENUITEM "Εικονοποίηση (&I)\tCtrl+F12", ID_FILE_ICONIFY
+        MENUITEM "Έξοδος (&X)\tShift+Esc",      ID_FILE_EXIT
     END
-    POPUP "?pe?e??as?a (&E)"
+    POPUP "Επεξεργασία (&E)"
     BEGIN
-        MENUITEM "???µa... (&M)\tCtrl+Shift+3", ID_TOOLS_MEMORY
-        MENUITEM "?pe?e??ast?? pa??tta?... (&P)\tCtrl+Shift+4", ID_TOOLS_PALETTE
-        MENUITEM "????? (&S)",                  ID_TOOLS_SCREENEDITOR
-        MENUITEM "Spr&ites/?a?a?t??e?...\tCtrl+Shift+5", ID_TOOLS_SPRITES
+        MENUITEM "Μνήμα... (&M)\tCtrl+Shift+3", ID_TOOLS_MEMORY
+        MENUITEM "Επεξεργαστής παλέττας... (&P)\tCtrl+Shift+4",
+                                                ID_TOOLS_PALETTE
+        MENUITEM "Οθόνη (&S)",                  ID_TOOLS_SCREENEDITOR
+        MENUITEM "Spr&ites/χαρακτήρες...\tCtrl+Shift+5", ID_TOOLS_SPRITES
         MENUITEM SEPARATOR
-        MENUITEM "??t???af? e????a? (&C)\tCtrl+C", ID_EDIT_COPY
-        MENUITEM "??t???af? ???? t?? ?e?µ???? (&T)", ID_EDIT_COPYTEXT
-        MENUITEM "?p??????s? ?e?µ???? (&P)\tCtrl+V", ID_EDIT_PASTETEXT
+        MENUITEM "Αντιγραφή εικόνας (&C)\tCtrl+C", ID_EDIT_COPY
+        MENUITEM "Αντιγραφή όλου του κειμένου (&T)", ID_EDIT_COPYTEXT
+        MENUITEM "Επικόλληση κειμένου (&P)\tCtrl+V", ID_EDIT_PASTETEXT
         MENUITEM SEPARATOR
-        MENUITEM "?a?a??sµ?? p???e???? (&E)",   ID_EDIT_EMPTYCLIPBOARD
+        MENUITEM "Καθαρισμός πρόχειρου (&E)",   ID_EDIT_EMPTYCLIPBOARD
     END
-    POPUP "??????? (&V)"
+    POPUP "Προβολή (&V)"
     BEGIN
-        MENUITEM "???a?a? ?????? s???... (&H)\tCtrl+Shift+1", ID_VIEW_HISCORES
+        MENUITEM "Πίνακας υψηλών σκόρ... (&H)\tCtrl+Shift+1",
+                                                ID_VIEW_HISCORES
         MENUITEM SEPARATOR
         MENUITEM "Debu&gger?\tCtrl+/",          ID_VIEW_DEBUGGER
         MENUITEM "&Menu bar?\tCtrl+M",          ID_VIEW_MENU
-        MENUITEM "?e??t??; (&P)\tCtrl+X",       ID_VIEW_POINTER
-        MENUITEM "?????a µp??a; (&I)\tCtrl+I",  ID_VIEW_SIDEBAR
-        MENUITEM "?p??a ?at?stas??; (&W)\tCtrl+D", ID_VIEW_STATUS
-        MENUITEM "?p??a t?t???; (&T)\tCtrl+E",  ID_VIEW_TITLE
-        MENUITEM "?p??a e??a?e???; (&L)\tCtrl+H", ID_VIEW_TOOL
+        MENUITEM "Δείκτης; (&P)\tCtrl+X",       ID_VIEW_POINTER
+        MENUITEM "Πλάγια μπάρα; (&I)\tCtrl+I",  ID_VIEW_SIDEBAR
+        MENUITEM "Μπάρα κατάστασης; (&W)\tCtrl+D", ID_VIEW_STATUS
+        MENUITEM "Μπάρα τίτλου; (&T)\tCtrl+E",  ID_VIEW_TITLE
+        MENUITEM "Μπάρα εργαλείων; (&L)\tCtrl+H", ID_VIEW_TOOL
         MENUITEM SEPARATOR
-        MENUITEM "??s?µat?µ??a pa????d?a; (&B)", ID_VIEW_BUILTIN
-        POPUP "?a????µ?s? p????a? µp??a? p??? (&D)"
+        MENUITEM "Ενσωματωμένα παιχνίδια; (&B)", ID_VIEW_BUILTIN
+        POPUP "Ταξινόμηση πλάγιας μπάρας προς (&D)"
         BEGIN
             MENUITEM "Game/directory &name",        ID_SORTBY_NAME
             MENUITEM "&Machine",                    ID_SORTBY_MACHINE
         END
         MENUITEM SEPARATOR
-        POPUP "??????? ta??t?ta? ?? (&X)"
+        POPUP "Προβολή ταχύτητας ως (&X)"
         BEGIN
-            MENUITEM "?a?? t? de?te???ept? (&F)",   ID_INDICATOR_FPS
+            MENUITEM "Καρέ το δευτερόλεπτο (&F)",   ID_INDICATOR_FPS
             MENUITEM "&kHz",                        ID_INDICATOR_KHZ
-            MENUITEM "??s?st? (&P)",                ID_INDICATOR_PERCENT
+            MENUITEM "Ποσοστό (&P)",                ID_INDICATOR_PERCENT
         END
     END
-    POPUP "?a???e?t???? (&M)"
+    POPUP "Μακροεντολές (&M)"
     BEGIN
-        MENUITEM "??a??? ?ata??af??... (&R)\tCtrl+Shift+[", ID_MACRO_STARTRECORDING
-        MENUITEM "?pa?e?????s? a?apa?a????? (&P)", ID_MACRO_RESTARTPLAYBACK
-        MENUITEM "??a??p? e???af??/a?apa?a????? (&T)\tCtrl+Shift+]", ID_MACRO_STOP
+        MENUITEM "Έναρξη καταγραφής... (&R)\tCtrl+Shift+[",
+                                                ID_MACRO_STARTRECORDING
+        MENUITEM "Επανεκκίνηση αναπαραγωγής (&P)", ID_MACRO_RESTARTPLAYBACK
+        MENUITEM "Διακοπή εγγραφής/αναπαραγωγής (&T)\tCtrl+Shift+]",
+                                                ID_MACRO_STOP
         MENUITEM SEPARATOR
-        MENUITEM "?pa?????? a?apa?a?????; (&L)", ID_MACRO_LOOP
+        MENUITEM "Επανάληψη αναπαραγωγής; (&L)", ID_MACRO_LOOP
         MENUITEM SEPARATOR
-        POPUP "?a?a???? ?????µe??? s?ed??? (&A)"
+        POPUP "Παραγωγή κινούμενων σχεδίων (&A)"
         BEGIN
             MENUITEM "&GIF",                        ID_MACRO_GIF
             MENUITEM "&IFF ANIM",                   ID_MACRO_IFFANIMS
             MENUITEM "&MNG",                        ID_MACRO_MNG
             MENUITEM "&PNG",                        ID_MACRO_APNG
         END
-        POPUP "?a?a???? ???? (&S)"
+        POPUP "Παραγωγή ήχων (&S)"
         BEGIN
             MENUITEM "IFF &8SVX/16SV",              ID_MACRO_8SVX
             MENUITEM "IFF &AIFF (Audio IFF)",       ID_MACRO_AIFF
@@ -16760,14 +16926,16 @@ BEGIN
             MENUITEM "&WAV",                        ID_MACRO_WAV
             MENUITEM "&YM",                         ID_MACRO_YM
         END
-        MENUITEM "?a?a???? ?at? t?? a?apa?a????; (&G)", ID_MACRO_GENERATE
+        MENUITEM "Παραγωγή κατά την αναπαραγωγή; (&G)", ID_MACRO_GENERATE
         MENUITEM SEPARATOR
-        MENUITEM "??t??es? d?sµ?? e?t???? RE&XX...\tCtrl+.", ID_MACRO_RUNREXX
-        MENUITEM "?pa?????? te?. se?a???? (&E)\tCtrl+Shift+.", ID_MACRO_REPEATREXX
+        MENUITEM "Εκτέλεση δέσμης εντολών RE&XX...\tCtrl+.",
+                                                ID_MACRO_RUNREXX
+        MENUITEM "Επανάληψη τελ. σεναρίου (&E)\tCtrl+Shift+.",
+                                                ID_MACRO_REPEATREXX
     END
-    POPUP "?p?sfa?µat?t? (&D)"
+    POPUP "Αποσφαλματωτή (&D)"
     BEGIN
-        POPUP "Ge???? (&G)"
+        POPUP "Γενικά (&G)"
         BEGIN
             MENUITEM """<message>",                 ID_DEBUG_QUOTES
             MENUITEM "CLEARCOV",                    ID_DEBUG_CLEARCOV
@@ -16776,22 +16944,29 @@ BEGIN
             MENUITEM "SAY|SPEAK|SPK <message>",     ID_DEBUG_SAY
             MENUITEM "SYS|SYSTEM",                  ID_DEBUG_SYSTEM
         END
-        POPUP "??t???? a??e??? (&F)"
+        POPUP "Εντολές αρχείου (&F)"
         BEGIN
             MENUITEM "*<command>",                  ID_DEBUG_ASTERISK
             MENUITEM "ASM <filename>",              ID_DEBUG_ASM
-            MENUITEM "DISGAME [<start-addr> <end-addr>] [<filename>]", ID_DEBUG_DISGAME
+            MENUITEM "DISGAME [<start-addr> <end-addr>] [<filename>]",
+                                                    ID_DEBUG_DISGAME
             MENUITEM "ED|EDIT <filename>",          ID_DEBUG_EDIT
             MENUITEM "LOADBIN <start-addr> <filename>", ID_DEBUG_LOAD
-            MENUITEM "SAVEAOF|SAVEEOF <start-addr> <end-addr> [<filename> [<game-start> [<block-size>]]]", ID_DEBUG_SAVEAOF
-            MENUITEM "SAVEBIN <start-addr> <end-addr> <filename>", ID_DEBUG_SAVE
-            MENUITEM "SAVEBPNF <start-addr> <end-addr> <filename>", ID_DEBUG_SAVEBPNF
-            MENUITEM "SAVECMD|SAVEIMAG|SAVEMOD <start-addr> <end-addr> [<filename> [<game-start>]]", ID_DEBUG_SAVECMD
-            MENUITEM "SAVEHEX <start-addr> <end-addr> <filename>", ID_DEBUG_SAVEHEX
+            MENUITEM "SAVEAOF|SAVEEOF <start-addr> <end-addr> [<filename> [<game-start> [<block-size>]]]",
+                                                    ID_DEBUG_SAVEAOF
+            MENUITEM "SAVEBIN <start-addr> <end-addr> <filename>",
+                                                    ID_DEBUG_SAVE
+            MENUITEM "SAVEBPNF <start-addr> <end-addr> <filename>",
+                                                    ID_DEBUG_SAVEBPNF
+            MENUITEM "SAVECMD|SAVEIMAG|SAVEMOD <start-addr> <end-addr> [<filename> [<game-start>]]",
+                                                    ID_DEBUG_SAVECMD
+            MENUITEM "SAVEHEX <start-addr> <end-addr> <filename>",
+                                                    ID_DEBUG_SAVEHEX
             MENUITEM "SAVESMS <end-addr> <filename>", ID_DEBUG_SAVESMS
-            MENUITEM "SAVETVC <start-addr> <end-addr> [<filename> [<game-start>]]", ID_DEBUG_SAVETVC
+            MENUITEM "SAVETVC <start-addr> <end-addr> [<filename> [<game-start>]]",
+                                                    ID_DEBUG_SAVETVC
         END
-        POPUP "??s??ta (&K)"
+        POPUP "Δισκέτα (&K)"
         BEGIN
             MENUITEM "DEL|DELETE <filename>",       ID_DEBUG_DEL
             MENUITEM "DIR|LD|LDIR",                 ID_DEBUG_DIR
@@ -16805,14 +16980,15 @@ BEGIN
             MENUITEM "DRIVE 2",                     ID_DEBUG_DRIVE_2
             MENUITEM "DRIVE 3",                     ID_DEBUG_DRIVE_3
         END
-        POPUP "?pe?e??as?a (&E)"
+        POPUP "Επεξεργασία (&E)"
         BEGIN
             MENUITEM "DOKE <address> [<value>]",    ID_DEBUG_DOKE
             MENUITEM "E|POKE [<address> [<value>]]", ID_DEBUG_POKE
             MENUITEM "FPOKE <address> <value>",     ID_DEBUG_FPOKE
-            MENUITEM "WRITEPORT <port>|CTRL|DATA <value>", ID_DEBUG_WRITEPORT
+            MENUITEM "WRITEPORT <port>|CTRL|DATA <value>",
+                                                    ID_DEBUG_WRITEPORT
         END
-        POPUP "??????? (&V)"
+        POPUP "Προβολή (&V)"
         BEGIN
             MENUITEM "= [<address>]",               ID_DEBUG_EQUALS
             MENUITEM "COVER [<reporttype>]",        ID_DEBUG_COVER
@@ -16821,7 +16997,8 @@ BEGIN
             MENUITEM "ERROR <number>",              ID_DEBUG_ERROR
             MENUITEM "FPEEK <start-addr> [<end-addr>]", ID_DEBUG_FPEEK
             MENUITEM "HISTORY",                     ID_DEBUG_HISTORY
-            MENUITEM "IM [<start-addr> <end-addr>] [<filename>]", ID_DEBUG_IM
+            MENUITEM "IM [<start-addr> <end-addr>] [<filename>]",
+                                                    ID_DEBUG_IM
             MENUITEM "LIST",                        ID_DEBUG_LIST
             MENUITEM "READPORT <port>|CTRL|DATA",   ID_DEBUG_READPORT
             MENUITEM SEPARATOR
@@ -16834,7 +17011,7 @@ BEGIN
             MENUITEM "V|VIEW UDG",                  ID_DEBUG_VIEW_UDG
             MENUITEM "V|VIEW XVI",                  ID_DEBUG_VIEW_XVI
         END
-        POPUP "?ata??af? (&L)"
+        POPUP "Καταγραφή (&L)"
         BEGIN
             MENUITEM "L A",                         ID_DEBUG_L_A
             MENUITEM "L B",                         ID_DEBUG_L_B
@@ -16847,7 +17024,7 @@ BEGIN
             MENUITEM "PL",                          ID_DEBUG_PL
             MENUITEM "T",                           ID_DEBUG_T
         END
-        POPUP "??t??es? (&R)"
+        POPUP "Εκτέλεση (&R)"
         BEGIN
             MENUITEM "G|P [<address>]",             ID_DEBUG_G
             MENUITEM "GI",                          ID_DEBUG_GI
@@ -16863,9 +17040,10 @@ BEGIN
             MENUITEM "R R",                         ID_DEBUG_R_R
             MENUITEM "R S",                         ID_DEBUG_R_S
         END
-        POPUP "S?µe?a d?a??p?? (&B)"
+        POPUP "Σημεία διακοπών (&B)"
         BEGIN
-            MENUITEM "BP <start-addr> [<end-addr>] [<addr/reg> <condition> <value>]", ID_DEBUG_BP
+            MENUITEM "BP <start-addr> [<end-addr>] [<addr/reg> <condition> <value>]",
+                                                    ID_DEBUG_BP
             MENUITEM "BC [<start-addr> [<end-addr>]]", ID_DEBUG_BC
             MENUITEM "BL",                          ID_DEBUG_BL
             MENUITEM SEPARATOR
@@ -16873,11 +17051,13 @@ BEGIN
             MENUITEM "FC [<start-addr> [<end-addr>]]", ID_DEBUG_FC
             MENUITEM "FL",                          ID_DEBUG_FL
             MENUITEM SEPARATOR
-            MENUITEM "IP [<start-port> [<end-port>] [<addr/reg> <condition> <value>]]", ID_DEBUG_IP
+            MENUITEM "IP [<start-port> [<end-port>] [<addr/reg> <condition> <value>]]",
+                                                    ID_DEBUG_IP
             MENUITEM "IC [<start-port> [<end-port>]]", ID_DEBUG_IC
             MENUITEM "IL",                          ID_DEBUG_IL
             MENUITEM SEPARATOR
-            MENUITEM "WP <start-addr> [<end-addr>] [<addr/reg> <condition> <value>]", ID_DEBUG_WP
+            MENUITEM "WP <start-addr> [<end-addr>] [<addr/reg> <condition> <value>]",
+                                                    ID_DEBUG_WP
             MENUITEM "WC [<start-addr> [<end-addr>]]", ID_DEBUG_WC
             MENUITEM "WL",                          ID_DEBUG_WL
             MENUITEM SEPARATOR
@@ -16888,24 +17068,27 @@ BEGIN
             MENUITEM "WW SOME",                     ID_DEBUG_WW_SOME
             MENUITEM "WW ALL",                      ID_DEBUG_WW_ALL
         END
-        POPUP "S?µ???a (&S)"
+        POPUP "Σύμβολα (&S)"
         BEGIN
             MENUITEM "CLEARSYM [<label>]",          ID_DEBUG_CLEARSYM
             MENUITEM "DEFSYM <label> <address> [C|D|P|U]", ID_DEBUG_DEFSYM
             MENUITEM "LOADSYM [<filename>]",        ID_DEBUG_LOADSYM
             MENUITEM "SAVESYM <filename>",          ID_DEBUG_SAVESYM
         END
-        POPUP "???a?e?a (&T)"
+        POPUP "Εργαλεία (&T)"
         BEGIN
-            MENUITEM "CO|COMP <1st-start> <1st-end> <2nd-start>", ID_DEBUG_COMP
-            MENUITEM "COPY|MOVE <source-start> <source-end> <target-start>", ID_DEBUG_COPY
+            MENUITEM "CO|COMP <1st-start> <1st-end> <2nd-start>",
+                                                    ID_DEBUG_COMP
+            MENUITEM "COPY|MOVE <source-start> <source-end> <target-start>",
+                                                    ID_DEBUG_COPY
             MENUITEM "FILL <start-addr> <end-addr> <value>", ID_DEBUG_FILL
-            MENUITEM "FIND [[<start-addr> <end-addr>] <value>]", ID_DEBUG_FIND
+            MENUITEM "FIND [[<start-addr> <end-addr>] <value>]",
+                                                    ID_DEBUG_FIND
             MENUITEM "REL <source-addr> [*]<target-addr>", ID_DEBUG_REL
             MENUITEM "SWAP <1st-start> <1st-end> <2nd-start>", ID_DEBUG_SWAP
             MENUITEM "TRAIN [<value>]",             ID_DEBUG_TRAIN
         END
-        POPUP "?p?????? (&O)"
+        POPUP "Επιλογές (&O)"
         BEGIN
             MENUITEM "BASE 2|% (binary)",           ID_DEBUG_BASE_BINARY
             MENUITEM "BASE 8|@ (octal)",            ID_DEBUG_BASE_OCTAL
@@ -16932,7 +17115,7 @@ BEGIN
             MENUITEM "GR",                          ID_DEBUG_GR
             MENUITEM "WARN",                        ID_DEBUG_WARN
         END
-        POPUP "G?af??? (&A)"
+        POPUP "Γραφικά (&A)"
         BEGIN
             MENUITEM "DRAW 0",                      ID_DEBUG_DRAW_0
             MENUITEM "DRAW 1",                      ID_DEBUG_DRAW_1
@@ -16945,59 +17128,66 @@ BEGIN
             MENUITEM "SPR 2",                       ID_DEBUG_SPR_2
         END
         MENUITEM SEPARATOR
-        MENUITEM "?p?sfa?µat?t?? (&D)\tShift-Tab", ID_TOOLS_DEBUGGER
+        MENUITEM "Αποσφαλματωτής (&D)\tShift-Tab", ID_TOOLS_DEBUGGER
     END
-    POPUP "???a?e?a (&T)"
+    POPUP "Εργαλεία (&T)"
     BEGIN
-        MENUITEM "?p?t???s? CPU(s)... (&O)\tShift+F12", ID_TOOLS_MONITOR_CPUS
-        MENUITEM "?p?t???s? PS&Gs...\tCtrl+Shift+6", ID_TOOLS_MONITOR_PSGS
-        MENUITEM "?p?t???s? &UVI/PVI(s)...\tCtrl+`", ID_TOOLS_MONITOR_XVI
+        MENUITEM "Επιτήρηση CPU(s)... (&O)\tShift+F12",
+                                                ID_TOOLS_MONITOR_CPUS
+        MENUITEM "Επιτήρηση PS&Gs...\tCtrl+Shift+6", ID_TOOLS_MONITOR_PSGS
+        MENUITEM "Επιτήρηση &UVI/PVI(s)...\tCtrl+`", ID_TOOLS_MONITOR_XVI
         MENUITEM SEPARATOR
-        MENUITEM "??µ????... (&K)",             ID_TOOLS_MUSIC
+        MENUITEM "Αρμόνιο... (&K)",             ID_TOOLS_MUSIC
         MENUITEM SEPARATOR
-        MENUITEM "??e???ste ?? d?a??µ?st??... (&E)", ID_FILE_SERVER
-        MENUITEM "S??de?e?te ?? pe??t??... (&Z)", ID_FILE_CLIENT
+        MENUITEM "Ενεργήστε ως διακομιστής... (&E)", ID_FILE_SERVER
+        MENUITEM "Συνδεθείτε ως πελάτης... (&Z)", ID_FILE_CLIENT
         MENUITEM SEPARATOR
         MENUITEM "&RetroAchievements?",         ID_TOOLS_CHEEVOS
     END
-    POPUP "?e??fe?e?a?? (&P)"
+    POPUP "Περιφερειακά (&P)"
     BEGIN
-        MENUITEM "?pe?e??ast?? d?a??pt? &DIP...\tCtrl+Shift+2", ID_TOOLS_DIPS
-        MENUITEM "?e???st???a... (&E)\tCtrl+W", ID_TOOLS_CONTROLS
+        MENUITEM "Επεξεργαστής διακόπτη &DIP...\tCtrl+Shift+2",
+                                                ID_TOOLS_DIPS
+        MENUITEM "Χειριστήρια... (&E)\tCtrl+W", ID_TOOLS_CONTROLS
         MENUITEM SEPARATOR
-        POPUP "???ste?? ?e???st???? (&L)"
+        POPUP "Αριστερό χειριστήριο (&L)"
         BEGIN
-            MENUITEM "???t???/trackball (&M)",      ID_LEFT_TRACKBALL
-            MENUITEM "&1? ?e???st????",             ID_LEFT_1STDJOY
-            MENUITEM "&2? ?e???st????",             ID_LEFT_2NDDJOY
-            MENUITEM "????t??????? (&K)",           ID_LEFT_NONE
+            MENUITEM "Ποντίκι/trackball (&M)",      ID_LEFT_TRACKBALL
+            MENUITEM "&1ο χειριστήριο",             ID_LEFT_1STDJOY
+            MENUITEM "&2ο χειριστήριο",             ID_LEFT_2NDDJOY
+            MENUITEM "Πληκτρολόγιο (&K)",           ID_LEFT_NONE
             MENUITEM SEPARATOR
             MENUITEM "&Autofire;\tCtrl+B",          ID_LEFT_AUTOFIRE
-            MENUITEM "?? autofi&re apa?te? ???µp? ?e???st?????;", ID_LEFT_REQUIREBUTTON
-            MENUITEM "??a?a??asµ?? a??d?as??; (&F)", ID_LEFT_FORCEFEEDBACK
+            MENUITEM "Το autofi&re απαιτεί κουμπί χειριστηρίου;",
+                                                    ID_LEFT_REQUIREBUTTON
+            MENUITEM "Εξαναγκασμός ανάδρασης; (&F)", ID_LEFT_FORCEFEEDBACK
         END
-        POPUP "?e??? ?e???st???? (&R)"
+        POPUP "Δεξιό χειριστήριο (&R)"
         BEGIN
-            MENUITEM "???t???/trackball (&M)",      ID_RIGHT_TRACKBALL
-            MENUITEM "&1? ?e???st????",             ID_RIGHT_1STDJOY
-            MENUITEM "&2? ?e???st????",             ID_RIGHT_2NDDJOY
-            MENUITEM "????t??????? (&K)",           ID_RIGHT_NONE
+            MENUITEM "Ποντίκι/trackball (&M)",      ID_RIGHT_TRACKBALL
+            MENUITEM "&1ο χειριστήριο",             ID_RIGHT_1STDJOY
+            MENUITEM "&2ο χειριστήριο",             ID_RIGHT_2NDDJOY
+            MENUITEM "Πληκτρολόγιο (&K)",           ID_RIGHT_NONE
             MENUITEM SEPARATOR
             MENUITEM "&Autofire;\tCtrl+Z",          ID_RIGHT_AUTOFIRE
-            MENUITEM "?? autofi&re apa?te? ???µp? ?e???st?????;", ID_RIGHT_REQUIREBUTTON
-            MENUITEM "??a?a??asµ?? a??d?as??; (&F)", ID_RIGHT_FORCEFEEDBACK
+            MENUITEM "Το autofi&re απαιτεί κουμπί χειριστηρίου;",
+                                                    ID_RIGHT_REQUIREBUTTON
+            MENUITEM "Εξαναγκασμός ανάδρασης; (&F)", ID_RIGHT_FORCEFEEDBACK
         END
         MENUITEM SEPARATOR
-        MENUITEM "?aset?f???... (&T)",          ID_TOOLS_TAPEDECK
-        MENUITEM "?d???? d?s??ta?... (&F)\tCtrl+Equals", ID_TOOLS_FLOPPYDRIVE
-        MENUITEM "???µ??a????/?p?st?µ????? pe??fe?e?a??.... (&I)", ID_PERIPHERALS_INDUSTRIAL
-        MENUITEM "????da ???d??a?... (&A)",     ID_TOOLS_PAPERTAPE
-        MENUITEM "??t?p?t??... (&P)",           ID_TOOLS_PRINTER
+        MENUITEM "Κασετόφωνο... (&T)",          ID_TOOLS_TAPEDECK
+        MENUITEM "Οδηγός δισκέτας... (&F)\tCtrl+Equals",
+                                                ID_TOOLS_FLOPPYDRIVE
+        MENUITEM "Βιομηχανικά/Επιστημονικά περιφερειακά.... (&I)",
+                                                ID_PERIPHERALS_INDUSTRIAL
+        MENUITEM "Μονάδα κορδέλας... (&A)",     ID_TOOLS_PAPERTAPE
+        MENUITEM "Εκτυπωτής... (&P)",           ID_TOOLS_PRINTER
         MENUITEM SEPARATOR
         MENUITEM "Fuji&Net?",                   ID_PERIPHERALS_FUJINET
         MENUITEM "FujiNet &Web UI...",          ID_PERIPHERALS_FUJINETWEBUI
+        MENUITEM "FujiNet &host and port...",   ID_PERIPHERALS_FUJINETIP
     END
-    POPUP "???µ?se?? (&O)"
+    POPUP "Ρυθμίσεις (&O)"
     BEGIN
         POPUP "&BIOS"
         BEGIN
@@ -17027,24 +17217,24 @@ BEGIN
             MENUITEM "&Mini-Monitor",               ID_BIOS_MINIMONITOR
             MENUITEM "PHUNS&Y",                     ID_BIOS_PHUNSY
             MENUITEM SEPARATOR
-            MENUITEM "?a???a (&N)",                 ID_BIOS_SELBST00
+            MENUITEM "Κανένα (&N)",                 ID_BIOS_SELBST00
             MENUITEM "Selbstbaucomputer monitor 0.&9", ID_BIOS_SELBST09
             MENUITEM "Selbstbaucomputer monitor &1.0", ID_BIOS_SELBST10
             MENUITEM "Selbstbaucomputer monitor &2.0", ID_BIOS_SELBST20
         END
-        POPUP "???µata (&C)"
+        POPUP "Χρώματα (&C)"
         BEGIN
-            MENUITEM "????? t??µ????; (&A)",        ID_COLOURS_ARTEFACTS
-            MENUITEM "S????? f??t?; (&D)",          ID_COLOURS_DARKENBG
-            MENUITEM "???µ???s? s?µ?d? ??aµµ??; (&F)", ID_GRAPHICS_FLAGLINE
-            MENUITEM "??t?st??f? ??&?te?; (&V)",    ID_COLOURS_INVERSE
+            MENUITEM "Χωρίς τρέμουλο; (&A)",        ID_COLOURS_ARTEFACTS
+            MENUITEM "Σκούρο φόντο; (&D)",          ID_COLOURS_DARKENBG
+            MENUITEM "Εξομοίωση σημάδι γραμμής; (&F)", ID_GRAPHICS_FLAGLINE
+            MENUITEM "Αντίστροφο βί&ντεο; (&V)",    ID_COLOURS_INVERSE
             MENUITEM SEPARATOR
-            MENUITEM "K?t???? st? µa??? (&B)",      ID_COLOURS_AMBER
-            MENUITEM "???s??? st? µa??? (&G)",      ID_COLOURS_GREEN
-            MENUITEM "??a???µ?s? t?? ???? (&Y)",    ID_COLOURS_GREYSCALE
-            MENUITEM "?a?a?? ???µata (&C)",         ID_COLOURS_PURE
-            MENUITEM "???µata &PVI",                ID_COLOURS_PVI
-            MENUITEM "???µata &UVI",                ID_COLOURS_UVI
+            MENUITEM "Kίτρινο στο μαύρο (&B)",      ID_COLOURS_AMBER
+            MENUITEM "Πράσινη στο μαύρο (&G)",      ID_COLOURS_GREEN
+            MENUITEM "Διαβάθμιση του γκρί (&Y)",    ID_COLOURS_GREYSCALE
+            MENUITEM "Καθαρά χρώματα (&C)",         ID_COLOURS_PURE
+            MENUITEM "Χρώματα &PVI",                ID_COLOURS_PVI
+            MENUITEM "Χρώματα &UVI",                ID_COLOURS_UVI
         END
         POPUP "&DOS"
         BEGIN
@@ -17064,24 +17254,30 @@ BEGIN
             MENUITEM "&P1 DOS 1.1",                 ID_DOS_P1DOS
             MENUITEM "Non&e",                       ID_DOS_NOCD2650DOS
         END
-        POPUP "???µ???t?? (&E)"
+        POPUP "Εξομοιωτής (&E)"
         BEGIN
-            MENUITEM "??t?µat? ap????e?s? pa????d???; (&A)", ID_EMULATOR_AUTOSAVE
-            MENUITEM "??e???? ??a e??µe??se?? ?at? t?? ??a???; (&H)", ID_EMULATOR_STARTUPUPDATES
-            MENUITEM "?p??e?a??s? st?? ???d?; (&C)", ID_EMULATOR_CONFIRM
-            MENUITEM "??????s? e?s?d??/e??d?? st?? ???s??a; (&E)", ID_LOG_CONSOLE
-            MENUITEM "??a?????s? e??µ???t?; (&Y)",  ID_EMULATOR_EMUID
-            MENUITEM "??a???st??? p????aµµa e?????s??; (&P)", ID_EMULATOR_POST
-            MENUITEM "???a?a µ??µ?; (&Z)",          ID_EMULATOR_RANDOMIZE
-            MENUITEM "??s??s? pa????d???; (&G)",    ID_EMULATOR_SENSEGAME
-            MENUITEM "Aif???s? soi?io??o eat? t?? aee???s?; (&S)", ID_EMULATOR_SHOWTOD
-            MENUITEM "???s? efa?µ???? ste?????; (&U)", ID_EMULATOR_USESTUBS
+            MENUITEM "Αυτόματη αποθήκευση παιχνιδιού; (&A)",
+                                                    ID_EMULATOR_AUTOSAVE
+            MENUITEM "?λεγχος για ενημερώσεις κατά την έναρξη; (&H)",
+                                                    ID_EMULATOR_STARTUPUPDATES
+
+            MENUITEM "Επιβεβαίωση στην έξοδο; (&C)", ID_EMULATOR_CONFIRM
+            MENUITEM "Προώθηση εισόδου/εξόδου στην κονσόλα; (&E)",
+                                                    ID_LOG_CONSOLE
+            MENUITEM "Αναγνώριση εξομοιωτή; (&Y)",  ID_EMULATOR_EMUID
+            MENUITEM "Διαγνωστικό πρόγραμμα εκκίνησης; (&P)",
+                                                    ID_EMULATOR_POST
+            MENUITEM "Τυχαία μνήμη; (&Z)",          ID_EMULATOR_RANDOMIZE
+            MENUITEM "Αίσθηση παιχνιδιού; (&G)",    ID_EMULATOR_SENSEGAME
+            MENUITEM "Aiφάνιση σoiβioλ?o eατά την aeeίνηση; (&S)",
+                                                    ID_EMULATOR_SHOWTOD
+            MENUITEM "Χρήση εφαρμογών στελέχου; (&U)", ID_EMULATOR_USESTUBS
             MENUITEM SEPARATOR
-            MENUITEM "???s???? st? WinArca&dia.log", ID_LOG_APPEND
-            MENUITEM "?a????e?? W&inArcadia.log",   ID_LOG_IGNORE
-            MENUITEM "??t??at?stas? &WinArcadia.log", ID_LOG_REPLACE
+            MENUITEM "Προσθήκη στο WinArca&dia.log", ID_LOG_APPEND
+            MENUITEM "Παράβλεψη W&inArcadia.log",   ID_LOG_IGNORE
+            MENUITEM "Αντικατάσταση &WinArcadia.log", ID_LOG_REPLACE
             MENUITEM SEPARATOR
-            MENUITEM "F??e???... (&T)",             ID_EMULATOR_PATHS
+            MENUITEM "Φάκελοι... (&T)",             ID_EMULATOR_PATHS
         END
         POPUP "&Filters"
         BEGIN
@@ -17090,79 +17286,93 @@ BEGIN
             MENUITEM "S&cale2x/3x/4x",              ID_FILTERS_SCALE2X
             MENUITEM "&None",                       ID_FILTERS_NONE
             MENUITEM SEPARATOR
-            MENUITEM "G?aµµ?? s???s??; (&S)",       ID_GRAPHICS_SCANLINES
+            MENUITEM "Γραμμές σάρωσης; (&S)",       ID_GRAPHICS_SCANLINES
             MENUITEM "S&tretch 4:3?",               ID_FILTERS_STRETCHWINDOWED
+
             MENUITEM SEPARATOR
             MENUITEM "N&o stretching",              ID_FILTERS_UNSTRETCHED
             MENUITEM "Stretch &4:3",                ID_FILTERS_STRETCH43
             MENUITEM "Stretch to &fit",             ID_FILTERS_STRETCHTOFIT
         END
-        POPUP "G?af??? (&G)"
+        POPUP "Γραφικά (&G)"
         BEGIN
-            MENUITEM "???e??? &1x\tCtrl+F1",        ID_GRAPHICS_1XSIZE
-            MENUITEM "???e??? &2x\tCtrl+F2",        ID_GRAPHICS_2XSIZE
-            MENUITEM "???e??? &3x\tCtrl+F3",        ID_GRAPHICS_3XSIZE
-            MENUITEM "???e??? &4x\tCtrl+F4",        ID_GRAPHICS_4XSIZE
-            MENUITEM "???e??? &5x\tCtrl+F5",        ID_GRAPHICS_5XSIZE
-            MENUITEM "???e??? &6x\tCtrl+F6",        ID_GRAPHICS_6XSIZE
+            MENUITEM "Μέγεθος &1x\tCtrl+F1",        ID_GRAPHICS_1XSIZE
+            MENUITEM "Μέγεθος &2x\tCtrl+F2",        ID_GRAPHICS_2XSIZE
+            MENUITEM "Μέγεθος &3x\tCtrl+F3",        ID_GRAPHICS_3XSIZE
+            MENUITEM "Μέγεθος &4x\tCtrl+F4",        ID_GRAPHICS_4XSIZE
+            MENUITEM "Μέγεθος &5x\tCtrl+F5",        ID_GRAPHICS_5XSIZE
+            MENUITEM "Μέγεθος &6x\tCtrl+F6",        ID_GRAPHICS_6XSIZE
             MENUITEM SEPARATOR
             MENUITEM "Be&zel?",                     ID_VDU_BEZEL
-            MENUITEM "??te??? pe?????; (&B)",       ID_GRAPHICS_USEMARGINS
-            MENUITEM "?a???µe??? ???s??a?; (&U)",   ID_VDU_BLINK
-            MENUITEM "??a??µa?s? ??????ta; (&J)",   ID_GRAPHICS_DEJITTER
+            MENUITEM "Εκτενής περιοχή; (&B)",       ID_GRAPHICS_USEMARGINS
+            MENUITEM "Παλλόμενος κέρσορας; (&U)",   ID_VDU_BLINK
+            MENUITEM "Διακύμανση ορίζοντα; (&J)",   ID_GRAPHICS_DEJITTER
             MENUITEM "&Enhance skies?",             ID_GRAPHICS_SKIES
-            MENUITEM "G?µ?sµa d?at?µ??; (&I)",      ID_GRAPHICS_CORNERS
-            MENUITEM "????? ?????; (&F)\tAlt+Enter, Ctrl+F, F11", ID_GRAPHICS_FULLSCREEN
-            MENUITEM "Ste??; (&N)\tCtrl+N",         ID_GRAPHICS_NARROW
-            MENUITEM "?e??st??f? ??????; (&R)",     ID_GRAPHICS_ROTATE
+            MENUITEM "Γέμισμα διατομής; (&I)",      ID_GRAPHICS_CORNERS
+            MENUITEM "Πλήρη οθόνη; (&F)\tAlt+Enter, Ctrl+F, F11",
+                                                    ID_GRAPHICS_FULLSCREEN
+            MENUITEM "Στενά; (&N)\tCtrl+N",         ID_GRAPHICS_NARROW
+            MENUITEM "Περιστροφή οθόνης; (&R)",     ID_GRAPHICS_ROTATE
             MENUITEM SEPARATOR
-            MENUITEM "S?ed?as? µ? a?aµ???? LED; (&T)", ID_GRAPHICS_UNLIT
-            MENUITEM "??????? &LED;",               ID_GRAPHICS_SHOWLEDS
+            MENUITEM "Σχεδίαση μη αναμένων LED; (&T)", ID_GRAPHICS_UNLIT
+            MENUITEM "Προβολή &LED;",               ID_GRAPHICS_SHOWLEDS
         END
-        POPUP "??sa???? (&I)"
+        POPUP "Εισαγωγή (&I)"
         BEGIN
-            MENUITEM "??a?????? ??a pa??t?; (&G)",  ID_INPUT_ANALOG
-            MENUITEM "??????? ??se?? ?e???st?????; (&H)", ID_INPUT_SHOWPOSITIONS
-            MENUITEM "??t??e?t?a??sµ??a ?e???st???a; (&N)", ID_INPUT_SPRINGLOADED
-            MENUITEM "E?a??a?µ??a; (&S)\tCtrl+J, Alt+J", ID_INPUT_SWAPPED
+            MENUITEM "Αναλογικό για παίκτη; (&G)",  ID_INPUT_ANALOG
+            MENUITEM "Προβολή θέσεων χειριστηρίου; (&H)",
+                                                    ID_INPUT_SHOWPOSITIONS
+            MENUITEM "Αυτοκεντραρισμένα χειριστήρια; (&N)",
+                                                    ID_INPUT_SPRINGLOADED
+            MENUITEM "Eναλλαγμένα; (&S)\tCtrl+J, Alt+J", ID_INPUT_SWAPPED
             MENUITEM SEPARATOR
             MENUITEM "Cali&brate...",               ID_INPUT_CALIBRATE
-            MENUITEM "??ad??ta?? ???µp??? ?e???st?????... (&A)", ID_INPUT_REARRANGE
-            MENUITEM "?pa?ap??sd????sµ?? p???t???... (&R)\tCtrl+Shift+8", ID_INPUT_REDEFINE
-            MENUITEM "??a?s??s?a... (&E)",          ID_INPUT_SENSITIVITY
+            MENUITEM "Αναδιάταξη κουμπιών χειριστηρίου... (&A)",
+                                                    ID_INPUT_REARRANGE
+            MENUITEM "Επαναπροσδιορισμός πλήκτρων... (&R)\tCtrl+Shift+8",
+                                                    ID_INPUT_REDEFINE
+            MENUITEM "Ευαισθησία... (&E)",          ID_INPUT_SENSITIVITY
             MENUITEM SEPARATOR
-            MENUITEM "?a ep?t??peta? e?s?d?? µe µ?????? ?a?a?t??e?; (&P)", ID_INPUT_LOWERCASE
-            MENUITEM "?e?????sµ?? de??t?; (&C)",    ID_INPUT_CONFINE
+            MENUITEM "Να επιτρέπεται είσοδος με μικρούς χαρακτήρες; (&P)",
+                                                    ID_INPUT_LOWERCASE
+            MENUITEM "Περιορισμός δείκτη; (&C)",    ID_INPUT_CONFINE
             MENUITEM "&Erase deleted characters?",  ID_INPUT_ERASEDEL
-            MENUITEM "??sa???? ??µ?sµ?t?? a?t?µata; (&I)", ID_INPUT_AUTOCOIN
-            MENUITEM "?a?a????s? de?? p???t??? p??t????? st?? ep?s??pt?; (&M)", ID_INPUT_GUESTRMB
-            MENUITEM "??ast??f? ?a?a?t????; (&I)",  ID_VDU_COOMER
-            MENUITEM "???? p???t??????s??; (&Q)",   ID_INPUT_QUEUEKEYSTROKES
+            MENUITEM "Εισαγωγή νομισμάτων αυτόματα; (&I)", ID_INPUT_AUTOCOIN
+            MENUITEM "Παραχώρηση δεξί πλήκτρου ποντικιού στον επισκέπτη; (&M)",
+                                                    ID_INPUT_GUESTRMB
+            MENUITEM "Αναστροφή χαρακτήρων; (&I)",  ID_VDU_COOMER
+            MENUITEM "Ουρά πληκτρολόγησης; (&Q)",   ID_INPUT_QUEUEKEYSTROKES
             MENUITEM SEPARATOR
-            MENUITEM "???ta?? p???t???????? ????desp?t? (IBM PC) (&Y)", ID_INPUT_HOSTLAYOUT
-            MENUITEM "???ta?? p???t???????? EA 78ut4 (&K)", ID_INPUT_EALAYOUT
-            MENUITEM "???ta?? p???t???????? &Teletype", ID_INPUT_TTLAYOUT
+            MENUITEM "Διάταξη πληκτρολογίου οικοδεσπότη (IBM PC) (&Y)",
+                                                    ID_INPUT_HOSTLAYOUT
+            MENUITEM "Διάταξη πληκτρολογίου EA 78ut4 (&K)",
+                                                    ID_INPUT_EALAYOUT
+            MENUITEM "Διάταξη πληκτρολογίου &Teletype", ID_INPUT_TTLAYOUT
         END
-        POPUP "G??ssa (&N)"
+        POPUP "Γλώσσα (&N)"
         BEGIN
-            MENUITEM "??????? (&E)",                ID_LANGUAGE_ENG
-            MENUITEM "???a?d?? (&D)",               ID_LANGUAGE_HOL
-            MENUITEM "G????? (&F)",                 ID_LANGUAGE_FRA
-            MENUITEM "Ge?µa??? (&G)",               ID_LANGUAGE_GER
-            MENUITEM "e??????? (&K)",               ID_LANGUAGE_GRE
-            MENUITEM "?ta???? (&I)",                ID_LANGUAGE_ITA
+            MENUITEM "Αγγλικά (&E)",                ID_LANGUAGE_ENG
+            MENUITEM "Ολλανδός (&D)",               ID_LANGUAGE_HOL
+            MENUITEM "Γάλλος (&F)",                 ID_LANGUAGE_FRA
+            MENUITEM "Γερμανός (&G)",               ID_LANGUAGE_GER
+            MENUITEM "ελληνικά (&K)",               ID_LANGUAGE_GRE
+            MENUITEM "ιταλικά (&I)",                ID_LANGUAGE_ITA
             MENUITEM "&Polish",                     ID_LANGUAGE_POL
-            MENUITEM "??s???? (&R)",                ID_LANGUAGE_RUS
-            MENUITEM "?spa???? (&S)",               ID_LANGUAGE_SPA
+            MENUITEM "ρωσικός (&R)",                ID_LANGUAGE_RUS
+            MENUITEM "ισπανικά (&S)",               ID_LANGUAGE_SPA
         END
-        POPUP "??????µa (&M)"
+        POPUP "Μηχάνημα (&M)"
         BEGIN
             MENUITEM "&Emerson Arcadia 2001\tCtrl+1", ID_MACHINE_ARCADIA
             MENUITEM "&Interton VC 4000\tCtrl+2",   ID_MACHINE_INTERTON
-            MENUITEM "Elektor T&V Games Computer\tCtrl+3", ID_MACHINE_ELEKTOR
-            MENUITEM "??????µa ?as?sµ??? st? &PIPBUG\tCtrl+4", ID_MACHINE_PIPBUG
-            MENUITEM "??????µa ?as?sµ??? st? &BINBUG\tCtrl+5", ID_MACHINE_BINBUG
-            MENUITEM "&Signetics Instructor 50\tCtrl+6", ID_MACHINE_INSTRUCTOR
+            MENUITEM "Elektor T&V Games Computer\tCtrl+3",
+                                                    ID_MACHINE_ELEKTOR
+            MENUITEM "Μηχάνημα βασισμένο στο &PIPBUG\tCtrl+4",
+                                                    ID_MACHINE_PIPBUG
+            MENUITEM "Μηχάνημα βασισμένο στο &BINBUG\tCtrl+5",
+                                                    ID_MACHINE_BINBUG
+            MENUITEM "&Signetics Instructor 50\tCtrl+6",
+                                                    ID_MACHINE_INSTRUCTOR
             MENUITEM "Signetics T&WIN\tCtrl+7",     ID_MACHINE_TWIN
             MENUITEM "&Central Data 2650\tCtrl+8",  ID_MACHINE_CD2650
             MENUITEM "PHUNS&Y\tCtrl+9",             ID_MACHINE_PHUNSY
@@ -17178,110 +17388,110 @@ BEGIN
             MENUITEM SEPARATOR
             MENUITEM "AY-3-8&500/8550\tCtrl+Shift+F8", ID_MACHINE_8550
             MENUITEM "AY-3-8&600\tCtrl+Shift+F9",   ID_MACHINE_8600
-            MENUITEM "VTech Type-&right\tCtrl+Shift+F11", ID_MACHINE_TYPERIGHT
+            MENUITEM "VTech Type-&right\tCtrl+Shift+F11",
+                                                    ID_MACHINE_TYPERIGHT
         END
-        POPUP "???? (&U)"
+        POPUP "Ήχος (&U)"
         BEGIN
-            MENUITEM "&??e???p???µ????;\tCtrl+U",   ID_SOUND_ENABLED
+            MENUITEM "&Ενεργοποιημένος;\tCtrl+U",   ID_SOUND_ENABLED
             MENUITEM SEPARATOR
-            MENUITEM "???p?p???s?... (&J)\tCtrl+Shift+Semicolon", ID_SOUND_ADJUST
+            MENUITEM "Τροποποίηση... (&J)\tCtrl+Shift+Semicolon",
+                                                    ID_SOUND_ADJUST
             MENUITEM SEPARATOR
-            MENUITEM "???? t???t?p??; (&A)",        ID_SOUND_AMBIENT
-            MENUITEM "S??t???sµ?? t????; (&R)",     ID_SOUND_RETUNE
+            MENUITEM "Ήχοι τηλέτυπου; (&A)",        ID_SOUND_AMBIENT
+            MENUITEM "Συντονισμός τόνων; (&R)",     ID_SOUND_RETUNE
         END
-        POPUP "?a??t?ta (&P)"
+        POPUP "Ταχύτητα (&P)"
         BEGIN
-            MENUITEM "???p?p???s?... (&J)",         ID_SPEED_ADJUST
+            MENUITEM "Τροποποίηση... (&J)",         ID_SPEED_ADJUST
             MENUITEM SEPARATOR
-            MENUITEM "?a?s?; (&D)\tPause",          ID_SPEED_PAUSED
-            MENUITEM "&??t?µat? pa?s? ?ta? e??a? a?e?e???;", ID_SPEED_AUTOPAUSE
+            MENUITEM "Παύση; (&D)\tPause",          ID_SPEED_PAUSED
+            MENUITEM "&Αυτόματη παύση όταν είναι ανενεργό;",
+                                                    ID_SPEED_AUTOPAUSE
             MENUITEM SEPARATOR
-            MENUITEM "??????? 50/60 ???; (&X)",     ID_SPEED_EXACT
-            MENUITEM "???? ???µ?? a?a???s??; (&R)", ID_SPEED_LIMIT
+            MENUITEM "Ακριβώς 50/60 ΚΤΔ; (&X)",     ID_SPEED_EXACT
+            MENUITEM "Όριο ρυθμού ανανέωσης; (&R)", ID_SPEED_LIMIT
             MENUITEM "&Turbo;\tCtrl+T, Alt+W",      ID_SPEED_TURBO
             MENUITEM SEPARATOR
             MENUITEM "&NTSC\tCtrl+[",               ID_SPEED_NTSC
             MENUITEM "&PAL\tCtrl+]",                ID_SPEED_PAL
             MENUITEM SEPARATOR
-            MENUITEM "&High ???te?a??t?ta",         ID_SPEED_HIGHPRI
-            MENUITEM "N&ormal ???te?a??t?ta",       ID_SPEED_NORMALPRI
-            MENUITEM "&Low ???te?a??t?ta",          ID_SPEED_LOWPRI
+            MENUITEM "&High Προτεραιότητα",         ID_SPEED_HIGHPRI
+            MENUITEM "N&ormal Προτεραιότητα",       ID_SPEED_NORMALPRI
+            MENUITEM "&Low Προτεραιότητα",          ID_SPEED_LOWPRI
         END
         POPUP "&Sprites"
         BEGIN
-            MENUITEM "?????e?s? s??????s??; (&C)\tCtrl+L", ID_SPRITES_COLLISIONS
+            MENUITEM "Ανίχνευση σύγκρουσης; (&C)\tCtrl+L",
+                                                    ID_SPRITES_COLLISIONS
             MENUITEM SEPARATOR
-            MENUITEM "S???eta (&M)",                ID_DEMULTIPLEX_MULTIPLEX
-            MENUITEM "??afa?? (&T)",                ID_DEMULTIPLEX_TRANSPARENT
-            MENUITEM "?d?afa?? (&O)",               ID_DEMULTIPLEX_OPAQUE
+            MENUITEM "Σύνθετα (&M)",                ID_DEMULTIPLEX_MULTIPLEX
+            MENUITEM "Διαφανή (&T)",                ID_DEMULTIPLEX_TRANSPARENT
+
+            MENUITEM "Αδιαφανή (&O)",               ID_DEMULTIPLEX_OPAQUE
         END
-        POPUP "?????µata (&T)"
+        POPUP "Βοηθήματα (&T)"
         BEGIN
-            MENUITEM "¶pe??e? ????; (&L)",          ID_CHEATS_LIVES
-            MENUITEM "¶pe??? e????e?a; (&T)",       ID_CHEATS_TIME
-            MENUITEM "???at?t?ta; (&I)",            ID_CHEATS_INVINCIBILITY
+            MENUITEM "¶πειρες ζωές; (&L)",          ID_CHEATS_LIVES
+            MENUITEM "¶πειρη ενέργεια; (&T)",       ID_CHEATS_TIME
+            MENUITEM "Αορατότητα; (&I)",            ID_CHEATS_INVINCIBILITY
             MENUITEM SEPARATOR
-            MENUITEM "?a???e??? ep?p?d?? (&S)\tCtrl+Shift+`", ID_CHEATS_LEVELSKIP
+            MENUITEM "Παράλειψη επιπέδου (&S)\tCtrl+Shift+`",
+                                                    ID_CHEATS_LEVELSKIP
         END
-        POPUP "????da p??????? (&V)"
+        POPUP "Μονάδα προβολής (&V)"
         BEGIN
             MENUITEM "&Elekterminal",               ID_VDU_ELEKTERMINAL
-            MENUITEM "Low Cost VDU (&32-st??e?)",   ID_VDU_LCVDU_NARROW
-            MENUITEM "Low Cost VDU (&64-st??e?)",   ID_VDU_LCVDU_WIDE
+            MENUITEM "Low Cost VDU (&32-στήλες)",   ID_VDU_LCVDU_NARROW
+            MENUITEM "Low Cost VDU (&64-στήλες)",   ID_VDU_LCVDU_WIDE
             MENUITEM "&Radio Bulletin",             ID_VDU_RADIOBULLETIN
             MENUITEM "&SVT-100",                    ID_VDU_SVT100
             MENUITEM "&VT100",                      ID_VDU_VT100
             MENUITEM SEPARATOR
             MENUITEM "&ASCII",                      ID_VDU_ASCII
             MENUITEM "&Chessmen",                   ID_VDU_CHESSMEN
-            MENUITEM "?e?? (&L)",                   ID_VDU_LOWERCASE
+            MENUITEM "Πεζά (&L)",                   ID_VDU_LOWERCASE
         END
     END
-    POPUP "????e?a (&H)"
+    POPUP "Βοήθεια (&H)"
     BEGIN
-        MENUITEM "?????f???e? pa????d???... (&I)\tCtrl+Shift+7", ID_HELP_GAMEINFO
-        MENUITEM "?e???st???a/p??t??a ?p?????st?... (&P)\tCtrl+G", ID_HELP_PADS
-        MENUITEM "????t??????? ?p?????st?... (&K)\tCtrl+K", ID_HELP_KYBD
-        MENUITEM "??d??e?... (&O)",             ID_HELP_OPCODES
+        MENUITEM "Πληροφορίες παιχνιδιού... (&I)\tCtrl+Shift+7",
+                                                ID_HELP_GAMEINFO
+        MENUITEM "Χειριστήρια/ποντίκα υπολογιστή... (&P)\tCtrl+G",
+                                                ID_HELP_PADS
+        MENUITEM "Πληκτρολόγιο υπολογιστή... (&K)\tCtrl+K", ID_HELP_KYBD
+        MENUITEM "Κώδικες... (&O)",             ID_HELP_OPCODES
         MENUITEM SEPARATOR
-        MENUITEM "??d???p???s? ????e?a?... (&C)", ID_HELP_CODINGGUIDE
-        MENUITEM "????e?a pa????d???... (&G)",  ID_HELP_GAMINGGUIDE
-        MENUITEM "?d???e?... (&M)",             ID_HELP_MANUAL
+        MENUITEM "Κωδικοποίηση βοήθειας... (&C)", ID_HELP_CODINGGUIDE
+        MENUITEM "Βοήθεια παιχνιδιού... (&G)",  ID_HELP_GAMINGGUIDE
+        MENUITEM "Οδηγίες... (&M)",             ID_HELP_MANUAL
         MENUITEM SEPARATOR
-        MENUITEM "??e???? ??a e??µe??se??... (&U)", ID_HELP_UPDATE
+        MENUITEM "?λεγχος για ενημερώσεις... (&U)", ID_HELP_UPDATE
         MENUITEM SEPARATOR
-        MENUITEM "?e?? Win&Arcadia...\tCtrl+Shift+/", ID_HELP_ABOUT
+        MENUITEM "Περί Win&Arcadia...\tCtrl+Shift+/", ID_HELP_ABOUT
     END
     MENUITEM "&RetroAchievements",          ID_EMULATOR_CHEEVOS
 END
 
-IDR_TRAYMENU_GRE MENU 
+IDR_POPUPMENU_GRE MENU DISCARDABLE
 BEGIN
     POPUP "Menu"
     BEGIN
-        MENUITEM "?a?s?;",                      ID_SPEED_PAUSED
-        MENUITEM SEPARATOR
-        MENUITEM "Uniconify",                   ID_FILE_UNICONIFY
-        MENUITEM "Exit",                        ID_FILE_EXIT
-    END
-END
-
-IDR_POPUPMENU_GRE MENU 
-BEGIN
-    POPUP "Menu"
-    BEGIN
-        POPUP "???as?a (&F)"
+        POPUP "Εργασία (&F)"
         BEGIN
-            MENUITEM "?pa?af??? st? pa????d? (&G)\tF5, Alt+R", ID_FILE_RESET
-            MENUITEM "?etap?d?s? st? BIOS (&J)\tCtrl+Comma, Shift+F5", ID_FILE_RESETTOMONITOR
-            MENUITEM "?pa?ap??et??µas?a µ??a??? (&T)", ID_FILE_REINITIALIZE
+            MENUITEM "Επαναφορά στο παιχνίδι (&G)\tF5, Alt+R", ID_FILE_RESET
+            MENUITEM "Μεταπήδηση στο BIOS (&J)\tCtrl+Comma, Shift+F5",
+                                                    ID_FILE_RESETTOMONITOR
+            MENUITEM "Επαναπροετοιμασία μηχανής (&T)", ID_FILE_REINITIALIZE
             MENUITEM SEPARATOR
-            MENUITEM "?????µa... (&O)\tCtrl+O",     ID_FILE_OPEN
-            MENUITEM "??ast??f? (&R)\tCtrl+R",      ID_FILE_REVERT
-            MENUITEM "?at?stas? ???????? f??t?s?? (&Q)\tCtrl+Shift+9, Alt+L", ID_FILE_QUICKLOAD
+            MENUITEM "Άνοιγμα... (&O)\tCtrl+O",     ID_FILE_OPEN
+            MENUITEM "Αναστροφή (&R)\tCtrl+R",      ID_FILE_REVERT
+            MENUITEM "Κατάσταση γρήγορης φόρτωσης (&Q)\tCtrl+Shift+9, Alt+L",
+                                                    ID_FILE_QUICKLOAD
             MENUITEM SEPARATOR
-            MENUITEM "?p????e?s? ?at?stas? ??... (&S)...\tCtrl+S", ID_FILE_SAVESNP
-            POPUP "?p????e?s? e????a? ?? (&N)"
+            MENUITEM "Αποθήκευση Κατάσταση ως... (&S)...\tCtrl+S",
+                                                    ID_FILE_SAVESNP
+            POPUP "Αποθήκευση εικόνας ως (&N)"
             BEGIN
                 MENUITEM "&BMP...\tCtrl+Y",             ID_FILE_SAVEBMP
                 MENUITEM "&GIF...",                     ID_FILE_SAVEGIF
@@ -17291,72 +17501,79 @@ BEGIN
                 MENUITEM "&PNG...",                     ID_FILE_SAVEPNG
                 MENUITEM "&TIFF...",                    ID_FILE_SAVETIFF
                 MENUITEM SEPARATOR
-                MENUITEM "?e?µe?? A&SCII...",           ID_FILE_SAVEASCII
+                MENUITEM "Κείμενο A&SCII...",           ID_FILE_SAVEASCII
                 MENUITEM "AS&M...",                     ID_FILE_SAVEASM
             END
-            MENUITEM "?at?stas? ???????? ap????e?s?? (&U)\tCtrl+Shift+0, Alt+S", ID_FILE_QUICKSAVE
+            MENUITEM "Κατάσταση γρήγορης αποθήκευσης (&U)\tCtrl+Shift+0, Alt+S",
+                                                    ID_FILE_QUICKSAVE
             MENUITEM SEPARATOR
-            MENUITEM "??e???? pa????d???... (&A)",  ID_FILE_AUDIT
-            MENUITEM "?ata????s? t?p?? a??e???... (&Y)", ID_FILE_REGISTER
+            MENUITEM "Έλεγχος παιχνιδιών... (&A)",  ID_FILE_AUDIT
+            MENUITEM "Καταχώρηση τύπων αρχείου... (&Y)", ID_FILE_REGISTER
             MENUITEM SEPARATOR
-            MENUITEM "??????p???s? (&I)\tCtrl+F12", ID_FILE_ICONIFY
-            MENUITEM "???d?? (&X)\tShift+Esc",      ID_FILE_EXIT
+            MENUITEM "Εικονοποίηση (&I)\tCtrl+F12", ID_FILE_ICONIFY
+            MENUITEM "Έξοδος (&X)\tShift+Esc",      ID_FILE_EXIT
         END
-        POPUP "?pe?e??as?a (&E)"
+        POPUP "Επεξεργασία (&E)"
         BEGIN
-            MENUITEM "???µa... (&M)\tCtrl+Shift+3", ID_TOOLS_MEMORY
-            MENUITEM "?pe?e??ast?? pa??tta?... (&P)\tCtrl+Shift+4", ID_TOOLS_PALETTE
-            MENUITEM "????? (&S)",                  ID_TOOLS_SCREENEDITOR
-            MENUITEM "Spr&ites/?a?a?t??e?...\tCtrl+Shift+5", ID_TOOLS_SPRITES
+            MENUITEM "Μνήμα... (&M)\tCtrl+Shift+3", ID_TOOLS_MEMORY
+            MENUITEM "Επεξεργαστής παλέττας... (&P)\tCtrl+Shift+4",
+                                                    ID_TOOLS_PALETTE
+            MENUITEM "Οθόνη (&S)",                  ID_TOOLS_SCREENEDITOR
+            MENUITEM "Spr&ites/χαρακτήρες...\tCtrl+Shift+5",
+                                                    ID_TOOLS_SPRITES
             MENUITEM SEPARATOR
-            MENUITEM "??t???af? e????a? (&C)\tCtrl+C", ID_EDIT_COPY
-            MENUITEM "??t???af? ???? t?? ?e?µ???? (&T)", ID_EDIT_COPYTEXT
-            MENUITEM "?p??????s? ?e?µ???? (&P)\tCtrl+V", ID_EDIT_PASTETEXT
+            MENUITEM "Αντιγραφή εικόνας (&C)\tCtrl+C", ID_EDIT_COPY
+            MENUITEM "Αντιγραφή όλου του κειμένου (&T)", ID_EDIT_COPYTEXT
+            MENUITEM "Επικόλληση κειμένου (&P)\tCtrl+V", ID_EDIT_PASTETEXT
             MENUITEM SEPARATOR
-            MENUITEM "?a?a??sµ?? p???e???? (&E)",   ID_EDIT_EMPTYCLIPBOARD
+            MENUITEM "Καθαρισμός πρόχειρου (&E)",   ID_EDIT_EMPTYCLIPBOARD
         END
-        POPUP "??????? (&V)"
+        POPUP "Προβολή (&V)"
         BEGIN
-            MENUITEM "???a?a? ?????? s???... (&H)\tCtrl+Shift+1", ID_VIEW_HISCORES
+            MENUITEM "Πίνακας υψηλών σκόρ... (&H)\tCtrl+Shift+1",
+                                                    ID_VIEW_HISCORES
             MENUITEM SEPARATOR
             MENUITEM "Debu&gger?\tCtrl+/",          ID_VIEW_DEBUGGER
             MENUITEM "&Menu bar?\tCtrl+M",          ID_VIEW_MENU
-            MENUITEM "?e??t??; (&P)\tCtrl+X",       ID_VIEW_POINTER
-            MENUITEM "?????a µp??a; (&I)\tCtrl+I",  ID_VIEW_SIDEBAR
-            MENUITEM "?p??a ?at?stas??; (&W)\tCtrl+D", ID_VIEW_STATUS
-            MENUITEM "?p??a t?t???; (&T)\tCtrl+E",  ID_VIEW_TITLE
-            MENUITEM "?p??a e??a?e???; (&L)\tCtrl+H", ID_VIEW_TOOL
+            MENUITEM "Δείκτης; (&P)\tCtrl+X",       ID_VIEW_POINTER
+            MENUITEM "Πλάγια μπάρα; (&I)\tCtrl+I",  ID_VIEW_SIDEBAR
+            MENUITEM "Μπάρα κατάστασης; (&W)\tCtrl+D", ID_VIEW_STATUS
+            MENUITEM "Μπάρα τίτλου; (&T)\tCtrl+E",  ID_VIEW_TITLE
+            MENUITEM "Μπάρα εργαλείων; (&L)\tCtrl+H", ID_VIEW_TOOL
             MENUITEM SEPARATOR
-            MENUITEM "??s?µat?µ??a pa????d?a; (&B)", ID_VIEW_BUILTIN
-            POPUP "?a????µ?s? p????a? µp??a? p??? (&D)"
+            MENUITEM "Ενσωματωμένα παιχνίδια; (&B)", ID_VIEW_BUILTIN
+            POPUP "Ταξινόμηση πλάγιας μπάρας προς (&D)"
             BEGIN
                 MENUITEM "Game/directory &name",        ID_SORTBY_NAME
                 MENUITEM "&Machine",                    ID_SORTBY_MACHINE
             END
             MENUITEM SEPARATOR
-            POPUP "??????? ta??t?ta? ?? (&X)"
+            POPUP "Προβολή ταχύτητας ως (&X)"
             BEGIN
-                MENUITEM "?a?? t? de?te???ept? (&F)",   ID_INDICATOR_FPS
+                MENUITEM "Καρέ το δευτερόλεπτο (&F)",   ID_INDICATOR_FPS
                 MENUITEM "&kHz",                        ID_INDICATOR_KHZ
-                MENUITEM "??s?st? (&P)",                ID_INDICATOR_PERCENT
+                MENUITEM "Ποσοστό (&P)",                ID_INDICATOR_PERCENT
             END
         END
-        POPUP "?a???e?t???? (&M)"
+        POPUP "Μακροεντολές (&M)"
         BEGIN
-            MENUITEM "??a??? ?ata??af??... (&R)\tCtrl+Shift+[", ID_MACRO_STARTRECORDING
-            MENUITEM "?pa?e?????s? a?apa?a????? (&P)", ID_MACRO_RESTARTPLAYBACK
-            MENUITEM "??a??p? e???af??/a?apa?a????? (&T)\tCtrl+Shift+]", ID_MACRO_STOP
+            MENUITEM "Έναρξη καταγραφής... (&R)\tCtrl+Shift+[",
+                                                    ID_MACRO_STARTRECORDING
+            MENUITEM "Επανεκκίνηση αναπαραγωγής (&P)",
+                                                    ID_MACRO_RESTARTPLAYBACK
+            MENUITEM "Διακοπή εγγραφής/αναπαραγωγής (&T)\tCtrl+Shift+]",
+                                                    ID_MACRO_STOP
             MENUITEM SEPARATOR
-            MENUITEM "?pa?????? a?apa?a?????; (&L)", ID_MACRO_LOOP
+            MENUITEM "Επανάληψη αναπαραγωγής; (&L)", ID_MACRO_LOOP
             MENUITEM SEPARATOR
-            POPUP "?a?a???? ?????µe??? s?ed??? (&A)"
+            POPUP "Παραγωγή κινούμενων σχεδίων (&A)"
             BEGIN
                 MENUITEM "&GIF",                        ID_MACRO_GIF
                 MENUITEM "&IFF ANIM",                   ID_MACRO_IFFANIMS
                 MENUITEM "&MNG",                        ID_MACRO_MNG
                 MENUITEM "&PNG",                        ID_MACRO_APNG
             END
-            POPUP "?a?a???? ???? (&S)"
+            POPUP "Παραγωγή ήχων (&S)"
             BEGIN
                 MENUITEM "IFF &8SVX/16SV",              ID_MACRO_8SVX
                 MENUITEM "IFF &AIFF (Audio IFF)",       ID_MACRO_AIFF
@@ -17366,14 +17583,17 @@ BEGIN
                 MENUITEM "&WAV",                        ID_MACRO_WAV
                 MENUITEM "&YM",                         ID_MACRO_YM
             END
-            MENUITEM "?a?a???? ?at? t?? a?apa?a????; (&G)", ID_MACRO_GENERATE
+            MENUITEM "Παραγωγή κατά την αναπαραγωγή; (&G)",
+                                                    ID_MACRO_GENERATE
             MENUITEM SEPARATOR
-            MENUITEM "??t??es? d?sµ?? e?t???? RE&XX...\tCtrl+.", ID_MACRO_RUNREXX
-            MENUITEM "?pa?????? te?. se?a???? (&E)\tCtrl+Shift+.", ID_MACRO_REPEATREXX
+            MENUITEM "Εκτέλεση δέσμης εντολών RE&XX...\tCtrl+.",
+                                                    ID_MACRO_RUNREXX
+            MENUITEM "Επανάληψη τελ. σεναρίου (&E)\tCtrl+Shift+.",
+                                                    ID_MACRO_REPEATREXX
         END
-        POPUP "?p?sfa?µat?t? (&D)"
+        POPUP "Αποσφαλματωτή (&D)"
         BEGIN
-            POPUP "Ge???? (&G)"
+            POPUP "Γενικά (&G)"
             BEGIN
                 MENUITEM """<message>",                 ID_DEBUG_QUOTES
                 MENUITEM "CLEARCOV",                    ID_DEBUG_CLEARCOV
@@ -17382,43 +17602,52 @@ BEGIN
                 MENUITEM "SAY|SPEAK|SPK <message>",     ID_DEBUG_SAY
                 MENUITEM "SYS|SYSTEM",                  ID_DEBUG_SYSTEM
             END
-            POPUP "??t???? a??e??? (&F)"
+            POPUP "Εντολές αρχείου (&F)"
             BEGIN
                 MENUITEM "*<command>",                  ID_DEBUG_ASTERISK
                 MENUITEM "ASM <filename>",              ID_DEBUG_ASM
-                MENUITEM "DISGAME [<start-addr> <end-addr>] [<filename>]", ID_DEBUG_DISGAME
+                MENUITEM "DISGAME [<start-addr> <end-addr>] [<filename>]",
+                                                        ID_DEBUG_DISGAME
                 MENUITEM "ED|EDIT <filename>",          ID_DEBUG_EDIT
                 MENUITEM "LOADBIN <start-addr> <filename>", ID_DEBUG_LOAD
-                MENUITEM "SAVEAOF|SAVEEOF <start-addr> <end-addr> [<filename> [<game-start> [<block-size>]]]", ID_DEBUG_SAVEAOF
-                MENUITEM "SAVEBIN <start-addr> <end-addr> <filename>", ID_DEBUG_SAVE
-                MENUITEM "SAVEBPNF <start-addr> <end-addr> <filename>", ID_DEBUG_SAVEBPNF
-                MENUITEM "SAVECMD|SAVEIMAG|SAVEMOD <start-addr> <end-addr> [<filename> [<game-start>]]", ID_DEBUG_SAVECMD
-                MENUITEM "SAVEHEX <start-addr> <end-addr> <filename>", ID_DEBUG_SAVEHEX
+                MENUITEM "SAVEAOF|SAVEEOF <start-addr> <end-addr> [<filename> [<game-start> [<block-size>]]]",
+                                                        ID_DEBUG_SAVEAOF
+                MENUITEM "SAVEBIN <start-addr> <end-addr> <filename>",
+                                                        ID_DEBUG_SAVE
+                MENUITEM "SAVEBPNF <start-addr> <end-addr> <filename>",
+                                                        ID_DEBUG_SAVEBPNF
+                MENUITEM "SAVECMD|SAVEIMAG|SAVEMOD <start-addr> <end-addr> [<filename> [<game-start>]]",
+                                                        ID_DEBUG_SAVECMD
+                MENUITEM "SAVEHEX <start-addr> <end-addr> <filename>",
+                                                        ID_DEBUG_SAVEHEX
                 MENUITEM "SAVESMS <end-addr> <filename>", ID_DEBUG_SAVESMS
-                MENUITEM "SAVETVC <start-addr> <end-addr> [<filename> [<game-start>]]", ID_DEBUG_SAVETVC
+                MENUITEM "SAVETVC <start-addr> <end-addr> [<filename> [<game-start>]]",
+                                                        ID_DEBUG_SAVETVC
             END
-            POPUP "??s??ta (&K)"
+            POPUP "Δισκέτα (&K)"
             BEGIN
                 MENUITEM "DEL|DELETE <filename>",       ID_DEBUG_DEL
                 MENUITEM "DIR|LD|LDIR",                 ID_DEBUG_DIR
                 MENUITEM "EXTRACT [<filename>]",        ID_DEBUG_EXTRACT
                 MENUITEM "INJECT <filename>",           ID_DEBUG_INJECT
                 MENUITEM "REN|RENAME <oldname> <newname>", ID_DEBUG_REN
-                MENUITEM "SWAPDISKS <1st-drive> <2nd-drive>", ID_DEBUG_SWAPDISKS
+                MENUITEM "SWAPDISKS <1st-drive> <2nd-drive>",
+                                                        ID_DEBUG_SWAPDISKS
                 MENUITEM SEPARATOR
                 MENUITEM "DRIVE 0",                     ID_DEBUG_DRIVE_0
                 MENUITEM "DRIVE 1",                     ID_DEBUG_DRIVE_1
                 MENUITEM "DRIVE 2",                     ID_DEBUG_DRIVE_2
                 MENUITEM "DRIVE 3",                     ID_DEBUG_DRIVE_3
             END
-            POPUP "?pe?e??as?a (&E)"
+            POPUP "Επεξεργασία (&E)"
             BEGIN
                 MENUITEM "DOKE <address> [<value>]",    ID_DEBUG_DOKE
                 MENUITEM "E|POKE [<address> [<value>]]", ID_DEBUG_POKE
                 MENUITEM "FPOKE <address> <value>",     ID_DEBUG_FPOKE
-                MENUITEM "WRITEPORT <port>|CTRL|DATA <value>", ID_DEBUG_WRITEPORT
+                MENUITEM "WRITEPORT <port>|CTRL|DATA <value>",
+                                                        ID_DEBUG_WRITEPORT
             END
-            POPUP "??????? (&V)"
+            POPUP "Προβολή (&V)"
             BEGIN
                 MENUITEM "= [<address>]",               ID_DEBUG_EQUALS
                 MENUITEM "COVER [<reporttype>]",        ID_DEBUG_COVER
@@ -17427,7 +17656,8 @@ BEGIN
                 MENUITEM "ERROR <number>",              ID_DEBUG_ERROR
                 MENUITEM "FPEEK <start-addr> [<end-addr>]", ID_DEBUG_FPEEK
                 MENUITEM "HISTORY",                     ID_DEBUG_HISTORY
-                MENUITEM "IM [<start-addr> <end-addr>] [<filename>]", ID_DEBUG_IM
+                MENUITEM "IM [<start-addr> <end-addr>] [<filename>]",
+                                                        ID_DEBUG_IM
                 MENUITEM "LIST",                        ID_DEBUG_LIST
                 MENUITEM "READPORT <port>|CTRL|DATA",   ID_DEBUG_READPORT
                 MENUITEM SEPARATOR
@@ -17440,7 +17670,7 @@ BEGIN
                 MENUITEM "V|VIEW UDG",                  ID_DEBUG_VIEW_UDG
                 MENUITEM "V|VIEW XVI",                  ID_DEBUG_VIEW_XVI
             END
-            POPUP "?ata??af? (&L)"
+            POPUP "Καταγραφή (&L)"
             BEGIN
                 MENUITEM "L A",                         ID_DEBUG_L_A
                 MENUITEM "L B",                         ID_DEBUG_L_B
@@ -17453,7 +17683,7 @@ BEGIN
                 MENUITEM "PL",                          ID_DEBUG_PL
                 MENUITEM "T",                           ID_DEBUG_T
             END
-            POPUP "??t??es? (&R)"
+            POPUP "Εκτέλεση (&R)"
             BEGIN
                 MENUITEM "G|P [<address>]",             ID_DEBUG_G
                 MENUITEM "GI",                          ID_DEBUG_GI
@@ -17469,9 +17699,10 @@ BEGIN
                 MENUITEM "R R",                         ID_DEBUG_R_R
                 MENUITEM "R S",                         ID_DEBUG_R_S
             END
-            POPUP "S?µe?a d?a??p?? (&B)"
+            POPUP "Σημεία διακοπών (&B)"
             BEGIN
-                MENUITEM "BP <start-addr> [<end-addr>] [<addr/reg> <condition> <value>]", ID_DEBUG_BP
+                MENUITEM "BP <start-addr> [<end-addr>] [<addr/reg> <condition> <value>]",
+                                                        ID_DEBUG_BP
                 MENUITEM "BC [<start-addr> [<end-addr>]]", ID_DEBUG_BC
                 MENUITEM "BL",                          ID_DEBUG_BL
                 MENUITEM SEPARATOR
@@ -17479,11 +17710,13 @@ BEGIN
                 MENUITEM "FC [<start-addr> [<end-addr>]]", ID_DEBUG_FC
                 MENUITEM "FL",                          ID_DEBUG_FL
                 MENUITEM SEPARATOR
-                MENUITEM "IP [<start-port> [<end-port>] [<addr/reg> <condition> <value>]]", ID_DEBUG_IP
+                MENUITEM "IP [<start-port> [<end-port>] [<addr/reg> <condition> <value>]]",
+                                                        ID_DEBUG_IP
                 MENUITEM "IC [<start-port> [<end-port>]]", ID_DEBUG_IC
                 MENUITEM "IL",                          ID_DEBUG_IL
                 MENUITEM SEPARATOR
-                MENUITEM "WP <start-addr> [<end-addr>] [<addr/reg> <condition> <value>]", ID_DEBUG_WP
+                MENUITEM "WP <start-addr> [<end-addr>] [<addr/reg> <condition> <value>]",
+                                                        ID_DEBUG_WP
                 MENUITEM "WC [<start-addr> [<end-addr>]]", ID_DEBUG_WC
                 MENUITEM "WL",                          ID_DEBUG_WL
                 MENUITEM SEPARATOR
@@ -17494,28 +17727,35 @@ BEGIN
                 MENUITEM "WW SOME",                     ID_DEBUG_WW_SOME
                 MENUITEM "WW ALL",                      ID_DEBUG_WW_ALL
             END
-            POPUP "S?µ???a (&S)"
+            POPUP "Σύμβολα (&S)"
             BEGIN
                 MENUITEM "CLEARSYM [<label>]",          ID_DEBUG_CLEARSYM
-                MENUITEM "DEFSYM <label> <address> [C|D|P|U]", ID_DEBUG_DEFSYM
+                MENUITEM "DEFSYM <label> <address> [C|D|P|U]",
+                                                        ID_DEBUG_DEFSYM
                 MENUITEM "LOADSYM [<filename>]",        ID_DEBUG_LOADSYM
                 MENUITEM "SAVESYM <filename>",          ID_DEBUG_SAVESYM
             END
-            POPUP "???a?e?a (&T)"
+            POPUP "Εργαλεία (&T)"
             BEGIN
-                MENUITEM "CO|COMP <1st-start> <1st-end> <2nd-start>", ID_DEBUG_COMP
-                MENUITEM "COPY|MOVE <source-start> <source-end> <target-start>", ID_DEBUG_COPY
-                MENUITEM "FILL <start-addr> <end-addr> <value>", ID_DEBUG_FILL
-                MENUITEM "FIND [[<start-addr> <end-addr>] <value>]", ID_DEBUG_FIND
+                MENUITEM "CO|COMP <1st-start> <1st-end> <2nd-start>",
+                                                        ID_DEBUG_COMP
+                MENUITEM "COPY|MOVE <source-start> <source-end> <target-start>",
+                                                        ID_DEBUG_COPY
+                MENUITEM "FILL <start-addr> <end-addr> <value>",
+                                                        ID_DEBUG_FILL
+                MENUITEM "FIND [[<start-addr> <end-addr>] <value>]",
+                                                        ID_DEBUG_FIND
                 MENUITEM "REL <source-addr> [*]<target-addr>", ID_DEBUG_REL
-                MENUITEM "SWAP <1st-start> <1st-end> <2nd-start>", ID_DEBUG_SWAP
+                MENUITEM "SWAP <1st-start> <1st-end> <2nd-start>",
+                                                        ID_DEBUG_SWAP
                 MENUITEM "TRAIN [<value>]",             ID_DEBUG_TRAIN
             END
-            POPUP "?p?????? (&O)"
+            POPUP "Επιλογές (&O)"
             BEGIN
                 MENUITEM "BASE 2|% (binary)",           ID_DEBUG_BASE_BINARY
                 MENUITEM "BASE 8|@ (octal)",            ID_DEBUG_BASE_OCTAL
                 MENUITEM "BASE 10|! (decimal)",         ID_DEBUG_BASE_DECIMAL
+
                 MENUITEM "BASE 16|$ (hexadecimal)",     ID_DEBUG_BASE_HEX
                 MENUITEM SEPARATOR
                 MENUITEM "CPU 0 (2650/2650A)",          ID_DEBUG_CPU_0
@@ -17538,7 +17778,7 @@ BEGIN
                 MENUITEM "GR",                          ID_DEBUG_GR
                 MENUITEM "WARN",                        ID_DEBUG_WARN
             END
-            POPUP "G?af??? (&A)"
+            POPUP "Γραφικά (&A)"
             BEGIN
                 MENUITEM "DRAW 0",                      ID_DEBUG_DRAW_0
                 MENUITEM "DRAW 1",                      ID_DEBUG_DRAW_1
@@ -17551,59 +17791,75 @@ BEGIN
                 MENUITEM "SPR 2",                       ID_DEBUG_SPR_2
             END
             MENUITEM SEPARATOR
-            MENUITEM "?p?sfa?µat?t?? (&D)\tShift-Tab", ID_TOOLS_DEBUGGER
+            MENUITEM "Αποσφαλματωτής (&D)\tShift-Tab", ID_TOOLS_DEBUGGER
         END
-        POPUP "???a?e?a (&T)"
+        POPUP "Εργαλεία (&T)"
         BEGIN
-            MENUITEM "?p?t???s? CPU(s)... (&O)\tShift+F12", ID_TOOLS_MONITOR_CPUS
-            MENUITEM "?p?t???s? PS&Gs...\tCtrl+Shift+6", ID_TOOLS_MONITOR_PSGS
-            MENUITEM "?p?t???s? &UVI/PVI(s)...\tCtrl+`", ID_TOOLS_MONITOR_XVI
+            MENUITEM "Επιτήρηση CPU(s)... (&O)\tShift+F12",
+                                                    ID_TOOLS_MONITOR_CPUS
+            MENUITEM "Επιτήρηση PS&Gs...\tCtrl+Shift+6",
+                                                    ID_TOOLS_MONITOR_PSGS
+            MENUITEM "Επιτήρηση &UVI/PVI(s)...\tCtrl+`",
+                                                    ID_TOOLS_MONITOR_XVI
             MENUITEM SEPARATOR
-            MENUITEM "??µ????... (&K)",             ID_TOOLS_MUSIC
+            MENUITEM "Αρμόνιο... (&K)",             ID_TOOLS_MUSIC
             MENUITEM SEPARATOR
-            MENUITEM "??e???ste ?? d?a??µ?st??... (&E)", ID_FILE_SERVER
-            MENUITEM "S??de?e?te ?? pe??t??... (&Z)", ID_FILE_CLIENT
+            MENUITEM "Ενεργήστε ως διακομιστής... (&E)", ID_FILE_SERVER
+            MENUITEM "Συνδεθείτε ως πελάτης... (&Z)", ID_FILE_CLIENT
             MENUITEM SEPARATOR
             MENUITEM "&RetroAchievements?",         ID_TOOLS_CHEEVOS
         END
-        POPUP "?e??fe?e?a?? (&P)"
+        POPUP "Περιφερειακά (&P)"
         BEGIN
-            MENUITEM "?pe?e??ast?? d?a??pt? &DIP...\tCtrl+Shift+2", ID_TOOLS_DIPS
-            MENUITEM "?e???st???a... (&E)\tCtrl+W", ID_TOOLS_CONTROLS
+            MENUITEM "Επεξεργαστής διακόπτη &DIP...\tCtrl+Shift+2",
+                                                    ID_TOOLS_DIPS
+            MENUITEM "Χειριστήρια... (&E)\tCtrl+W", ID_TOOLS_CONTROLS
             MENUITEM SEPARATOR
-            POPUP "???ste?? ?e???st???? (&L)"
+            POPUP "Αριστερό χειριστήριο (&L)"
             BEGIN
-                MENUITEM "???t???/trackball (&M)",      ID_LEFT_TRACKBALL
-                MENUITEM "&1? ?e???st????",             ID_LEFT_1STDJOY
-                MENUITEM "&2? ?e???st????",             ID_LEFT_2NDDJOY
-                MENUITEM "????t??????? (&K)",           ID_LEFT_NONE
+                MENUITEM "Ποντίκι/trackball (&M)",      ID_LEFT_TRACKBALL
+                MENUITEM "&1ο χειριστήριο",             ID_LEFT_1STDJOY
+                MENUITEM "&2ο χειριστήριο",             ID_LEFT_2NDDJOY
+                MENUITEM "Πληκτρολόγιο (&K)",           ID_LEFT_NONE
                 MENUITEM SEPARATOR
                 MENUITEM "&Autofire;\tCtrl+B",          ID_LEFT_AUTOFIRE
-                MENUITEM "?? autofi&re apa?te? ???µp? ?e???st?????;", ID_LEFT_REQUIREBUTTON
-                MENUITEM "??a?a??asµ?? a??d?as??; (&F)", ID_LEFT_FORCEFEEDBACK
+                MENUITEM "Το autofi&re απαιτεί κουμπί χειριστηρίου;",
+                                                        ID_LEFT_REQUIREBUTTON
+
+                MENUITEM "Εξαναγκασμός ανάδρασης; (&F)",
+                                                        ID_LEFT_FORCEFEEDBACK
+
             END
-            POPUP "?e??? ?e???st???? (&R)"
+            POPUP "Δεξιό χειριστήριο (&R)"
             BEGIN
-                MENUITEM "???t???/trackball (&M)",      ID_RIGHT_TRACKBALL
-                MENUITEM "&1? ?e???st????",             ID_RIGHT_1STDJOY
-                MENUITEM "&2? ?e???st????",             ID_RIGHT_2NDDJOY
-                MENUITEM "????t??????? (&K)",           ID_RIGHT_NONE
+                MENUITEM "Ποντίκι/trackball (&M)",      ID_RIGHT_TRACKBALL
+                MENUITEM "&1ο χειριστήριο",             ID_RIGHT_1STDJOY
+                MENUITEM "&2ο χειριστήριο",             ID_RIGHT_2NDDJOY
+                MENUITEM "Πληκτρολόγιο (&K)",           ID_RIGHT_NONE
                 MENUITEM SEPARATOR
                 MENUITEM "&Autofire;\tCtrl+Z",          ID_RIGHT_AUTOFIRE
-                MENUITEM "?? autofi&re apa?te? ???µp? ?e???st?????;", ID_RIGHT_REQUIREBUTTON
-                MENUITEM "??a?a??asµ?? a??d?as??; (&F)", ID_RIGHT_FORCEFEEDBACK
+                MENUITEM "Το autofi&re απαιτεί κουμπί χειριστηρίου;",
+                                                        ID_RIGHT_REQUIREBUTTON
+
+                MENUITEM "Εξαναγκασμός ανάδρασης; (&F)",
+                                                        ID_RIGHT_FORCEFEEDBACK
+
             END
             MENUITEM SEPARATOR
-            MENUITEM "?aset?f???... (&T)",          ID_TOOLS_TAPEDECK
-            MENUITEM "?d???? d?s??ta?... (&F)\tCtrl+Equals", ID_TOOLS_FLOPPYDRIVE
-            MENUITEM "???µ??a????/?p?st?µ????? pe??fe?e?a??.... (&I)", ID_PERIPHERALS_INDUSTRIAL
-            MENUITEM "????da ???d??a?... (&A)",     ID_TOOLS_PAPERTAPE
-            MENUITEM "??t?p?t??... (&P)",           ID_TOOLS_PRINTER
+            MENUITEM "Κασετόφωνο... (&T)",          ID_TOOLS_TAPEDECK
+            MENUITEM "Οδηγός δισκέτας... (&F)\tCtrl+Equals",
+                                                    ID_TOOLS_FLOPPYDRIVE
+            MENUITEM "Βιομηχανικά/Επιστημονικά περιφερειακά.... (&I)",
+                                                    ID_PERIPHERALS_INDUSTRIAL
+
+            MENUITEM "Μονάδα κορδέλας... (&A)",     ID_TOOLS_PAPERTAPE
+            MENUITEM "Εκτυπωτής... (&P)",           ID_TOOLS_PRINTER
             MENUITEM SEPARATOR
             MENUITEM "Fuji&Net?",                   ID_PERIPHERALS_FUJINET
             MENUITEM "FujiNet &Web UI...",          ID_PERIPHERALS_FUJINETWEBUI
+            MENUITEM "FujiNet &host and port...",   ID_PERIPHERALS_FUJINETIP
         END
-        POPUP "???µ?se?? (&O)"
+        POPUP "Ρυθμίσεις (&O)"
         BEGIN
             POPUP "&BIOS"
             BEGIN
@@ -17633,24 +17889,25 @@ BEGIN
                 MENUITEM "&Mini-Monitor",               ID_BIOS_MINIMONITOR
                 MENUITEM "PHUNS&Y",                     ID_BIOS_PHUNSY
                 MENUITEM SEPARATOR
-                MENUITEM "?a???a (&N)",                 ID_BIOS_SELBST00
+                MENUITEM "Κανένα (&N)",                 ID_BIOS_SELBST00
                 MENUITEM "Selbstbaucomputer monitor 0.&9", ID_BIOS_SELBST09
                 MENUITEM "Selbstbaucomputer monitor &1.0", ID_BIOS_SELBST10
                 MENUITEM "Selbstbaucomputer monitor &2.0", ID_BIOS_SELBST20
             END
-            POPUP "???µata (&C)"
+            POPUP "Χρώματα (&C)"
             BEGIN
-                MENUITEM "????? t??µ????; (&A)",        ID_COLOURS_ARTEFACTS
-                MENUITEM "S????? f??t?; (&D)",          ID_COLOURS_DARKENBG
-                MENUITEM "???µ???s? s?µ?d? ??aµµ??; (&F)", ID_GRAPHICS_FLAGLINE
-                MENUITEM "??t?st??f? ??&?te?; (&V)",    ID_COLOURS_INVERSE
+                MENUITEM "Χωρίς τρέμουλο; (&A)",        ID_COLOURS_ARTEFACTS
+                MENUITEM "Σκούρο φόντο; (&D)",          ID_COLOURS_DARKENBG
+                MENUITEM "Εξομοίωση σημάδι γραμμής; (&F)",
+                                                        ID_GRAPHICS_FLAGLINE
+                MENUITEM "Αντίστροφο βί&ντεο; (&V)",    ID_COLOURS_INVERSE
                 MENUITEM SEPARATOR
-                MENUITEM "K?t???? st? µa??? (&B)",      ID_COLOURS_AMBER
-                MENUITEM "???s??? st? µa??? (&G)",      ID_COLOURS_GREEN
-                MENUITEM "??a???µ?s? t?? ???? (&Y)",    ID_COLOURS_GREYSCALE
-                MENUITEM "?a?a?? ???µata (&C)",         ID_COLOURS_PURE
-                MENUITEM "???µata &PVI",                ID_COLOURS_PVI
-                MENUITEM "???µata &UVI",                ID_COLOURS_UVI
+                MENUITEM "Kίτρινο στο μαύρο (&B)",      ID_COLOURS_AMBER
+                MENUITEM "Πράσινη στο μαύρο (&G)",      ID_COLOURS_GREEN
+                MENUITEM "Διαβάθμιση του γκρί (&Y)",    ID_COLOURS_GREYSCALE
+                MENUITEM "Καθαρά χρώματα (&C)",         ID_COLOURS_PURE
+                MENUITEM "Χρώματα &PVI",                ID_COLOURS_PVI
+                MENUITEM "Χρώματα &UVI",                ID_COLOURS_UVI
             END
             POPUP "&DOS"
             BEGIN
@@ -17670,24 +17927,33 @@ BEGIN
                 MENUITEM "&P1 DOS 1.1",                 ID_DOS_P1DOS
                 MENUITEM "Non&e",                       ID_DOS_NOCD2650DOS
             END
-            POPUP "???µ???t?? (&E)"
+            POPUP "Εξομοιωτής (&E)"
             BEGIN
-                MENUITEM "??t?µat? ap????e?s? pa????d???; (&A)", ID_EMULATOR_AUTOSAVE
-                MENUITEM "??e???? ??a e??µe??se?? ?at? t?? ??a???; (&H)", ID_EMULATOR_STARTUPUPDATES
-                MENUITEM "?p??e?a??s? st?? ???d?; (&C)", ID_EMULATOR_CONFIRM
-                MENUITEM "??????s? e?s?d??/e??d?? st?? ???s??a; (&E)", ID_LOG_CONSOLE
-                MENUITEM "??a?????s? e??µ???t?; (&Y)",  ID_EMULATOR_EMUID
-                MENUITEM "??a???st??? p????aµµa e?????s??; (&P)", ID_EMULATOR_POST
-                MENUITEM "???a?a µ??µ?; (&Z)",          ID_EMULATOR_RANDOMIZE
-                MENUITEM "??s??s? pa????d???; (&G)",    ID_EMULATOR_SENSEGAME
-                MENUITEM "Aif???s? soi?io??o eat? t?? aee???s?; (&S)", ID_EMULATOR_SHOWTOD
-                MENUITEM "???s? efa?µ???? ste?????; (&U)", ID_EMULATOR_USESTUBS
+                MENUITEM "Αυτόματη αποθήκευση παιχνιδιού; (&A)",
+                                                        ID_EMULATOR_AUTOSAVE
+                MENUITEM "?λεγχος για ενημερώσεις κατά την έναρξη; (&H)",
+                                                        ID_EMULATOR_STARTUPUPDATES
+
+                MENUITEM "Επιβεβαίωση στην έξοδο; (&C)", ID_EMULATOR_CONFIRM
+                MENUITEM "Προώθηση εισόδου/εξόδου στην κονσόλα; (&E)",
+                                                        ID_LOG_CONSOLE
+                MENUITEM "Αναγνώριση εξομοιωτή; (&Y)",  ID_EMULATOR_EMUID
+                MENUITEM "Διαγνωστικό πρόγραμμα εκκίνησης; (&P)",
+                                                        ID_EMULATOR_POST
+                MENUITEM "Τυχαία μνήμη; (&Z)",          ID_EMULATOR_RANDOMIZE
+
+                MENUITEM "Αίσθηση παιχνιδιού; (&G)",    ID_EMULATOR_SENSEGAME
+
+                MENUITEM "Aiφάνιση σoiβioλ?o eατά την aeeίνηση; (&S)",
+                                                        ID_EMULATOR_SHOWTOD
+                MENUITEM "Χρήση εφαρμογών στελέχου; (&U)",
+                                                        ID_EMULATOR_USESTUBS
                 MENUITEM SEPARATOR
-                MENUITEM "???s???? st? WinArca&dia.log", ID_LOG_APPEND
-                MENUITEM "?a????e?? W&inArcadia.log",   ID_LOG_IGNORE
-                MENUITEM "??t??at?stas? &WinArcadia.log", ID_LOG_REPLACE
+                MENUITEM "Προσθήκη στο WinArca&dia.log", ID_LOG_APPEND
+                MENUITEM "Παράβλεψη W&inArcadia.log",   ID_LOG_IGNORE
+                MENUITEM "Αντικατάσταση &WinArcadia.log", ID_LOG_REPLACE
                 MENUITEM SEPARATOR
-                MENUITEM "F??e???... (&T)",             ID_EMULATOR_PATHS
+                MENUITEM "Φάκελοι... (&T)",             ID_EMULATOR_PATHS
             END
             POPUP "&Filters"
             BEGIN
@@ -17696,79 +17962,105 @@ BEGIN
                 MENUITEM "S&cale2x/3x/4x",              ID_FILTERS_SCALE2X
                 MENUITEM "&None",                       ID_FILTERS_NONE
                 MENUITEM SEPARATOR
-                MENUITEM "G?aµµ?? s???s??; (&S)",       ID_GRAPHICS_SCANLINES
+                MENUITEM "Γραμμές σάρωσης; (&S)",       ID_GRAPHICS_SCANLINES
+
                 MENUITEM "S&tretch 4:3?",               ID_FILTERS_STRETCHWINDOWED
+
                 MENUITEM SEPARATOR
                 MENUITEM "N&o stretching",              ID_FILTERS_UNSTRETCHED
+
                 MENUITEM "Stretch &4:3",                ID_FILTERS_STRETCH43
                 MENUITEM "Stretch to &fit",             ID_FILTERS_STRETCHTOFIT
+
             END
-            POPUP "G?af??? (&G)"
+            POPUP "Γραφικά (&G)"
             BEGIN
-                MENUITEM "???e??? &1x\tCtrl+F1",        ID_GRAPHICS_1XSIZE
-                MENUITEM "???e??? &2x\tCtrl+F2",        ID_GRAPHICS_2XSIZE
-                MENUITEM "???e??? &3x\tCtrl+F3",        ID_GRAPHICS_3XSIZE
-                MENUITEM "???e??? &4x\tCtrl+F4",        ID_GRAPHICS_4XSIZE
-                MENUITEM "???e??? &5x\tCtrl+F5",        ID_GRAPHICS_5XSIZE
-                MENUITEM "???e??? &6x\tCtrl+F6",        ID_GRAPHICS_6XSIZE
+                MENUITEM "Μέγεθος &1x\tCtrl+F1",        ID_GRAPHICS_1XSIZE
+                MENUITEM "Μέγεθος &2x\tCtrl+F2",        ID_GRAPHICS_2XSIZE
+                MENUITEM "Μέγεθος &3x\tCtrl+F3",        ID_GRAPHICS_3XSIZE
+                MENUITEM "Μέγεθος &4x\tCtrl+F4",        ID_GRAPHICS_4XSIZE
+                MENUITEM "Μέγεθος &5x\tCtrl+F5",        ID_GRAPHICS_5XSIZE
+                MENUITEM "Μέγεθος &6x\tCtrl+F6",        ID_GRAPHICS_6XSIZE
                 MENUITEM SEPARATOR
                 MENUITEM "Be&zel?",                     ID_VDU_BEZEL
-                MENUITEM "??te??? pe?????; (&B)",       ID_GRAPHICS_USEMARGINS
-                MENUITEM "?a???µe??? ???s??a?; (&U)",   ID_VDU_BLINK
-                MENUITEM "??a??µa?s? ??????ta; (&J)",   ID_GRAPHICS_DEJITTER
+                MENUITEM "Εκτενής περιοχή; (&B)",       ID_GRAPHICS_USEMARGINS
+
+                MENUITEM "Παλλόμενος κέρσορας; (&U)",   ID_VDU_BLINK
+                MENUITEM "Διακύμανση ορίζοντα; (&J)",   ID_GRAPHICS_DEJITTER
                 MENUITEM "&Enhance skies?",             ID_GRAPHICS_SKIES
-                MENUITEM "G?µ?sµa d?at?µ??; (&I)",      ID_GRAPHICS_CORNERS
-                MENUITEM "????? ?????; (&F)\tAlt+Enter, Ctrl+F, F11", ID_GRAPHICS_FULLSCREEN
-                MENUITEM "Ste??; (&N)\tCtrl+N",         ID_GRAPHICS_NARROW
-                MENUITEM "?e??st??f? ??????; (&R)",     ID_GRAPHICS_ROTATE
+                MENUITEM "Γέμισμα διατομής; (&I)",      ID_GRAPHICS_CORNERS
+                MENUITEM "Πλήρη οθόνη; (&F)\tAlt+Enter, Ctrl+F, F11",
+                                                        ID_GRAPHICS_FULLSCREEN
+
+                MENUITEM "Στενά; (&N)\tCtrl+N",         ID_GRAPHICS_NARROW
+                MENUITEM "Περιστροφή οθόνης; (&R)",     ID_GRAPHICS_ROTATE
                 MENUITEM SEPARATOR
-                MENUITEM "S?ed?as? µ? a?aµ???? LED; (&T)", ID_GRAPHICS_UNLIT
-                MENUITEM "??????? &LED;",               ID_GRAPHICS_SHOWLEDS
+                MENUITEM "Σχεδίαση μη αναμένων LED; (&T)", ID_GRAPHICS_UNLIT
+                MENUITEM "Προβολή &LED;",               ID_GRAPHICS_SHOWLEDS
             END
-            POPUP "??sa???? (&I)"
+            POPUP "Εισαγωγή (&I)"
             BEGIN
-                MENUITEM "??a?????? ??a pa??t?; (&G)",  ID_INPUT_ANALOG
-                MENUITEM "??????? ??se?? ?e???st?????; (&H)", ID_INPUT_SHOWPOSITIONS
-                MENUITEM "??t??e?t?a??sµ??a ?e???st???a; (&N)", ID_INPUT_SPRINGLOADED
-                MENUITEM "E?a??a?µ??a; (&S)\tCtrl+J, Alt+J", ID_INPUT_SWAPPED
+                MENUITEM "Αναλογικό για παίκτη; (&G)",  ID_INPUT_ANALOG
+                MENUITEM "Προβολή θέσεων χειριστηρίου; (&H)",
+                                                        ID_INPUT_SHOWPOSITIONS
+
+                MENUITEM "Αυτοκεντραρισμένα χειριστήρια; (&N)",
+                                                        ID_INPUT_SPRINGLOADED
+
+                MENUITEM "Eναλλαγμένα; (&S)\tCtrl+J, Alt+J",
+                                                        ID_INPUT_SWAPPED
                 MENUITEM SEPARATOR
                 MENUITEM "Cali&brate...",               ID_INPUT_CALIBRATE
-                MENUITEM "??ad??ta?? ???µp??? ?e???st?????... (&A)", ID_INPUT_REARRANGE
-                MENUITEM "?pa?ap??sd????sµ?? p???t???... (&R)\tCtrl+Shift+8", ID_INPUT_REDEFINE
-                MENUITEM "??a?s??s?a... (&E)",          ID_INPUT_SENSITIVITY
+                MENUITEM "Αναδιάταξη κουμπιών χειριστηρίου... (&A)",
+                                                        ID_INPUT_REARRANGE
+                MENUITEM "Επαναπροσδιορισμός πλήκτρων... (&R)\tCtrl+Shift+8",
+                                                        ID_INPUT_REDEFINE
+                MENUITEM "Ευαισθησία... (&E)",          ID_INPUT_SENSITIVITY
                 MENUITEM SEPARATOR
-                MENUITEM "?a ep?t??peta? e?s?d?? µe µ?????? ?a?a?t??e?; (&P)", ID_INPUT_LOWERCASE
-                MENUITEM "?e?????sµ?? de??t?; (&C)",    ID_INPUT_CONFINE
+                MENUITEM "Να επιτρέπεται είσοδος με μικρούς χαρακτήρες; (&P)",
+                                                        ID_INPUT_LOWERCASE
+                MENUITEM "Περιορισμός δείκτη; (&C)",    ID_INPUT_CONFINE
                 MENUITEM "&Erase deleted characters?",  ID_INPUT_ERASEDEL
-                MENUITEM "??sa???? ??µ?sµ?t?? a?t?µata; (&I)", ID_INPUT_AUTOCOIN
-                MENUITEM "?a?a????s? de?? p???t??? p??t????? st?? ep?s??pt?; (&M)", ID_INPUT_GUESTRMB
-                MENUITEM "??ast??f? ?a?a?t????; (&I)",  ID_VDU_COOMER
-                MENUITEM "???? p???t??????s??; (&Q)",   ID_INPUT_QUEUEKEYSTROKES
+                MENUITEM "Εισαγωγή νομισμάτων αυτόματα; (&I)",
+                                                        ID_INPUT_AUTOCOIN
+                MENUITEM "Παραχώρηση δεξί πλήκτρου ποντικιού στον επισκέπτη; (&M)",
+                                                        ID_INPUT_GUESTRMB
+                MENUITEM "Αναστροφή χαρακτήρων; (&I)",  ID_VDU_COOMER
+                MENUITEM "Ουρά πληκτρολόγησης; (&Q)",   ID_INPUT_QUEUEKEYSTROKES
+
                 MENUITEM SEPARATOR
-                MENUITEM "???ta?? p???t???????? ????desp?t? (IBM PC) (&Y)", ID_INPUT_HOSTLAYOUT
-                MENUITEM "???ta?? p???t???????? EA 78ut4 (&K)", ID_INPUT_EALAYOUT
-                MENUITEM "???ta?? p???t???????? &Teletype", ID_INPUT_TTLAYOUT
+                MENUITEM "Διάταξη πληκτρολογίου οικοδεσπότη (IBM PC) (&Y)",
+                                                        ID_INPUT_HOSTLAYOUT
+                MENUITEM "Διάταξη πληκτρολογίου EA 78ut4 (&K)",
+                                                        ID_INPUT_EALAYOUT
+                MENUITEM "Διάταξη πληκτρολογίου &Teletype",
+                                                        ID_INPUT_TTLAYOUT
             END
-            POPUP "G??ssa (&N)"
+            POPUP "Γλώσσα (&N)"
             BEGIN
-                MENUITEM "??????? (&E)",                ID_LANGUAGE_ENG
-                MENUITEM "???a?d?? (&D)",               ID_LANGUAGE_HOL
-                MENUITEM "G????? (&F)",                 ID_LANGUAGE_FRA
-                MENUITEM "Ge?µa??? (&G)",               ID_LANGUAGE_GER
-                MENUITEM "e??????? (&K)",               ID_LANGUAGE_GRE
-                MENUITEM "?ta???? (&I)",                ID_LANGUAGE_ITA
+                MENUITEM "Αγγλικά (&E)",                ID_LANGUAGE_ENG
+                MENUITEM "Ολλανδός (&D)",               ID_LANGUAGE_HOL
+                MENUITEM "Γάλλος (&F)",                 ID_LANGUAGE_FRA
+                MENUITEM "Γερμανός (&G)",               ID_LANGUAGE_GER
+                MENUITEM "ελληνικά (&K)",               ID_LANGUAGE_GRE
+                MENUITEM "ιταλικά (&I)",                ID_LANGUAGE_ITA
                 MENUITEM "&Polish",                     ID_LANGUAGE_POL
-                MENUITEM "??s???? (&R)",                ID_LANGUAGE_RUS
-                MENUITEM "?spa???? (&S)",               ID_LANGUAGE_SPA
+                MENUITEM "ρωσικός (&R)",                ID_LANGUAGE_RUS
+                MENUITEM "ισπανικά (&S)",               ID_LANGUAGE_SPA
             END
-            POPUP "??????µa (&M)"
+            POPUP "Μηχάνημα (&M)"
             BEGIN
                 MENUITEM "&Emerson Arcadia 2001\tCtrl+1", ID_MACHINE_ARCADIA
                 MENUITEM "&Interton VC 4000\tCtrl+2",   ID_MACHINE_INTERTON
-                MENUITEM "Elektor T&V Games Computer\tCtrl+3", ID_MACHINE_ELEKTOR
-                MENUITEM "??????µa ?as?sµ??? st? &PIPBUG\tCtrl+4", ID_MACHINE_PIPBUG
-                MENUITEM "??????µa ?as?sµ??? st? &BINBUG\tCtrl+5", ID_MACHINE_BINBUG
-                MENUITEM "&Signetics Instructor 50\tCtrl+6", ID_MACHINE_INSTRUCTOR
+                MENUITEM "Elektor T&V Games Computer\tCtrl+3",
+                                                        ID_MACHINE_ELEKTOR
+                MENUITEM "Μηχάνημα βασισμένο στο &PIPBUG\tCtrl+4",
+                                                        ID_MACHINE_PIPBUG
+                MENUITEM "Μηχάνημα βασισμένο στο &BINBUG\tCtrl+5",
+                                                        ID_MACHINE_BINBUG
+                MENUITEM "&Signetics Instructor 50\tCtrl+6",
+                                                        ID_MACHINE_INSTRUCTOR
+
                 MENUITEM "Signetics T&WIN\tCtrl+7",     ID_MACHINE_TWIN
                 MENUITEM "&Central Data 2650\tCtrl+8",  ID_MACHINE_CD2650
                 MENUITEM "PHUNS&Y\tCtrl+9",             ID_MACHINE_PHUNSY
@@ -17777,102 +18069,123 @@ BEGIN
                 MENUITEM SEPARATOR
                 MENUITEM "&Astro Wars\tCtrl+Shift+F2",  ID_MACHINE_ASTROWARS
                 MENUITEM "Gala&xia\tCtrl+Shift+F3",     ID_MACHINE_GALAXIA
-                MENUITEM "&Laser Battle\tCtrl+Shift+F4", ID_MACHINE_LASERBATTLE
+                MENUITEM "&Laser Battle\tCtrl+Shift+F4",
+                                                        ID_MACHINE_LASERBATTLE
+
                 MENUITEM "La&zarian\tCtrl+Shift+F5",    ID_MACHINE_LAZARIAN
                 MENUITEM "Malzak &1\tCtrl+Shift+F6",    ID_MACHINE_M1
                 MENUITEM "Malzak &2\tCtrl+Shift+F7",    ID_MACHINE_M2
                 MENUITEM SEPARATOR
                 MENUITEM "AY-3-8&500/8550\tCtrl+Shift+F8", ID_MACHINE_8550
                 MENUITEM "AY-3-8&600\tCtrl+Shift+F9",   ID_MACHINE_8600
-                MENUITEM "VTech Type-&right\tCtrl+Shift+F11", ID_MACHINE_TYPERIGHT
+                MENUITEM "VTech Type-&right\tCtrl+Shift+F11",
+                                                        ID_MACHINE_TYPERIGHT
             END
-            POPUP "???? (&U)"
+            POPUP "Ήχος (&U)"
             BEGIN
-                MENUITEM "&??e???p???µ????;\tCtrl+U",   ID_SOUND_ENABLED
+                MENUITEM "&Ενεργοποιημένος;\tCtrl+U",   ID_SOUND_ENABLED
                 MENUITEM SEPARATOR
-                MENUITEM "???p?p???s?... (&J)\tCtrl+Shift+Semicolon", ID_SOUND_ADJUST
+                MENUITEM "Τροποποίηση... (&J)\tCtrl+Shift+Semicolon",
+                                                        ID_SOUND_ADJUST
                 MENUITEM SEPARATOR
-                MENUITEM "???? t???t?p??; (&A)",        ID_SOUND_AMBIENT
-                MENUITEM "S??t???sµ?? t????; (&R)",     ID_SOUND_RETUNE
+                MENUITEM "Ήχοι τηλέτυπου; (&A)",        ID_SOUND_AMBIENT
+                MENUITEM "Συντονισμός τόνων; (&R)",     ID_SOUND_RETUNE
             END
-            POPUP "?a??t?ta (&P)"
+            POPUP "Ταχύτητα (&P)"
             BEGIN
-                MENUITEM "???p?p???s?... (&J)",         ID_SPEED_ADJUST
+                MENUITEM "Τροποποίηση... (&J)",         ID_SPEED_ADJUST
                 MENUITEM SEPARATOR
-                MENUITEM "?a?s?; (&D)\tPause",          ID_SPEED_PAUSED
-                MENUITEM "&??t?µat? pa?s? ?ta? e??a? a?e?e???;", ID_SPEED_AUTOPAUSE
+                MENUITEM "Παύση; (&D)\tPause",          ID_SPEED_PAUSED
+                MENUITEM "&Αυτόματη παύση όταν είναι ανενεργό;",
+                                                        ID_SPEED_AUTOPAUSE
                 MENUITEM SEPARATOR
-                MENUITEM "??????? 50/60 ???; (&X)",     ID_SPEED_EXACT
-                MENUITEM "???? ???µ?? a?a???s??; (&R)", ID_SPEED_LIMIT
+                MENUITEM "Ακριβώς 50/60 ΚΤΔ; (&X)",     ID_SPEED_EXACT
+                MENUITEM "Όριο ρυθμού ανανέωσης; (&R)", ID_SPEED_LIMIT
                 MENUITEM "&Turbo;\tCtrl+T, Alt+W",      ID_SPEED_TURBO
                 MENUITEM SEPARATOR
                 MENUITEM "&NTSC\tCtrl+[",               ID_SPEED_NTSC
                 MENUITEM "&PAL\tCtrl+]",                ID_SPEED_PAL
                 MENUITEM SEPARATOR
-                MENUITEM "&High ???te?a??t?ta",         ID_SPEED_HIGHPRI
-                MENUITEM "N&ormal ???te?a??t?ta",       ID_SPEED_NORMALPRI
-                MENUITEM "&Low ???te?a??t?ta",          ID_SPEED_LOWPRI
+                MENUITEM "&High Προτεραιότητα",         ID_SPEED_HIGHPRI
+                MENUITEM "N&ormal Προτεραιότητα",       ID_SPEED_NORMALPRI
+                MENUITEM "&Low Προτεραιότητα",          ID_SPEED_LOWPRI
             END
             POPUP "&Sprites"
             BEGIN
-                MENUITEM "?????e?s? s??????s??; (&C)\tCtrl+L", ID_SPRITES_COLLISIONS
+                MENUITEM "Ανίχνευση σύγκρουσης; (&C)\tCtrl+L",
+                                                        ID_SPRITES_COLLISIONS
+
                 MENUITEM SEPARATOR
-                MENUITEM "S???eta (&M)",                ID_DEMULTIPLEX_MULTIPLEX
-                MENUITEM "??afa?? (&T)",                ID_DEMULTIPLEX_TRANSPARENT
-                MENUITEM "?d?afa?? (&O)",               ID_DEMULTIPLEX_OPAQUE
+                MENUITEM "Σύνθετα (&M)",                ID_DEMULTIPLEX_MULTIPLEX
+
+                MENUITEM "Διαφανή (&T)",                ID_DEMULTIPLEX_TRANSPARENT
+
+                MENUITEM "Αδιαφανή (&O)",               ID_DEMULTIPLEX_OPAQUE
+
             END
-            POPUP "?????µata (&T)"
+            POPUP "Βοηθήματα (&T)"
             BEGIN
-                MENUITEM "¶pe??e? ????; (&L)",          ID_CHEATS_LIVES
-                MENUITEM "¶pe??? e????e?a; (&T)",       ID_CHEATS_TIME
-                MENUITEM "???at?t?ta; (&I)",            ID_CHEATS_INVINCIBILITY
+                MENUITEM "¶πειρες ζωές; (&L)",          ID_CHEATS_LIVES
+                MENUITEM "¶πειρη ενέργεια; (&T)",       ID_CHEATS_TIME
+                MENUITEM "Αορατότητα; (&I)",            ID_CHEATS_INVINCIBILITY
+
                 MENUITEM SEPARATOR
-                MENUITEM "?a???e??? ep?p?d?? (&S)\tCtrl+Shift+`", ID_CHEATS_LEVELSKIP
+                MENUITEM "Παράλειψη επιπέδου (&S)\tCtrl+Shift+`",
+                                                        ID_CHEATS_LEVELSKIP
             END
-            POPUP "????da p??????? (&V)"
+            POPUP "Μονάδα προβολής (&V)"
             BEGIN
                 MENUITEM "&Elekterminal",               ID_VDU_ELEKTERMINAL
-                MENUITEM "Low Cost VDU (&32-st??e?)",   ID_VDU_LCVDU_NARROW
-                MENUITEM "Low Cost VDU (&64-st??e?)",   ID_VDU_LCVDU_WIDE
+                MENUITEM "Low Cost VDU (&32-στήλες)",   ID_VDU_LCVDU_NARROW
+                MENUITEM "Low Cost VDU (&64-στήλες)",   ID_VDU_LCVDU_WIDE
                 MENUITEM "&Radio Bulletin",             ID_VDU_RADIOBULLETIN
                 MENUITEM "&SVT-100",                    ID_VDU_SVT100
                 MENUITEM "&VT100",                      ID_VDU_VT100
                 MENUITEM SEPARATOR
                 MENUITEM "&ASCII",                      ID_VDU_ASCII
                 MENUITEM "&Chessmen",                   ID_VDU_CHESSMEN
-                MENUITEM "?e?? (&L)",                   ID_VDU_LOWERCASE
+                MENUITEM "Πεζά (&L)",                   ID_VDU_LOWERCASE
             END
         END
-        POPUP "????e?a (&H)"
+        POPUP "Βοήθεια (&H)"
         BEGIN
-            MENUITEM "?????f???e? pa????d???... (&I)\tCtrl+Shift+7", ID_HELP_GAMEINFO
-            MENUITEM "?e???st???a/p??t??a ?p?????st?... (&P)\tCtrl+G", ID_HELP_PADS
-            MENUITEM "????t??????? ?p?????st?... (&K)\tCtrl+K", ID_HELP_KYBD
-            MENUITEM "??d??e?... (&O)",             ID_HELP_OPCODES
+            MENUITEM "Πληροφορίες παιχνιδιού... (&I)\tCtrl+Shift+7",
+                                                    ID_HELP_GAMEINFO
+            MENUITEM "Χειριστήρια/ποντίκα υπολογιστή... (&P)\tCtrl+G",
+                                                    ID_HELP_PADS
+            MENUITEM "Πληκτρολόγιο υπολογιστή... (&K)\tCtrl+K", ID_HELP_KYBD
+            MENUITEM "Κώδικες... (&O)",             ID_HELP_OPCODES
             MENUITEM SEPARATOR
-            MENUITEM "??d???p???s? ????e?a?... (&C)", ID_HELP_CODINGGUIDE
-            MENUITEM "????e?a pa????d???... (&G)",  ID_HELP_GAMINGGUIDE
-            MENUITEM "?d???e?... (&M)",             ID_HELP_MANUAL
+            MENUITEM "Κωδικοποίηση βοήθειας... (&C)", ID_HELP_CODINGGUIDE
+            MENUITEM "Βοήθεια παιχνιδιού... (&G)",  ID_HELP_GAMINGGUIDE
+            MENUITEM "Οδηγίες... (&M)",             ID_HELP_MANUAL
             MENUITEM SEPARATOR
-            MENUITEM "??e???? ??a e??µe??se??... (&U)", ID_HELP_UPDATE
+            MENUITEM "?λεγχος για ενημερώσεις... (&U)", ID_HELP_UPDATE
             MENUITEM SEPARATOR
-            MENUITEM "?e?? Win&Arcadia...\tCtrl+Shift+/", ID_HELP_ABOUT
+            MENUITEM "Περί Win&Arcadia...\tCtrl+Shift+/", ID_HELP_ABOUT
         END
         MENUITEM "&RetroAchievements",          ID_EMULATOR_CHEEVOS
     END
 END
 
+IDR_TRAYMENU_GRE MENU DISCARDABLE
+BEGIN
+    POPUP "Menu"
+    BEGIN
+        MENUITEM "Παύση;",                      ID_SPEED_PAUSED
+        MENUITEM SEPARATOR
+        MENUITEM "Uniconify",                   ID_FILE_UNICONIFY
+        MENUITEM "Exit",                        ID_FILE_EXIT
+    END
+END
 #endif    // Greek resources
 /////////////////////////////////////////////////////////////////////////////
-
-
 
 #ifndef APSTUDIO_INVOKED
 /////////////////////////////////////////////////////////////////////////////
 //
 // Generated from the TEXTINCLUDE 3 resource.
 //
-
 
 /////////////////////////////////////////////////////////////////////////////
 #endif    // not APSTUDIO_INVOKED

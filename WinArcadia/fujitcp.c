@@ -86,6 +86,9 @@ static int fn_winsock_started = 0;
 
 #define RX_RAW_MAX (2 * (6 + 1024) + 2)
 
+extern unsigned char fujinethost[255 + 1];
+extern int           fujinetport;
+
 static fn_socket_t fd = FN_INVALID_SOCKET;
 static void (*idle_fn)(void);
 
@@ -113,7 +116,7 @@ void fujitcp_close(void)
         fn_winsock_started = 0;
 }   }
 
-int fujitcp_init(const char *hostport)
+int fujitcp_init(void)
 {   char host[256];
     char portstr[16];
     char *colon;
@@ -131,13 +134,7 @@ int fujitcp_init(const char *hostport)
 
     fn_winsock_started = 1;
 
-    if (hostport == NULL)
-        hostport = getenv("FUJINET_TCP");
-
-    if (hostport == NULL)
-        hostport = "127.0.0.1:9995";
-
-    snprintf(host, sizeof host, "%s", hostport);
+    sprintf(host, "%s:%d", fujinethost, fujinetport);
 
     colon = strrchr(host, ':');
 

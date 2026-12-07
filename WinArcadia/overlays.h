@@ -3995,11 +3995,15 @@ Colours, Horizontal Scroll, Music, Show Text, 8 Sprites, Target 1 and 2 */
         "Jump" ,                "-----",
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","-----","-----","-----","-----",
-"Left" ,"Right","-----","-----","-----","-----",
+"Left" ,"Right","Jump" ,"-----","-----","-----",
 "-----","-----","Right","-----","-----","-----",
 "-----","-----","Left" ,"-----","-----","-----",
+"At title screen:\n" \
 "START (F1) or Jump: start game\n" \
+"During play:\n" \
 "A (F2): suicide (lose one man)\n" \
-"Paddle up/left/right: jump/move left/move right"
+"Paddle up/left/right: jump/move left/move right\n" \
+"At game over:\n" \
+"Jump: return to title screen"
 },
 };

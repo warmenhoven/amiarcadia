@@ -23,8 +23,10 @@ EXPORTED VARIABLES----------------------------------------------------- */
 
 EXPORT FLAG  preserve;
 EXPORT TEXT  temppath_games[MAX_PATH + 1];
-EXPORT WCHAR voicename[80 + 1] = L"";
-EXPORT HWND  RedefineWindowPtr = NULL;
+EXPORT WCHAR voicename[80 + 1]    = L"";
+EXPORT HWND  RedefineWindowPtr    = NULL;
+EXPORT TEXT  fujinethost[255 + 1] = "127.0.0.1";
+EXPORT int   fujinetport          = 11522;
 
 EXPORT struct AssociationStruct assoc[ASSOCIATIONS] = {
 { TRUE , IDC_8SVX      , KIND_8SVX }, //  0 8SV,8SVX
@@ -299,6 +301,7 @@ IMPORT       int                       binbug_biosver,
                                        bitrate,
                                        CatalogPtr,
                                        colourset,
+                                       fujinet,
                                        hostvolume,
                                        language,
                                        machine,
@@ -441,6 +444,12 @@ MODULE INT_PTR CALLBACK    RegisterDlgProc(HWND hwnd, UINT Message, WPARAM wPara
 MODULE INT_PTR CALLBACK        REXXDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
 MODULE INT_PTR CALLBACK       SoundDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
 MODULE INT_PTR CALLBACK    TipOfDayDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
+
+#ifdef _WIN64
+MODULE INT_PTR CALLBACK FujiNetHostDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam);
+
+MODULE void ghostfujinetreset(HWND hwnd);
+#endif
 
 // CODE-------------------------------------------------------------------
 
@@ -1119,13 +1128,13 @@ MODULE INT_PTR CALLBACK EditDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPAR
 {   switch (Message)
     {
     case WM_INITDIALOG:
-        DISCARD SetWindowText( hwnd, LLL(MSG_HAIL_EDIT, "Edit Register/Memory"));
-        DISCARD SetDlgItemText(hwnd, IDC_CHANGE_ADDRESS, editstring);
-        DISCARD SetDlgItemText(hwnd, IDC_CHANGE_FROM, fromstr);
-        DISCARD SetDlgItemText(hwnd, IDC_CHANGE_TO,   tostr);
-        setdlgtext(hwnd, IDL_CHANGE, MSG_CHANGE, "Change");
-        setdlgtext(hwnd, IDL_FROM,   MSG_FROM,   "from");
-        setdlgtext(hwnd, IDL_TO,     MSG_TO,     "to");
+        SetWindowText( hwnd, LLL(MSG_HAIL_EDIT, "Edit Register/Memory"));
+        SetDlgItemText(hwnd, IDC_CHANGE_ADDRESS,     editstring);
+        SetDlgItemText(hwnd, IDC_CHANGE_FROM,        fromstr);
+        SetDlgItemText(hwnd, IDC_CHANGE_TO,          tostr);
+        setdlgtext(    hwnd, IDL_CHANGE, MSG_CHANGE, "Change");
+        setdlgtext(    hwnd, IDL_FROM,   MSG_FROM,   "from");
+        setdlgtext(    hwnd, IDL_TO,     MSG_TO,     "to");
 
         // DISCARD SetForegroundWindow(hwnd); doesn't work
 
@@ -1133,7 +1142,6 @@ MODULE INT_PTR CALLBACK EditDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPAR
     return TRUE;
     case WM_CLOSE:
         DISCARD GetWindowText(GetDlgItem(hwnd, IDC_CHANGE_TO), tostr, sizeof(tostr));
-
         pokeok = TRUE;
         clearkybd();
         DISCARD EndDialog(hwnd, 0);
@@ -1141,7 +1149,6 @@ MODULE INT_PTR CALLBACK EditDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPAR
     case WM_COMMAND:
         if (LOWORD (wParam) == IDOK)
         {   DISCARD GetWindowText(GetDlgItem(hwnd, IDC_CHANGE_TO), tostr, sizeof(tostr));
-
             pokeok = TRUE;
             clearkybd();
             DISCARD EndDialog(hwnd, 0);
@@ -1171,6 +1178,7 @@ MODULE INT_PTR CALLBACK BPNFDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPAR
     case WM_CLOSE:
         clearkybd();
         DISCARD EndDialog(hwnd, 0);
+        bpnf_ok = TRUE;
     return TRUE;
     case WM_DRAWITEM:
         drawitem((struct tagDRAWITEMSTRUCT*) lParam, FALSE);
@@ -1260,7 +1268,6 @@ MODULE INT_PTR CALLBACK HiScoresDlgProc(HWND hwnd, UINT Message, WPARAM wParam, 
         )
         {   clearkybd();
             DISCARD EndDialog(hwnd, 0);
-
             return TRUE;
         }
     return FALSE;
@@ -1291,7 +1298,6 @@ MODULE INT_PTR CALLBACK HostNameDlgProc(HWND hwnd, UINT Message, WPARAM wParam, 
         {   DISCARD GetWindowText(GetDlgItem(hwnd, IDC_HOSTNAME), hostname, sizeof(hostname));
             clearkybd();
             DISCARD EndDialog(hwnd, 0);
-
             return TRUE;
         } elif (LOWORD (wParam) == IDCANCEL)
         {   hostname[0] = EOS;
@@ -1934,7 +1940,6 @@ EXPORT INT_PTR CALLBACK SensitivityDlgProc(HWND hwnd, UINT Message, WPARAM wPara
     case WM_CLOSE:
         sensitivity[0] = tempsensitivity[0];
         sensitivity[1] = tempsensitivity[1];
-
         clearkybd();
         DISCARD EndDialog(hwnd, 0);
     return TRUE;
@@ -2114,12 +2119,11 @@ MODULE INT_PTR CALLBACK SoundDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPA
         drawitem((struct tagDRAWITEMSTRUCT*) lParam, FALSE);
     return TRUE;
     case WM_CLOSE:
-        usespeech   = newusespeech;
-        speech_rate = newspeechrate;
+        hostvolume  = newvolume;
         bitrate     = newbitrate;
         samplerate  = newsamplerate;
-        hostvolume  = newvolume;
-
+        speech_rate = newspeechrate;
+        usespeech   = newusespeech;
         clearkybd();
         DISCARD EndDialog(hwnd, 0);
     return TRUE;
@@ -2203,7 +2207,6 @@ MODULE INT_PTR CALLBACK SoundDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPA
             samplerate  = newsamplerate;
             speech_rate = newspeechrate;
             usespeech   = newusespeech;
-
             clearkybd();
             DISCARD EndDialog(hwnd, 0);
         acase IDCANCEL: // eg. Esc key
@@ -2486,32 +2489,7 @@ MODULE INT_PTR CALLBACK PathsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPA
         DISCARD SendMessage(GetDlgItem(hwnd, IDC_PATH_GAMES), EM_SETSEL, 0, -1);
     return FALSE; // FALSE so that our SetFocus()sing is respected
     case WM_CLOSE:
-        GetWindowText(GetDlgItem(hwnd, IDC_PATH_DISKS      ), path_disks      , MAX_PATH);
-        GetWindowText(GetDlgItem(hwnd, IDC_PATH_GAMES      ), path_games      , MAX_PATH);
-        GetWindowText(GetDlgItem(hwnd, IDC_PATH_PROJECTS   ), path_projects   , MAX_PATH);
-        GetWindowText(GetDlgItem(hwnd, IDC_PATH_SCREENSHOTS), path_screenshots, MAX_PATH);
-        GetWindowText(GetDlgItem(hwnd, IDC_PATH_SCRIPTS    ), path_scripts    , MAX_PATH);
-        GetWindowText(GetDlgItem(hwnd, IDC_PATH_TAPES      ), path_tapes      , MAX_PATH);
-        GetWindowText(GetDlgItem(hwnd, IDC_PATH_BKGRND     ), fn_bkgrnd       , MAX_PATH);
-        fix_paths();
-        audit(FALSE);
-
-        if (pixelubyte)
-        {   free(pixelubyte);
-            pixelubyte = NULL;
-            pixelulong = NULL;
-        }
-
-        break_pathname(fn_bkgrnd, path_bkgrnd, file_bkgrnd);
-        if (file_bkgrnd[0])
-        {   DISCARD load_bmp(fn_bkgrnd);
-        }
-        make_stars();
-        redrawscreen();
-
-        clearkybd();
-        DISCARD EndDialog(hwnd, 0);
-    return TRUE;
+    goto DONE;
     case WM_DRAWITEM:
         drawitem((struct tagDRAWITEMSTRUCT*) lParam, FALSE);
     return TRUE;
@@ -2613,32 +2591,7 @@ MODULE INT_PTR CALLBACK PathsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPA
                 ghost_resetpaths(hwnd);
             }
         acase IDOK:
-            GetWindowText(GetDlgItem(hwnd, IDC_PATH_DISKS      ), path_disks      , MAX_PATH);
-            GetWindowText(GetDlgItem(hwnd, IDC_PATH_GAMES      ), path_games      , MAX_PATH);
-            GetWindowText(GetDlgItem(hwnd, IDC_PATH_PROJECTS   ), path_projects   , MAX_PATH);
-            GetWindowText(GetDlgItem(hwnd, IDC_PATH_SCREENSHOTS), path_screenshots, MAX_PATH);
-            GetWindowText(GetDlgItem(hwnd, IDC_PATH_SCRIPTS    ), path_scripts    , MAX_PATH);
-            GetWindowText(GetDlgItem(hwnd, IDC_PATH_TAPES      ), path_tapes      , MAX_PATH);
-            GetWindowText(GetDlgItem(hwnd, IDC_PATH_BKGRND     ), fn_bkgrnd       , MAX_PATH);
-            fix_paths();
-            audit(FALSE);
-
-            if (pixelubyte)
-            {   free(pixelubyte);
-                pixelubyte = NULL;
-                pixelulong = NULL;
-            }
-
-            break_pathname(fn_bkgrnd, path_bkgrnd, file_bkgrnd);
-            if (file_bkgrnd[0])
-            {   DISCARD load_bmp(fn_bkgrnd);
-            }
-            make_stars();
-            redrawscreen();
-
-            clearkybd();
-            DISCARD EndDialog(hwnd, 0);
-            return TRUE;
+        goto DONE;
         acase IDCANCEL:
             clearkybd();
             DISCARD EndDialog(hwnd, 0);
@@ -2653,6 +2606,34 @@ MODULE INT_PTR CALLBACK PathsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPA
     }
 
     return FALSE;
+
+DONE:
+    GetWindowText(GetDlgItem(hwnd, IDC_PATH_DISKS      ), path_disks      , MAX_PATH);
+    GetWindowText(GetDlgItem(hwnd, IDC_PATH_GAMES      ), path_games      , MAX_PATH);
+    GetWindowText(GetDlgItem(hwnd, IDC_PATH_PROJECTS   ), path_projects   , MAX_PATH);
+    GetWindowText(GetDlgItem(hwnd, IDC_PATH_SCREENSHOTS), path_screenshots, MAX_PATH);
+    GetWindowText(GetDlgItem(hwnd, IDC_PATH_SCRIPTS    ), path_scripts    , MAX_PATH);
+    GetWindowText(GetDlgItem(hwnd, IDC_PATH_TAPES      ), path_tapes      , MAX_PATH);
+    GetWindowText(GetDlgItem(hwnd, IDC_PATH_BKGRND     ), fn_bkgrnd       , MAX_PATH);
+    fix_paths();
+    audit(FALSE);
+
+    if (pixelubyte)
+    {   free(pixelubyte);
+        pixelubyte = NULL;
+        pixelulong = NULL;
+    }
+
+    break_pathname(fn_bkgrnd, path_bkgrnd, file_bkgrnd);
+    if (file_bkgrnd[0])
+    {   DISCARD load_bmp(fn_bkgrnd);
+    }
+    make_stars();
+    redrawscreen();
+
+    clearkybd();
+    DISCARD EndDialog(hwnd, 0);
+    return TRUE;
 }
 
 MODULE FLAG zgetpath(STRPTR buffer) // getpath() is reserved on Amiga
@@ -2943,3 +2924,99 @@ MODULE void drawhiscores(void)
 
         SetDlgItemText(ModalWindowPtr, IDC_ACHIEVEDBY0 + i, hiscore[j].username);
 }   }
+
+#ifdef _WIN64
+EXPORT void fujinethostwindow(void)
+{   TEXT tempfujinethost[255 + 1];
+    int  tempfujinetport;
+
+    opening = modal = TRUE;
+    settitle();
+    strcpy(tempfujinethost, fujinethost);
+    tempfujinetport = fujinetport;
+    DISCARD DialogBox(InstancePtr, MAKEINTRESOURCE(IDD_FUJINETIP), MainWindowPtr, FujiNetHostDlgProc);
+    opening = modal = FALSE;
+    settitle();
+
+    if
+    (   fujinet
+     && machine == ARCADIA
+     && (   stricmp(tempfujinethost, fujinethost)
+         || tempfujinetport != fujinetport
+    )   )
+    {   // assert(whichgame = CONFIGPOS);
+        change_machine(machine, MEMMAP_G, FALSE); // ie. reinitialize machine
+}   }
+
+MODULE INT_PTR CALLBACK FujiNetHostDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
+{   switch (Message)
+    {
+    case WM_INITDIALOG:
+        SetWindowText(     hwnd, LLL(        MSG_HAIL_FUJINET    , "FujiNet Host and Port"));
+        setdlgtext(hwnd, IDL_FUJINETIP,      MSG_FUJINETHOST     , "Host:");
+        setdlgtext(hwnd, IDL_FUJINETPORT,    MSG_FUJINETPORT     , "Port:");
+        setdlgtext(hwnd, IDC_RESETFUJINETIP, MSG_RESETTODEFAULTS2, "&Reset to defaults");
+        setdlgtext(hwnd, IDOK,               MSG_OK2             , "&OK"               );
+        setdlgtext(hwnd, IDCANCEL,           MSG_CANCEL2         , "&Cancel"           );
+
+        SendDlgItemMessage(hwnd, IDC_FUJINETPORT, EM_LIMITTEXT, 5, 0);
+        SetDlgItemText(    hwnd, IDC_FUJINETHOST, fujinethost);
+        SetDlgItemInt(     hwnd, IDC_FUJINETPORT, fujinetport, FALSE);
+
+        ghostfujinetreset(hwnd);
+    return TRUE;
+    case WM_CLOSE:
+        GetWindowText(GetDlgItem(hwnd, IDC_FUJINETHOST), fujinethost, sizeof(fujinethost));
+        fujinetport = GetDlgItemInt(hwnd, IDC_FUJINETPORT, NULL, FALSE);
+        clearkybd();
+        DISCARD EndDialog(hwnd, 0);
+    return TRUE;
+    case WM_COMMAND:
+        if (LOWORD (wParam) == IDOK)
+        {   GetWindowText(GetDlgItem(hwnd, IDC_FUJINETHOST), fujinethost, sizeof(fujinethost));
+            fujinetport = GetDlgItemInt(hwnd, IDC_FUJINETPORT, NULL, FALSE);
+            clearkybd();
+            DISCARD EndDialog(hwnd, 0);
+            return TRUE;
+        } elif (LOWORD (wParam) == IDCANCEL)
+        {   clearkybd();
+            DISCARD EndDialog(hwnd, 0);
+            return TRUE;
+        } elif (LOWORD(wParam) == IDC_RESETFUJINETIP)
+        {   SetDlgItemText(hwnd, IDC_FUJINETHOST, "127.0.0.1");
+            SetDlgItemInt( hwnd, IDC_FUJINETPORT, 11522, FALSE);
+        } elif
+        (   HIWORD(wParam) == EN_CHANGE
+         && (LOWORD(wParam) == IDC_FUJINETHOST || LOWORD(wParam) == IDC_FUJINETPORT)
+        )
+        {   ghostfujinetreset(hwnd);
+        }
+    return FALSE;
+    case WM_DRAWITEM:
+        drawitem((struct tagDRAWITEMSTRUCT*) lParam, FALSE);
+    return TRUE;
+    default:
+    return FALSE;
+}   }
+
+MODULE void ghostfujinetreset(HWND hwnd)
+{   TEXT tempfujinethost[255 + 1];
+    int  tempfujinetport;
+
+    GetWindowText(GetDlgItem(hwnd, IDC_FUJINETHOST), tempfujinethost, sizeof(tempfujinethost));
+    tempfujinetport = GetDlgItemInt(hwnd, IDC_FUJINETPORT, NULL, FALSE);
+
+    if (tempfujinetport < 1 || tempfujinetport > 65535)
+    {   tempfujinetport = 11522;
+        SetDlgItemInt( hwnd, IDC_FUJINETPORT, 11522, FALSE);
+    }
+
+    if
+    (   !stricmp(tempfujinethost, "127.0.0.1")
+     && tempfujinetport == 11522
+    )
+    {   EnableWindow(GetDlgItem(hwnd, IDC_RESETFUJINETIP), FALSE);
+    } else
+    {   EnableWindow(GetDlgItem(hwnd, IDC_RESETFUJINETIP), TRUE);
+}   }
+#endif // _WIN64

@@ -1433,6 +1433,9 @@
 #define MSG_UNASSIGNEDPADTIP2 1398
 #define MSG_ENGINE_LOGSPRITES 1399
 #define MSG_MENUHELP_L_P 1400
+#define MSG_HAIL_FUJINET 1401
+#define MSG_FUJINETHOST 1402
+#define MSG_FUJINETPORT 1403
 
 #endif /* CATCOMP_NUMBERS */
 
@@ -2682,7 +2685,7 @@
 #define MSG_NOINTERRUPTPENDING_STR "No interrupt is pending.\n"
 #define MSG_INTERRUPTSENABLED_STR "%d,%d: %s at %s: interrupts are now disinhibited (enabled)."
 #define MSG_INTERRUPTSDISABLED_STR "%d,%d: %s at %s: interrupts are now inhibited (disabled).\n"
-#define MSG_TABTOACTIVATE_STR "Tab to activate main window"
+#define MSG_TABTOACTIVATE_STR "Ctrl+Tab to activate main window"
 #define MSG_MENUHELP_DRAW_0_STR "Draw normally"
 #define MSG_MENUHELP_DRAW_1_STR "Show grid (most machines) or Teletext grid (Malzak)"
 #define MSG_MENUHELP_DRAW_2_STR "Show collision table (Arcadia/Interton/Elektor) or playfield grid (Malzak)"
@@ -2843,6 +2846,9 @@
 #define MSG_UNASSIGNEDPADTIP2_STR "Plug in a host gamepad, then use the\n\"Peripherals|Left/right controller »\" submenu(s)\nto assign this host gamepad to a guest player."
 #define MSG_ENGINE_LOGSPRITES_STR "Log sprites"
 #define MSG_MENUHELP_L_P_STR "Log sprites on/off"
+#define MSG_HAIL_FUJINET_STR "FujiNet Host and Port"
+#define MSG_FUJINETHOST_STR "Host:"
+#define MSG_FUJINETPORT_STR "Port:"
 
 #endif /* CATCOMP_STRINGS */
 
@@ -4261,6 +4267,9 @@ static const struct CatCompArrayType CatCompArray[] =
     {MSG_UNASSIGNEDPADTIP2,(STRPTR)MSG_UNASSIGNEDPADTIP2_STR},
     {MSG_ENGINE_LOGSPRITES,(STRPTR)MSG_ENGINE_LOGSPRITES_STR},
     {MSG_MENUHELP_L_P,(STRPTR)MSG_MENUHELP_L_P_STR},
+    {MSG_HAIL_FUJINET,(STRPTR)MSG_HAIL_FUJINET_STR},
+    {MSG_FUJINETHOST,(STRPTR)MSG_FUJINETHOST_STR},
+    {MSG_FUJINETPORT,(STRPTR)MSG_FUJINETPORT_STR},
 };
 
 #endif /* CATCOMP_ARRAY */

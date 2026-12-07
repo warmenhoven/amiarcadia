@@ -393,7 +393,7 @@ IMPORT void (* drawpixel) (int x, int y, int colour);
 
 // MODULE VARIABLES-------------------------------------------------------
 
-MODULE TEXT        replystring[1000];
+MODULE TEXT        replystring[1000 + 1];
 MODULE ULONG       oldfpscyc,
                    newtime,
                    oldfpstime;
@@ -699,7 +699,7 @@ EXPORT void WriteWord(UWORD what)
 EXPORT void WriteLong(ULONG what)
 {   // big endian 32-bit word
     IOBuffer[offset    ] = (UBYTE)  (what / 16777216);
-    IOBuffer[offset + 1] = (UBYTE) ((what % 16777217) / 65536);
+    IOBuffer[offset + 1] = (UBYTE) ((what % 16777216) / 65536);
     IOBuffer[offset + 2] = (UBYTE) ((what %    65536) /   256);
     IOBuffer[offset + 3] = (UBYTE)  (what %      256);
     offset += 4;
@@ -3012,13 +3012,7 @@ EXPORT void make_overlaytip(int i, STRPTR stringptr)
 }   }
 
 EXPORT void make_overlayspecialtip(int left, int right, int id, STRPTR stringptr)
-{   if (id == 32)
-    {   id = GUESTKEY_1ST;
-    } else
-    {   id -= 33;
-        id += GUESTKEY_2ND;
-    }
-    sprintf
+{   sprintf
     (   stringptr,
         LLL
         (   MSG_OVERLAYTIP3,
@@ -3879,7 +3873,7 @@ EXPORT void help_update(FLAG quiet)
         return;
     }
 
-    length = (int) recv(hSocket, replystring, 1000, 0);
+    length = (int) recv(hSocket, replystring, sizeof(replystring) - 1, 0);
     if (length < 0)
     {   DISCARD CloseSocket(hSocket);
         normalpointer();
@@ -4264,12 +4258,13 @@ EXPORT int parse_bytes(void)
         newmachine = memmapinfo[newmemmap].machine;
         if (cosversion != machines[newmachine].cosversion)
         {   if
-            (   (newmachine == ARCADIA && cosversion >= 38)
-             || (newmachine == PIPBUG  && cosversion >= 42)
-             || (newmachine == BINBUG  && cosversion >= 42)
-             || (newmachine == TWIN    && cosversion >= 39)
-             || (newmachine == CD2650  && cosversion >= 44)
-            )
+            (   cosversion < machines[newmachine].cosversion
+             && (   (newmachine == ARCADIA && cosversion >= 38)
+                 || (newmachine == PIPBUG  && cosversion >= 42)
+                 || (newmachine == BINBUG  && cosversion >= 42)
+                 || (newmachine == TWIN    && cosversion >= 39)
+                 || (newmachine == CD2650  && cosversion >= 44)
+            )   )
             {   ; // OK
             } else
             {   sprintf((char*) tempstring, LLL(MSG_UNSUPPORTEDVER2, "Unsupported %s version (obsolete/future version)!"), "COS/COR");
@@ -4618,7 +4613,7 @@ EXPORT int parse_bytes(void)
     update_toolbar();
 
 #ifdef WIN32
-    if (cheevos && kind == KIND_BIN || kind == KIND_TVC || kind == KIND_COS || kind == KIND_COR)
+    if (cheevos && (kind == KIND_BIN || kind == KIND_TVC || kind == KIND_COS || kind == KIND_COR))
     {   if (machine == ELEKTOR)
         {   RA_OnLoadNewRom( cheevomem      , cheevosize);
         } elif (machine == INTERTON || cheevosize <= 4096)

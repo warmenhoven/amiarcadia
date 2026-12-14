@@ -79,6 +79,7 @@ IMPORT     int            drive_mode,
                           mdcrpos,
                           memmap,
                           papertapemode[2],
+                          pipbug_vdu,
                           showstatusbars[2],
                           tapeframe,
                           tapemode,
@@ -86,6 +87,7 @@ IMPORT     int            drive_mode,
                           wsm;
 IMPORT const UWORD            fileoffset[78];
 IMPORT struct DriveStruct     drive[DRIVES_MAX];
+IMPORT struct KeyNameStruct   keyname[SCANCODES];
 IMPORT struct MachineStruct   machines[MACHINES];
 IMPORT struct SubWindowStruct subwin[SUBWINDOWS];
 #ifdef WIN32

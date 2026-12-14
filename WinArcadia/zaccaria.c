@@ -100,7 +100,6 @@ EXPORT UBYTE                abeff1, abeff2,
                             squeal,
                             useshell;
 EXPORT ULONG                lb_snd;
-EXPORT int                  starscroll;
 #ifdef AMIGA
     EXPORT int              throb;
 #endif
@@ -234,6 +233,7 @@ IMPORT struct SubWindowStruct   subwin[SUBWINDOWS];
 
 // MODULE VARIABLES-------------------------------------------------------
 
+MODULE ULONG                starscroll;
 MODULE int                  numstars,
                             starx[CVS_MAX_STARS],
                             stary[CVS_MAX_STARS];
@@ -302,30 +302,30 @@ EXPORT void astrowars_setmemmap(void)
     patchrom();
     ioport[PORTD].contents = 0;
 
-    machines[machine].pvis = 1;
+    machines[ZACCARIA].pvis = 1;
     pvibase = 0x1500;
     pvi_memmap();
 
-    machines[machine].firstdatacomment = FIRSTZACCARIADATACOMMENT;
-    machines[machine].lastdatacomment  = LASTASTROWARSDATACOMMENT;
+    machines[ZACCARIA].firstdatacomment = FIRSTZACCARIADATACOMMENT;
+    machines[ZACCARIA].lastdatacomment  = LASTASTROWARSDATACOMMENT;
 
 #ifdef WIN32
-    hostmachines[machine].controls = IDD_CONTROLS_ASTROWARS;
-    hostmachines[machine].monitor_xvi = IDD_MONITOR_1PVI;
+    hostmachines[ZACCARIA].controls = IDD_CONTROLS_ASTROWARS;
+    hostmachines[ZACCARIA].monitor_xvi = IDD_MONITOR_1PVI;
 #endif
 #ifdef AMIGA
-    hostmachines[machine].controls = IMAGE_CON_ASTROWARS;
+    hostmachines[ZACCARIA].controls = IMAGE_CON_ASTROWARS;
 #endif
     key1 =
     key2 =
     key3 =
     key4 = GUESTKEY_2;
-    machines[machine].keys = 6;
+    machines[ZACCARIA].keys = 6;
     whichkeyrect = KEYRECT_ASTROWARS;
     keynames_from_overlay();
 
-    machines[machine].firstequiv =
-    machines[machine].lastequiv  = -1;
+    machines[ZACCARIA].firstequiv =
+    machines[ZACCARIA].lastequiv  = -1;
     analog           =
     swapped          = FALSE;
 
@@ -338,7 +338,7 @@ EXPORT void astrowars_setmemmap(void)
         p2sprcol[i] = 0;
     }
 
-    machines[machine].cpf = (int) ((227.0 / 3.0) * 312.0);
+    machines[ZACCARIA].cpf = (int) ((227.0 / 3.0) * 312.0);
 
     init_cvs_stars();
 }
@@ -388,7 +388,7 @@ EXPORT void galaxia_setmemmap(void)
     patchrom();
     ioport[PORTD].contents = 0;
 
-    machines[machine].pvis = 3;
+    machines[ZACCARIA].pvis = 3;
     pvibase = 0x1500;
     pvi_memmap();
     pvibase = 0x1600;
@@ -397,26 +397,26 @@ EXPORT void galaxia_setmemmap(void)
     pvi_memmap();
     pvibase = 0x1500;
 
-    machines[machine].firstdatacomment = FIRSTZACCARIADATACOMMENT;
-    machines[machine].lastdatacomment  = LASTZACCARIADATACOMMENT;
+    machines[ZACCARIA].firstdatacomment = FIRSTZACCARIADATACOMMENT;
+    machines[ZACCARIA].lastdatacomment  = LASTZACCARIADATACOMMENT;
 
 #ifdef WIN32
-    hostmachines[machine].controls = IDD_CONTROLS_GALAXIA;
-    hostmachines[machine].monitor_xvi = IDD_MONITOR_3PVI;
+    hostmachines[ZACCARIA].controls = IDD_CONTROLS_GALAXIA;
+    hostmachines[ZACCARIA].monitor_xvi = IDD_MONITOR_3PVI;
 #endif
 #ifdef AMIGA
-    hostmachines[machine].controls = IMAGE_CON_GALAXIA;
+    hostmachines[ZACCARIA].controls = IMAGE_CON_GALAXIA;
 #endif
     key1 =
     key2 =
     key3 =
     key4 = GUESTKEY_2;
-    machines[machine].keys = 6;
+    machines[ZACCARIA].keys = 6;
     whichkeyrect = KEYRECT_GALAXIA;
     keynames_from_overlay();
 
-    machines[machine].firstequiv =
-    machines[machine].lastequiv  = -1;
+    machines[ZACCARIA].firstequiv =
+    machines[ZACCARIA].lastequiv  = -1;
     analog        =
     swapped       = FALSE;
 
@@ -429,7 +429,7 @@ EXPORT void galaxia_setmemmap(void)
         p2sprcol[i] = 0;
     }
 
-    machines[machine].cpf = (int) ((227.0 / 3.0) * 312.0);
+    machines[ZACCARIA].cpf = (int) ((227.0 / 3.0) * 312.0);
 
     init_cvs_stars();
 
@@ -484,21 +484,21 @@ EXPORT void lb_setmemmap(void)
             memory[0x6000 + i] = lb_game[0x3C00 + i];  // $3C00..$4FFF -> $6000..$63FF (5K)
     }   }
 
-    machines[machine].firstdatacomment = FIRSTZACCARIADATACOMMENT;
-    machines[machine].lastdatacomment  = LASTZACCARIADATACOMMENT;
+    machines[ZACCARIA].firstdatacomment = FIRSTZACCARIADATACOMMENT;
+    machines[ZACCARIA].lastdatacomment  = LASTZACCARIADATACOMMENT;
 
 #ifdef WIN32
-    hostmachines[machine].controls = IDD_CONTROLS_LASERBATTLE;
-    hostmachines[machine].monitor_xvi = IDD_MONITOR_3PVI;
+    hostmachines[ZACCARIA].controls = IDD_CONTROLS_LASERBATTLE;
+    hostmachines[ZACCARIA].monitor_xvi = IDD_MONITOR_3PVI;
 #endif
 #ifdef AMIGA
-    hostmachines[machine].controls = IMAGE_CON_LASERBATTLE;
+    hostmachines[ZACCARIA].controls = IMAGE_CON_LASERBATTLE;
 #endif
     key1 = GUESTKEY_7;
     key2 = GUESTKEY_8;
     key3 = GUESTKEY_9;
     key4 = GUESTKEY_5;
-    machines[machine].keys = 11;
+    machines[ZACCARIA].keys = 11;
     whichkeyrect = KEYRECT_LASERBATTLE;
     keynames_from_overlay();
 
@@ -552,7 +552,7 @@ EXPORT void lb_setmemmap(void)
     neg1             =
     neg2             = 0; // are these the correct initial values?
 
-    machines[machine].pvis = 3;
+    machines[ZACCARIA].pvis = 3;
     pvibase = 0x1500;
     pvi_memmap();
     pvibase = 0x1600;
@@ -561,8 +561,8 @@ EXPORT void lb_setmemmap(void)
     pvi_memmap();
     pvibase = 0x1500;
 
-    machines[machine].firstequiv =
-    machines[machine].lastequiv  = -1;
+    machines[ZACCARIA].firstequiv =
+    machines[ZACCARIA].lastequiv  = -1;
     analog        =
     swapped       = FALSE;
 
@@ -575,7 +575,7 @@ EXPORT void lb_setmemmap(void)
         p2sprcol[i] = 0;
     }
 
-    machines[machine].cpf = (int) ((227.0 / 3.0) * 312.0);
+    machines[ZACCARIA].cpf = (int) ((227.0 / 3.0) * 312.0);
 }
 
 EXPORT void astrowars_drawscreen(void)
@@ -662,9 +662,11 @@ EXPORT void galaxia_drawscreen(void)
             startb = (int) ((b - 2) * 8);
 
 #ifdef SHOWCHARSET
-            if (a >= 8 && a < 24 && b >= 8 && b < 24) contents = ((((b - 8) * 16) + a - 8) & 0x7F) << 3; else
+            if (a >= 8 && a < 24 && b >= 8 && b < 24)
+            {   contents = ((((b - 8) * 16) + a - 8) & 0x7F) << 3;
+            } else
 #endif
-            contents = (memory[0x1800 + (b * 32) + a] & 0x7F) << 3;
+                contents = (memory[0x1800 + (b * 32) + a] & 0x7F) << 3;
 
             for (aa = 7; aa >= 0; aa--)
             {   ourstartb = startb;
@@ -856,23 +858,32 @@ EXPORT void lb_drawscreen(void)
             {   t = lb_sprites[(256 * lb_spritecode) + x + (y * 8)];
                 xx = (250 - lb_spritex) + (x * 4);
                 yy = (239 - lb_spritey) +  y     ;
-                if (xx >= 0 && yy >= 0 && yy < COINOP_BOXHEIGHT)
-                {   colour = (t & 0xC0) >> 6;
-                    if (colour && xx     < COINOP_BOXWIDTH)
-                    {   changefgpixel(xx    , yy, colour);
-                    }
-                    colour = (t & 0x30) >> 4;
-                    if (colour && xx + 1 < COINOP_BOXWIDTH)
-                    {   changefgpixel(xx + 1, yy, colour);
-                    }
-                    colour = (t & 0x0C) >> 2;
-                    if (colour && xx + 2 < COINOP_BOXWIDTH)
-                    {   changefgpixel(xx + 2, yy, colour);
-                    }
-                    colour = (t & 0x03);
-                    if (colour && xx + 3 < COINOP_BOXWIDTH)
-                    {   changefgpixel(xx + 3, yy, colour);
-    }   }   }   }   }
+                if (yy >= 0 && yy < COINOP_BOXHEIGHT)
+                {   if (xx >= 0 && xx < COINOP_BOXWIDTH)
+                    {   colour = (t & 0xC0) >> 6;
+                        if (colour)
+                        {   changefgpixel(xx, yy, colour);
+                    }   }
+                    xx++;
+                    if (xx >= 0 && xx < COINOP_BOXWIDTH)
+                    {   colour = (t & 0x30) >> 4;
+                        if (colour)
+                        {   changefgpixel(xx, yy, colour);
+                    }   }
+                    xx++;
+                    if (xx >= 0 && xx < COINOP_BOXWIDTH)
+                    {   colour = (t & 0x0C) >> 2;
+                        if (colour)
+                        {   changefgpixel(xx, yy, colour);
+                    }   }
+                    xx++;
+                    if (xx >= 0 && xx < COINOP_BOXWIDTH)
+                    {   colour = (t & 0x03);
+                        if (colour)
+                        {   changefgpixel(xx, yy, colour);
+                    }   }
+                    // xx++;
+    }   }   }   }
 #endif
 }
 
@@ -1203,6 +1214,7 @@ EXPORT void zaccaria_emuinput(void)
             {   aw_dips1 = t;
                 zaccaria_updatedips();
             }
+            t = IOBuffer[offset++];
             if (t != aw_dips2)
             {   aw_dips2 = t;
                 zaccaria_updatedips();
@@ -1645,7 +1657,7 @@ MODULE void do_cvs(void)
             {   bx = 255 - 7 - t - ct;
                 if
                 (   bx >= 0
-                 && bx <  machines[machine].width // machines[machine].width is always 240 for these guests
+                 && bx <  machines[ZACCARIA].width // machines[ZACCARIA].width is always 240 for these guests
                 )
                 {   if (collisions)
                     {   // enemy bullet vs. background
@@ -1661,13 +1673,13 @@ MODULE void do_cvs(void)
 
     // do stars
     for (i = 0; i < numstars; i++)
-    {   xx = (starx[i] + starscroll) >> 1; // overflow is OK
-        yy = stary[i] + ((starscroll + starx[i]) >> 9); // overflow is OK
-
+    {   xx = (UBYTE) ((starx[i] +   starscroll) >> 1);  // overflow is OK
+        yy = (UBYTE)  (stary[i] + ((starscroll + starx[i]) >> 9)); // overflow is OK
+        
         if ((yy & 1) ^ ((xx >> 4) & 1))
         {   if
-            (   xx < machines[machine].width
-             && yy < machines[machine].height
+            (   xx < machines[ZACCARIA].width
+             && yy < machines[ZACCARIA].height
              && screen[xx][yy] == BLACK
             )
             {   changefgpixel(xx, yy, (yy % 6) + 1);
@@ -1676,14 +1688,14 @@ MODULE void do_cvs(void)
 }
 
 MODULE void init_cvs_stars(void)
-{   int bit1, bit2,
-        generator = 0,
-        x, y;
+{   ULONG bit1, bit2,
+          generator = 0;
+    int   x, y;
 
     numstars = 0;
     for (y = 255; y >= 0; y--)
     {   for (x = 511; x >= 0; x--)
-        {   generator <<= 1;
+        {   generator = (generator << 1) & 0x3FFFF;
             bit1 = (~generator >> 17) & 1;
             bit2 = ( generator >>  5) & 1;
             if (bit1 ^ bit2)
@@ -1806,7 +1818,7 @@ EXPORT void zaccaria_updatedips(void)
     acase MEMMAP_LAZARIAN:
         livesgad      =      (lz_dips2 & 0x30) >> 4          ; // 0..3 (ie. 2..5 lives)
         coinagad      =      (lz_dips2 & 0x03)               ; // 0..3
-        coinbgad      = 2 + ((lz_dips2 & 0x0C) >> 2);        ; // 2..5
+        coinbgad      = 2 + ((lz_dips2 & 0x0C) >> 2)         ; // 2..5
         freezegad     =      (lz_dips3 & 0x04) ? TRUE : FALSE;
         collgad       =      (lz_dips2 & 0x80) >> 7          ;
         rapidfiregad  =      (lz_dips3 & 0x02) ? TRUE : FALSE;
@@ -2144,8 +2156,13 @@ EXPORT FLAG zaccaria_edit_screen(UWORD code)
                                  } elif (rotating)
                                  {   if (ky == KYLIMIT)
                                      {   ky = 0;
-                                         kx--;
-                                     } else
+                                         if (kx == 0)
+                                         {   kx = KXLIMIT;
+                                             ky = KYLIMIT;
+                                         } else
+                                         {   kx--;
+                                     }   }
+                                     else
                                      {   ky++;
                                  }   }
                                  else

@@ -123,7 +123,7 @@ IMPORT       FILE*                    MacroHandle;
 IMPORT       struct IOPortStruct      ioport[258];
 IMPORT       struct KeyTableStruct    keytable[NUMKEYS];
 IMPORT       struct KindStruct        filekind[KINDS];
-IMPORT       struct KnownStruct       known[KNOWNGAMES];
+IMPORT const struct KnownStruct       known[KNOWNGAMES];
 IMPORT       struct MachineStruct     machines[MACHINES];
 IMPORT const TEXT                     led_chars[128 + 1];
 IMPORT const struct CodeCommentStruct codecomment[];
@@ -257,7 +257,7 @@ EXPORT void phunsy_setmemmap(void)
         machines[PHUNSY].lastcodecomment  = LASTNONMDCRCODECOMMENT;
         machines[PHUNSY].firstdatacomment = FIRSTPHUNSYDATACOMMENT;
         machines[PHUNSY].lastdatacomment  = LASTNONMDCRDATACOMMENT;
-        for (i = machines[machine].firstcodecomment; i <= machines[machine].lastcodecomment; i++)
+        for (i = machines[PHUNSY].firstcodecomment; i <= machines[PHUNSY].lastcodecomment; i++)
         {   memflags[codecomment[i].address] |= COMMENTED;
     }   }
 
@@ -302,7 +302,7 @@ EXPORT void phunsy_anypixel(void)
     if (cpuy < 256 && cpux >= 128)
     {   y1 = cpuy / 8;
         y2 = cpuy % 8;
-        if (cpuy == 156 && cpux == 256 && ticks) // halfway through frame
+        if (cpuy == 156 && cpux == 256 && phunsy_biosver == PHUNSY_PHUNSY && ticks) // halfway through frame
         {   ticks--;
             if (ticks == 0)
             {   ticks = rate;
@@ -397,7 +397,7 @@ MODULE void phunsy_endofframe(void)
     inframe = FALSE;
 
     if (editscreen)
-    {   kx =  scrnaddr           % 64;
+    {   kx = (scrnaddr - 0x1000) % 64;
         ky = (scrnaddr - 0x1000) / 64;
         x1 = (kx * 6) - 1;
         x2 = (kx * 6) + 6;
@@ -1248,7 +1248,7 @@ EXPORT FLAG insert_mdcr(FLAG wantasl)
     }
 
     mdcrblocks     = thesize / 256;
-    mdcrlength     = (MDCR_LEADER * 2) + (mdcrblocks * 256);
+    mdcrlength     = (MDCR_LEADER * 2) + (mdcrblocks * MDCR_BLOCK);
     mdcrpos        =
     mdcrblock      = 0;
     mdcrstate      = MDCRSTATE_IDLE;

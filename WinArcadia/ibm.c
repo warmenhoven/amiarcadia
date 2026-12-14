@@ -1,13 +1,7 @@
 // INCLUDES---------------------------------------------------------------
 
-#if _MSC_VER >= 1400
-    #include <winsock2.h>
-    #include <ws2tcpip.h>
-#endif
 #include "ibm.h"
-#if _MSC_VER < 1400
-    #include "ws2tcpip.h"
-#endif
+
 #include <commctrl.h>
 #include <richedit.h>
 #include <vfw.h>       // for eg. PAVIFILE
@@ -19,11 +13,7 @@
 #include "dinput.h"
 #include <d3dx9.h>
 #include "resource.h"
-
-#define INCL_RXFUNC
-#define INCL_RXSUBCOM
-#define INCL_RXSYSEXIT
-#include "rexxsaa.h"
+#include "nonlatin.h"
 
 typedef unsigned char bool;
 #include "RA_Interface.h"
@@ -139,10 +129,11 @@ EXPORT const char               g_szClassName[]          = "WinArcadia",
 EXPORT       UWORD              temp_console[4],
                                 temp_keypads[2][NUMKEYS];
 EXPORT       POINT              ThePoint;
-EXPORT       FLAG               capslock             = FALSE,
+EXPORT       FLAG               allglyphs            = FALSE,
+                                capslock             = FALSE,
                                 d3d                  = FALSE,
+                                iconified            = FALSE,
                                 incli                = FALSE,
-                                allglyphs            = FALSE,
                                 lmb                  = FALSE,
                                 mmb                  = FALSE,
                                 opening              = FALSE,
@@ -150,7 +141,6 @@ EXPORT       FLAG               capslock             = FALSE,
                                 ready                = FALSE,
                                 rmb                  = FALSE,
                                 sizing               = FALSE,
-                                skiphostname         = FALSE,
                                 unit[2]              = { FALSE, FALSE },
                                 upgrade              = FALSE,
                                 win7                 = FALSE,
@@ -186,7 +176,6 @@ EXPORT       int                bottomheight,
                                 outputpos            = 0,
                                 priority             = PRI_NORMAL,
                                 promptwidth,
-                                quiet                = FALSE,
                                 toolbarheight,
                                 rastwidth            = 0,
                                 rastheight           = 0,
@@ -203,7 +192,6 @@ EXPORT       int                bottomheight,
                                 storedmenu2          = -1,
                                 stretch43            = FALSE,
                                 titleheight,
-                                useff[2]             = { TRUE, TRUE },
                                 winheight,
                                 winwidth,
                                 winleftx             = -1,
@@ -216,7 +204,6 @@ EXPORT       ULONG              jf[2],
                                 speech_rate          = 10;
 EXPORT       UBYTE              jx[2], jy[2],
                                 KeyMatrix[SCANCODES / 8]; // to allow keycodes up to 511
-EXPORT       STRPTR             rexxwhere;
 EXPORT       ASCREEN            screen[BOXWIDTH][BOXHEIGHT];
 EXPORT       UINT               storedcode           =  0,
                                 storedaltcode        =  0;
@@ -851,7 +838,6 @@ EXPORT const int menucode[MENUITEMS] = {
 
 MODULE FLAG                    cheevos_reopen      = FALSE,
                                emulating           = FALSE,
-                               iconified           = FALSE,
                                ignorelmb           = FALSE,
                                lockconfig          = FALSE,
                                menuhelp            = FALSE,
@@ -868,7 +854,6 @@ MODULE int                     highestid           = 0,
                                newgame             = -1,
                             // promptheight,
                                setting_fullscreen;
-MODULE STRPTR                  error;
 MODULE HANDLE                  ProcessPtr          = NULL,
                                MainThreadPtr       = NULL,
                                SubThreadPtr        = NULL;
@@ -878,7 +863,8 @@ MODULE HBITMAP                 smlbitmap[2][8];
 MODULE HICON                   hicon               = NULL;
 MODULE HIMAGELIST              himl;
 MODULE HMENU                   SystemMenuPtr       = NULL,
-                               PopUpMenuPtr        = NULL,
+                               PopUpMenuPtr1       = NULL,
+                               PopUpMenuPtr2       = NULL,
                                TrayMenuPtr         = NULL;
 MODULE WNDPROC                 wpOldEditProc; // Stores the old original window procedure for the edit control
 
@@ -1191,12 +1177,9 @@ IDI_E_UFOSHOOTING,
 
 IMPORT       FLAG                        aborting,
                                          consoleopened,
-                                         forcepause,
                                          loadedconfig,
                                          modal,
-                                         pausing,
                                          repaintmemmap,
-                                         rexx,
                                          softctrl,
                                          softlshift,
                                          softrshift;
@@ -1208,8 +1191,7 @@ IMPORT       UBYTE                       cheevomem[12 * KILOBYTE],
                                          psu,
                                          startaddr_h,
                                          startaddr_l;
-IMPORT       TEXT                        thearg[7][MAX_PATH + 80 + 1],
-                                         autotext[GAMEINFOLINES][80 + 1],
+IMPORT       TEXT                        autotext[GAMEINFOLINES][80 + 1],
                                          datetimestring[40 + 1],
                                          decpoint,
                                          file_game[MAX_PATH + 1],
@@ -1217,7 +1199,6 @@ IMPORT       TEXT                        thearg[7][MAX_PATH + 80 + 1],
                                          fn_bkgrnd[MAX_PATH + 1],
                                          fn_config[MAX_PATH + 1],
                                          fn_game[MAX_PATH + 1], // the entire pathname (path and file)
-                                         fn_screenshot[MAX_PATH + 1],
                                          fn_script[MAX_PATH + 1],
                                          fn_sym[MAX_PATH + 1],
                                          groupsep,
@@ -1297,7 +1278,7 @@ IMPORT       int                         absymin,
                                          offset,
                                          pipbug_biosver,
                                          phunsy_biosver,
-                                         pipbug_vdu,
+                                         pipbug_vdu, // needed by BEZELABLE
                                          pong_variant,
                                          queuekeystrokes,
                                          queuepos,
@@ -1339,15 +1320,12 @@ IMPORT       int                         absymin,
                                          trainer_lives,
                                          trainer_time,
                                          usemargins,
-                                         usespeech,
                                          usestubs,
                                          viewpadsas2[2],
                                          warnings,
                                          wsm,
                                          whichgame,
                                          wide;
-IMPORT       STRPTR                      timeunitstr1,
-                                         timeunitstr2;
 IMPORT       UBYTE                      *IOBuffer,
                                         *pixelubyte;
 IMPORT       ULONG                      *pixelulong,
@@ -1693,82 +1671,6 @@ MODULE void go_softcore(void);
 LRESULT CALLBACK CustomEditProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 LRESULT CALLBACK MagnifierWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
-APIRET APIENTRY rexx_activate(        CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_activatewindow(  CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_clear(           CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_client(          CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_closecontrols(   CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_closedips(       CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_closediskdrive(  CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_closegameinfo(   CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_closegamepads(   CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_closekeyboard(   CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_closememory(     CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_closemonitor(    CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_closemusic(      CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_closeopcodes(    CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_closepalette(    CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_closesprites(    CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_closetapedeck(   CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_cmdshell(        CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_copy(            CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_copytext(        CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_deactivate(      CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_debugger(        CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_getattr(         CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_getcredits(      CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_gethostname(     CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_getmachine(      CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_getmemmap(       CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_getname(         CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_getport(         CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_getreference(    CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_getversion(      CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_help(            CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_jumptomonitor(   CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_menu(            CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_movewindow(      CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_new(             CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_open(            CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_opencontrols(    CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_opendips(        CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_opendiskdrive(   CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_opengamepads(    CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_opengameinfo(    CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_openkeyboard(    CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_openmemory(      CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_openmonitor(     CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_openmusic(       CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_openopcodes(     CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_openpalette(     CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_opensprites(     CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_opentapedeck(    CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_paste(           CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_pause(           CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_peek(            CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_quit(            CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_revert(          CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_runmachine(      CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_saveacbm(        CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_saveas(          CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_savebmp(         CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_savegif(         CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_saveilbm(        CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_savepcx(         CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_savepng(         CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_savetiff(        CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_server(          CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_setmachine(      CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_setport(         CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_setspeed(        CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_turbo(           CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_unpause(         CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_viewhighscores(  CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_windowtoback(    CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-APIRET APIENTRY rexx_windowtofront(   CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr);
-LONG   APIENTRY rexx_rxsio(LONG ExitNumber, LONG Subfunction, PEXIT ParmBlock);
-ULONG  APIENTRY rexx_any(PRXSTRING command, PUSHORT flags, PRXSTRING retstr);
-
 // CODE-------------------------------------------------------------------
 
 LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
@@ -1997,7 +1899,8 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             showingpointer = TRUE;
         }
         sound_off(FALSE);
-        ff_off();
+        ff_off(0);
+        ff_off(1);
         ff_uninitjoys();
         ff_initjoys();
         update_joynames();
@@ -2915,92 +2818,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 
     GetUserName(username, &usernamemax);
 
-    if
-    (   RexxRegisterFunctionExe("ACTIVATE"        , (RexxFunctionHandler*) rexx_activate        ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("ACTIVATEWINDOW"  , (RexxFunctionHandler*) rexx_activatewindow  ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("CLEAR"           , (RexxFunctionHandler*) rexx_clear           ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("CLIENT"          , (RexxFunctionHandler*) rexx_client          ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("CLOSECONTROLS"   , (RexxFunctionHandler*) rexx_closecontrols   ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("CLOSEDIPS"       , (RexxFunctionHandler*) rexx_closedips       ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("CLOSEDISKDRIVE"  , (RexxFunctionHandler*) rexx_closediskdrive  ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("CLOSEGAMEINFO"   , (RexxFunctionHandler*) rexx_closegameinfo   ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("CLOSEGAMEPADS"   , (RexxFunctionHandler*) rexx_closegamepads   ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("CLOSEKEYBOARD"   , (RexxFunctionHandler*) rexx_closekeyboard   ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("CLOSEMEMORY"     , (RexxFunctionHandler*) rexx_closememory     ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("CLOSEMONITOR"    , (RexxFunctionHandler*) rexx_closemonitor    ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("CLOSEMUSIC"      , (RexxFunctionHandler*) rexx_closemusic      ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("CLOSEOPCODES"    , (RexxFunctionHandler*) rexx_closeopcodes    ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("CLOSEPALETTE"    , (RexxFunctionHandler*) rexx_closepalette    ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("CLOSESPRITES"    , (RexxFunctionHandler*) rexx_closesprites    ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("CLOSETAPEDECK"   , (RexxFunctionHandler*) rexx_closetapedeck   ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("CMDSHELL"        , (RexxFunctionHandler*) rexx_cmdshell        ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("COPY"            , (RexxFunctionHandler*) rexx_copy            ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("COPYTEXT"        , (RexxFunctionHandler*) rexx_copytext        ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("DEACTIVATE"      , (RexxFunctionHandler*) rexx_deactivate      ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("DEBUGGER"        , (RexxFunctionHandler*) rexx_debugger        ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("GETATTR"         , (RexxFunctionHandler*) rexx_getattr         ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("GETCREDITS"      , (RexxFunctionHandler*) rexx_getcredits      ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("GETHOSTNAME"     , (RexxFunctionHandler*) rexx_gethostname     ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("GETMACHINE"      , (RexxFunctionHandler*) rexx_getmachine      ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("GETMEMMAP"       , (RexxFunctionHandler*) rexx_getmemmap       ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("GETNAME"         , (RexxFunctionHandler*) rexx_getname         ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("GETPORT"         , (RexxFunctionHandler*) rexx_getport         ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("GETREFERENCE"    , (RexxFunctionHandler*) rexx_getreference    ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("GETVERSION"      , (RexxFunctionHandler*) rexx_getversion      ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("HELP"            , (RexxFunctionHandler*) rexx_help            ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("HIDE"            , (RexxFunctionHandler*) rexx_deactivate      ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("JUMPTOMONITOR"   , (RexxFunctionHandler*) rexx_jumptomonitor   ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("NEW"             , (RexxFunctionHandler*) rexx_new             ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("MENU"            , (RexxFunctionHandler*) rexx_menu            ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("MOVEWINDOW"      , (RexxFunctionHandler*) rexx_movewindow      ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("OPEN"            , (RexxFunctionHandler*) rexx_open            ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("OPENCONTROLS"    , (RexxFunctionHandler*) rexx_opencontrols    ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("OPENDIPS"        , (RexxFunctionHandler*) rexx_opendips        ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("OPENDISKDRIVE"   , (RexxFunctionHandler*) rexx_opendiskdrive   ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("OPENGAMEPADS"    , (RexxFunctionHandler*) rexx_opengamepads    ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("OPENGAMEINFO"    , (RexxFunctionHandler*) rexx_opengameinfo    ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("OPENKEYBOARD"    , (RexxFunctionHandler*) rexx_openkeyboard    ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("OPENMEMORY"      , (RexxFunctionHandler*) rexx_openmemory      ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("OPENMONITOR"     , (RexxFunctionHandler*) rexx_openmonitor     ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("OPENMUSIC"       , (RexxFunctionHandler*) rexx_openmusic       ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("OPENOPCODES"     , (RexxFunctionHandler*) rexx_openopcodes     ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("OPENPALETTE"     , (RexxFunctionHandler*) rexx_openpalette     ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("OPENSPRITES"     , (RexxFunctionHandler*) rexx_opensprites     ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("OPENTAPEDECK"    , (RexxFunctionHandler*) rexx_opentapedeck    ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("PASTE"           , (RexxFunctionHandler*) rexx_paste           ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("PAUSE"           , (RexxFunctionHandler*) rexx_pause           ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("PEEK"            , (RexxFunctionHandler*) rexx_peek            ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("QUIT"            , (RexxFunctionHandler*) rexx_quit            ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("RELOAD"          , (RexxFunctionHandler*) rexx_revert          ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("REVERT"          , (RexxFunctionHandler*) rexx_revert          ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("RUNMACHINE"      , (RexxFunctionHandler*) rexx_runmachine      ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("SAVEACBM"        , (RexxFunctionHandler*) rexx_saveacbm        ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("SAVEAS"          , (RexxFunctionHandler*) rexx_saveas          ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("SAVEBMP"         , (RexxFunctionHandler*) rexx_savebmp         ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("SAVEGIF"         , (RexxFunctionHandler*) rexx_savegif         ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("SAVEILBM"        , (RexxFunctionHandler*) rexx_saveilbm        ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("SAVEPCX"         , (RexxFunctionHandler*) rexx_savepcx         ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("SAVEPNG"         , (RexxFunctionHandler*) rexx_savepng         ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("SAVETIFF"        , (RexxFunctionHandler*) rexx_savetiff        ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("SERVER"          , (RexxFunctionHandler*) rexx_server          ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("SETMACHINE"      , (RexxFunctionHandler*) rexx_setmachine      ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("SETPORT"         , (RexxFunctionHandler*) rexx_setport         ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("SETSPEED"        , (RexxFunctionHandler*) rexx_setspeed        ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("SHOW"            , (RexxFunctionHandler*) rexx_activate        ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("TURBO"           , (RexxFunctionHandler*) rexx_turbo           ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("UNPAUSE"         , (RexxFunctionHandler*) rexx_unpause         ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("VIEWHIGHSCORES"  , (RexxFunctionHandler*) rexx_viewhighscores  ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("WINDOWTOBACK"    , (RexxFunctionHandler*) rexx_windowtoback    ) != RXFUNC_OK
-     || RexxRegisterFunctionExe("WINDOWTOFRONT"   , (RexxFunctionHandler*) rexx_windowtofront   ) != RXFUNC_OK
-    )
-    {   zprintf(TEXTPEN_ERROR, LLL(MSG_REXXERROR1, "Can't register REXX function(s)!\n\n"));
-    }
-    if (RexxRegisterSubcomExe("WINARCADIA", rexx_any, NULL) != RXEXIT_OK)
-    {   zprintf(TEXTPEN_ERROR, LLL(MSG_REXXERROR2, "Can't register REXX command handler!\n\n"));
-    }
-    if (RexxRegisterExitExe("RXSIO", rexx_rxsio, NULL) != RXEXIT_OK)
-    {   zprintf(TEXTPEN_ERROR, LLL(MSG_REXXERROR2, "Can't register REXX I/O handler!\n\n"));
-    }
+    register_rexx();
     if (fn_script[0])
     {   macro_rexx(FALSE, TRUE);
     } elif (showtod)
@@ -3133,7 +2951,7 @@ EXPORT void wa_checkinput(void)
                 ThePoint.y = HIWORD(Msg.lParam);
                 DISCARD ClientToScreen(Msg.hwnd, &ThePoint);
                 TrackPopupMenu
-                (   PopUpMenuPtr,
+                (   PopUpMenuPtr2,
                     TPM_RIGHTBUTTON,
                     ThePoint.x,
                     ThePoint.y,
@@ -3251,7 +3069,8 @@ EXPORT void freeall(void)
     papertape_eject(0);
     papertape_eject(1);
     EXITING(4);
-    ff_off();
+    ff_off(0);
+    ff_off(1);
     ff_uninitjoys();
     ff_die();
     EXITING(5);
@@ -3335,85 +3154,7 @@ EXPORT void freeall(void)
     EXITING(25);
     DISCARD WSACleanup();
     EXITING(26);
-
-    RexxDeregisterSubcom("WINARCADIA", NULL); // must be done before deregistering any of the functions
-    RexxDeregisterFunction("ACTIVATE");
-    RexxDeregisterFunction("ACTIVATEWINDOW");
-    RexxDeregisterFunction("CLEAR");
-    RexxDeregisterFunction("CLIENT");
-    RexxDeregisterFunction("CLOSECONTROLS");
-    RexxDeregisterFunction("CLOSEDIPS");
-    RexxDeregisterFunction("CLOSEDISKDRIVE");
-    RexxDeregisterFunction("CLOSEGAMEINFO");
-    RexxDeregisterFunction("CLOSEGAMEPADS");
-    RexxDeregisterFunction("CLOSEKEYBOARD");
-    RexxDeregisterFunction("CLOSEMEMORY");
-    RexxDeregisterFunction("CLOSEMONITOR");
-    RexxDeregisterFunction("CLOSEMUSIC");
-    RexxDeregisterFunction("CLOSEOPCODES");
-    RexxDeregisterFunction("CLOSEPALETTE");
-    RexxDeregisterFunction("CLOSESPRITES");
-    RexxDeregisterFunction("CLOSETAPEDECK");
-    RexxDeregisterFunction("CMDSHELL");
-    RexxDeregisterFunction("COPY");
-    RexxDeregisterFunction("COPYTEXT");
-    RexxDeregisterFunction("DEACTIVATE");
-    RexxDeregisterFunction("DEBUGGER");
-    RexxDeregisterFunction("GETATTR");
-    RexxDeregisterFunction("GETCREDITS");
-    RexxDeregisterFunction("GETHOSTNAME");
-    RexxDeregisterFunction("GETMACHINE");
-    RexxDeregisterFunction("GETMEMMAP");
-    RexxDeregisterFunction("GETNAME");
-    RexxDeregisterFunction("GETPORT");
-    RexxDeregisterFunction("GETREFERENCE");
-    RexxDeregisterFunction("GETVERSION");
-    RexxDeregisterFunction("HELP");
-    RexxDeregisterFunction("HIDE");
-    RexxDeregisterFunction("JUMPTOMONITOR");
-    RexxDeregisterFunction("MENU");
-    RexxDeregisterFunction("MOVEWINDOW");
-    RexxDeregisterFunction("NEW");
-    RexxDeregisterFunction("OPEN");
-    RexxDeregisterFunction("OPENCONTROLS");
-    RexxDeregisterFunction("OPENDIPS");
-    RexxDeregisterFunction("OPENDISKDRIVE");
-    RexxDeregisterFunction("OPENGAMEPADS");
-    RexxDeregisterFunction("OPENGAMEINFO");
-    RexxDeregisterFunction("OPENKEYBOARD");
-    RexxDeregisterFunction("OPENMEMORY");
-    RexxDeregisterFunction("OPENMONITOR");
-    RexxDeregisterFunction("OPENMUSIC");
-    RexxDeregisterFunction("OPENOPCODES");
-    RexxDeregisterFunction("OPENPALETTE");
-    RexxDeregisterFunction("OPENSPRITES");
-    RexxDeregisterFunction("OPENTAPEDECK");
-    RexxDeregisterFunction("PASTE");
-    RexxDeregisterFunction("PAUSE");
-    RexxDeregisterFunction("PEEK");
-    RexxDeregisterFunction("QUIT");
-    RexxDeregisterFunction("RELOAD");
-    RexxDeregisterFunction("REVERT");
-    RexxDeregisterFunction("SAVEACBM");
-    RexxDeregisterFunction("SAVEAS");
-    RexxDeregisterFunction("SAVEBMP");
-    RexxDeregisterFunction("SAVEGIF");
-    RexxDeregisterFunction("SAVEILBM");
-    RexxDeregisterFunction("SAVEPCX");
-    RexxDeregisterFunction("SAVEPNG");
-    RexxDeregisterFunction("SAVETIFF");
-    RexxDeregisterFunction("SERVER");
-    RexxDeregisterFunction("SETMACHINE");
-    RexxDeregisterFunction("SETPORT");
-    RexxDeregisterFunction("SETSPEED");
-    RexxDeregisterFunction("SHOW");
-    RexxDeregisterFunction("TURBO");
-    RexxDeregisterFunction("UNPAUSE");
-    RexxDeregisterFunction("VIEWHIGHSCORES");
-    RexxDeregisterFunction("WINDOWTOBACK");
-    RexxDeregisterFunction("WINDOWTOFRONT");
-    RexxDeregisterExit("WINARCADIA", "RXSIO");
-
+    deregister_rexx();
     EXITING(28);
     blanker_on(); // do this *after* uniconify()
     EXITING(29);
@@ -4347,10 +4088,10 @@ EXPORT void openwindow(FLAG reopen)
             {   rq("Can't create sidebar!");
     }   }   }
 
-    if (!(PopUpMenuPtr = LoadMenu(InstancePtr, MAKEINTRESOURCE(langs[language].popupmenu))))
+    if (!(PopUpMenuPtr1 = LoadMenu(InstancePtr, MAKEINTRESOURCE(langs[language].popupmenu))))
     {   rq("LoadMenu() failed for pop-up menu!");
     }
-    SubMenuPtr = GetSubMenu(PopUpMenuPtr, 0);
+    PopUpMenuPtr2 = GetSubMenu(PopUpMenuPtr1, 0);
 
     make_statusbar();
 
@@ -4478,9 +4219,9 @@ EXPORT void closewindow(void)
     if (MenuPtr)
     {   SetMenu(MainWindowPtr, MenuPtr); // so it is (supposedly) automatically freed for us
     }
-    if (PopUpMenuPtr)
-    {   DISCARD DestroyMenu(PopUpMenuPtr);
-        PopUpMenuPtr = NULL;
+    if (PopUpMenuPtr1)
+    {   DISCARD DestroyMenu(PopUpMenuPtr1);
+        PopUpMenuPtr1 = NULL;
     }
     if (hSideBar)
     {   ListView_DeleteAllItems(hSideBar);
@@ -5710,27 +5451,27 @@ EXPORT void ghost(int which, int ghosted)
 {   if (menucode[which] != -1)
     {   if (ghosted)
         {   if (MenuPtr)
-            {   DISCARD EnableMenuItem(MenuPtr,  (UINT) menucode[which], MF_BYCOMMAND | MF_GRAYED);
+            {   EnableMenuItem( MenuPtr,  (UINT) menucode[which], MF_BYCOMMAND | MF_GRAYED);
             }
-            DISCARD EnableMenuItem(PopUpMenuPtr, (UINT) menucode[which], MF_BYCOMMAND | MF_GRAYED);
+            EnableMenuItem(PopUpMenuPtr2, (UINT) menucode[which], MF_BYCOMMAND | MF_GRAYED);
         } else
         {   if (MenuPtr)
-            {   DISCARD EnableMenuItem(MenuPtr,  (UINT) menucode[which], MF_BYCOMMAND | MF_ENABLED);
+            {   EnableMenuItem( MenuPtr,  (UINT) menucode[which], MF_BYCOMMAND | MF_ENABLED);
             }
-            DISCARD EnableMenuItem(PopUpMenuPtr, (UINT) menucode[which], MF_BYCOMMAND | MF_ENABLED);
+            EnableMenuItem(PopUpMenuPtr2, (UINT) menucode[which], MF_BYCOMMAND | MF_ENABLED);
 }   }   }
 EXPORT void enable2(int which, int enabled)
 {   if (menuopt[which] != -1)
     {   if (enabled)
         {   if (MenuPtr)
-            {   DISCARD EnableMenuItem(MenuPtr,  (UINT) menuopt[ which], MF_BYCOMMAND | MF_ENABLED);
+            {   EnableMenuItem( MenuPtr,  (UINT) menuopt[ which], MF_BYCOMMAND | MF_ENABLED);
             }
-            DISCARD EnableMenuItem(PopUpMenuPtr, (UINT) menuopt[ which], MF_BYCOMMAND | MF_ENABLED);
+            EnableMenuItem(PopUpMenuPtr2, (UINT) menuopt[ which], MF_BYCOMMAND | MF_ENABLED);
         } else
         {   if (MenuPtr)
-            {   DISCARD EnableMenuItem(MenuPtr,  (UINT) menuopt[ which], MF_BYCOMMAND | MF_GRAYED);
+            {   EnableMenuItem( MenuPtr,  (UINT) menuopt[ which], MF_BYCOMMAND | MF_GRAYED);
             }
-            DISCARD EnableMenuItem(PopUpMenuPtr, (UINT) menuopt[ which], MF_BYCOMMAND | MF_GRAYED);
+            EnableMenuItem(PopUpMenuPtr2, (UINT) menuopt[ which], MF_BYCOMMAND | MF_GRAYED);
 }   }   }
 EXPORT void checkmx(int which, int first, int last)
 {   if (menuopt[which] != -1)
@@ -5739,7 +5480,7 @@ EXPORT void checkmx(int which, int first, int last)
         if (MenuPtr)
         {   DISCARD CheckMenuRadioItem(MenuPtr,  (UINT) menuopt[first], (UINT) menuopt[last], (UINT) menuopt[which], MF_BYCOMMAND);
         }
-        DISCARD CheckMenuRadioItem(PopUpMenuPtr, (UINT) menuopt[first], (UINT) menuopt[last], (UINT) menuopt[which], MF_BYCOMMAND);
+        DISCARD CheckMenuRadioItem(PopUpMenuPtr2, (UINT) menuopt[first], (UINT) menuopt[last], (UINT) menuopt[which], MF_BYCOMMAND);
 }   }
 EXPORT void tick(int which, int ticked)
 {   if (menucode[which] != -1)
@@ -5747,12 +5488,12 @@ EXPORT void tick(int which, int ticked)
         {   if (MenuPtr)
             {   DISCARD CheckMenuItem( MenuPtr,  (UINT) menucode[which], MF_BYCOMMAND | MF_CHECKED);
             }
-            DISCARD CheckMenuItem( PopUpMenuPtr, (UINT) menucode[which], MF_BYCOMMAND | MF_CHECKED);
+            DISCARD CheckMenuItem( PopUpMenuPtr2, (UINT) menucode[which], MF_BYCOMMAND | MF_CHECKED);
         } else
         {   if (MenuPtr)
             {   DISCARD CheckMenuItem( MenuPtr,  (UINT) menucode[which], MF_BYCOMMAND | MF_UNCHECKED);
             }
-            DISCARD CheckMenuItem( PopUpMenuPtr, (UINT) menucode[which], MF_BYCOMMAND | MF_UNCHECKED);
+            DISCARD CheckMenuItem( PopUpMenuPtr2, (UINT) menucode[which], MF_BYCOMMAND | MF_UNCHECKED);
 }   }   }
 EXPORT void setbutton(int which, FLAG enabled, FLAG state)
 {   if (state)
@@ -6391,20 +6132,20 @@ EXPORT void update_joynames(void)
     if (joyname[0][0])
     {   strcpy(gtempstring, joyname[0]);
         strcat(gtempstring, " (&1)");
-        ModifyMenu(PopUpMenuPtr, ID_LEFT_1STDJOY,  MF_BYCOMMAND | MF_STRING, ID_LEFT_1STDJOY,  gtempstring);
-        ModifyMenu(PopUpMenuPtr, ID_RIGHT_1STDJOY, MF_BYCOMMAND | MF_STRING, ID_RIGHT_1STDJOY, gtempstring);
+        ModifyMenu(PopUpMenuPtr2, ID_LEFT_1STDJOY,  MF_BYCOMMAND | MF_STRING, ID_LEFT_1STDJOY,  gtempstring);
+        ModifyMenu(PopUpMenuPtr2, ID_RIGHT_1STDJOY, MF_BYCOMMAND | MF_STRING, ID_RIGHT_1STDJOY, gtempstring);
     } else
-    {   ModifyMenu(PopUpMenuPtr, ID_LEFT_1STDJOY,  MF_BYCOMMAND | MF_STRING, ID_LEFT_1STDJOY,  LLL(MSG_1STPAD, "&1st gamepad"));
-        ModifyMenu(PopUpMenuPtr, ID_RIGHT_1STDJOY, MF_BYCOMMAND | MF_STRING, ID_RIGHT_1STDJOY, LLL(MSG_1STPAD, "&1st gamepad"));
+    {   ModifyMenu(PopUpMenuPtr2, ID_LEFT_1STDJOY,  MF_BYCOMMAND | MF_STRING, ID_LEFT_1STDJOY,  LLL(MSG_1STPAD, "&1st gamepad"));
+        ModifyMenu(PopUpMenuPtr2, ID_RIGHT_1STDJOY, MF_BYCOMMAND | MF_STRING, ID_RIGHT_1STDJOY, LLL(MSG_1STPAD, "&1st gamepad"));
     }
     if (joyname[1][0])
     {   strcpy(gtempstring, joyname[1]);
         strcat(gtempstring, " (&2)");
-        ModifyMenu(PopUpMenuPtr, ID_LEFT_2NDDJOY,  MF_BYCOMMAND | MF_STRING, ID_LEFT_2NDDJOY,  gtempstring);
-        ModifyMenu(PopUpMenuPtr, ID_RIGHT_2NDDJOY, MF_BYCOMMAND | MF_STRING, ID_RIGHT_2NDDJOY, gtempstring);
+        ModifyMenu(PopUpMenuPtr2, ID_LEFT_2NDDJOY,  MF_BYCOMMAND | MF_STRING, ID_LEFT_2NDDJOY,  gtempstring);
+        ModifyMenu(PopUpMenuPtr2, ID_RIGHT_2NDDJOY, MF_BYCOMMAND | MF_STRING, ID_RIGHT_2NDDJOY, gtempstring);
     } else
-    {   ModifyMenu(PopUpMenuPtr, ID_LEFT_2NDDJOY,  MF_BYCOMMAND | MF_STRING, ID_LEFT_2NDDJOY,  LLL(MSG_2NDPAD, "&2nd gamepad"));
-        ModifyMenu(PopUpMenuPtr, ID_RIGHT_2NDDJOY, MF_BYCOMMAND | MF_STRING, ID_RIGHT_2NDDJOY, LLL(MSG_2NDPAD, "&2nd gamepad"));
+    {   ModifyMenu(PopUpMenuPtr2, ID_LEFT_2NDDJOY,  MF_BYCOMMAND | MF_STRING, ID_LEFT_2NDDJOY,  LLL(MSG_2NDPAD, "&2nd gamepad"));
+        ModifyMenu(PopUpMenuPtr2, ID_RIGHT_2NDDJOY, MF_BYCOMMAND | MF_STRING, ID_RIGHT_2NDDJOY, LLL(MSG_2NDPAD, "&2nd gamepad"));
     }
 
     updatemenus(); // eg. for correct ghosting
@@ -6433,8 +6174,8 @@ EXPORT void add_recent(void)
     {   if (MenuPtr)
         {   RemoveMenu(         MenuPtr, ID_FILE_RECENTSEPARATOR, MF_BYCOMMAND);
         }
-        if (PopUpMenuPtr)
-        {   RemoveMenu(    PopUpMenuPtr, ID_FILE_RECENTSEPARATOR, MF_BYCOMMAND);
+        if (PopUpMenuPtr2)
+        {   RemoveMenu(    PopUpMenuPtr2, ID_FILE_RECENTSEPARATOR, MF_BYCOMMAND);
         }
         for (i = 1; i <= recents; i++)
         {   if (MenuPtr)
@@ -6442,8 +6183,8 @@ EXPORT void add_recent(void)
                 DeleteObject(smlbitmap[0][i - 1]);
                 // smlbitmap[0][i - 1] = NULL;
             }
-            if (PopUpMenuPtr)
-            {   RemoveMenu(PopUpMenuPtr, ID_FILE_RECENT1 - 1 + i, MF_BYCOMMAND);
+            if (PopUpMenuPtr2)
+            {   RemoveMenu(PopUpMenuPtr2, ID_FILE_RECENT1 - 1 + i, MF_BYCOMMAND);
                 DeleteObject(smlbitmap[1][i - 1]);
                 // smlbitmap[0][i - 1] = NULL;
     }   }   }
@@ -6485,7 +6226,7 @@ EXPORT void add_recent(void)
     recentgame[0]        = whichgame;
 
     if (     MenuPtr) do_recents(     MenuPtr);
-    if (PopUpMenuPtr) do_recents(PopUpMenuPtr);
+    if (PopUpMenuPtr2) do_recents(PopUpMenuPtr2);
 }
 
 EXPORT void do_recents(HMENU themenu)
@@ -6578,348 +6319,6 @@ EXPORT void blanker_on(void)
     if (pvParam == FALSE)
     {   SystemParametersInfo(SPI_SETSCREENSAVEACTIVE, TRUE, 0, SPIF_SENDWININICHANGE);
 }   }
-
-EXPORT void ActAsServer_IPv6(void)
-{   ADDRINFO            Hints;
-    ADDRINFO           *AddrInfo,
-                       *AI;
-    TEXT                netportstr[5 + 1];
-    int                 FromLength,
-                        i,
-                        NumSocks,
-                        Reuse = 1;
-    SOCKET              LSocket[FD_SETSIZE];
-    struct sockaddr_storage From;
-    struct sockaddr_in* sockaddr_ipv4;
-    LPSOCKADDR          sockaddr_ip;
-    char                ipstringbuffer[46];
-    DWORD               ipbufferlength = 46;
-    unsigned long       J;
-
-    NetClose();
-
-    // Look up server address
-    memset(&Hints, 0, sizeof(Hints));
-    Hints.ai_family   = PF_UNSPEC;
-    Hints.ai_socktype = SOCK_STREAM;
-    Hints.ai_flags    = AI_PASSIVE;
-    sprintf(netportstr, "%d", (int) netport);
-    if ((getaddrinfo(NULL, netportstr, &Hints, &AddrInfo)))
-    {   zprintf
-        (   TEXTPEN_NET,
-            (STRPTR)LLL(
-                MSG_NET_NOGETHOSTNAME,
-                "Can't get hostname!\n"
-        )   );
-        return;
-    }
-
-    // For each address getaddrinfo returned, we create a new socket,
-    // bind that address to it, and create a queue to listen on.
-    for (i = 0, AI = AddrInfo; AI != NULL; AI = AI->ai_next)
-    {
-#ifdef VERBOSE
-        zprintf(TEXTPEN_VERBOSE, "Socket type:    ");
-        if (AI->ai_socktype == SOCK_STREAM)
-        {   zprintf(TEXTPEN_VERBOSE, "Stream\n");
-        } else
-        {   zprintf(TEXTPEN_VERBOSE, "%d\n", AI->ai_socktype);
-        }
-        zprintf(TEXTPEN_VERBOSE, "Protocol:       ");
-        switch (AI->ai_protocol)
-		{
-        case IPPROTO_IP:
-            zprintf(TEXTPEN_VERBOSE, "IP\n");
-        acase IPPROTO_IPV4:
-            zprintf(TEXTPEN_VERBOSE, "IPv4\n");
-        acase IPPROTO_IPV6:
-            zprintf(TEXTPEN_VERBOSE, "IPv6\n");
-        adefault:
-            zprintf(TEXTPEN_VERBOSE, "%d\n", AI->ai_protocol);
-        }
-        zprintf(TEXTPEN_VERBOSE, "Flags:          %d\n", AI->ai_flags);     //  4 = AI_NUMERICHOST
-        zprintf(TEXTPEN_VERBOSE, "Address length: %d\n", AI->ai_addrlen);   // 16
-#endif
-
-        if (i == FD_SETSIZE)
-        {
-#ifdef VERBOSE
-            zprintf(TEXTPEN_VERBOSE, "Too many addresses!\n");
-#endif
-            break;
-        }
-
-        switch (AI->ai_family)
-        {
-        case PF_INET:
-            sockaddr_ipv4 = (struct sockaddr_in*) AI->ai_addr;
-            strcpy(hostname, Inet_NtoA(sockaddr_ipv4->sin_addr));
-#ifdef VERBOSE
-            zprintf(TEXTPEN_VERBOSE, "IPv4 address:   %s\n", hostname);
-#endif
-        acase PF_INET6:
-            // We use WSAAddressToString since it is supported on Windows XP and later
-            sockaddr_ip = (LPSOCKADDR) AI->ai_addr;
-            // The buffer length is changed by each call to WSAAddresstoString
-            // So we need to set it for each iteration through the loop for safety
-            ipbufferlength = 46;
-            if (WSAAddressToString
-            (   sockaddr_ip,
-                (DWORD) AI->ai_addrlen,
-                NULL,
-                ipstringbuffer,
-                &ipbufferlength
-            ))
-            {   ;
-#ifdef VERBOSE
-                zprintf(TEXTPEN_VERBOSE, "Can't get IPv6 address (error code %d)!\n", WSAGetLastError());
-#endif
-            } else
-            {   strcpy(hostname, ipstringbuffer);
-#ifdef VERBOSE
-                zprintf(TEXTPEN_VERBOSE, "IPv6 address:   %s\n", hostname);
-#endif
-            }
-        adefault:
-#ifdef VERBOSE
-            zprintf(TEXTPEN_VERBOSE, "Unsupported family (must be IPv4 or IPv6)!\n");
-#endif
-            continue;
-        }
-
-        zprintf
-        (   TEXTPEN_NET,
-            LLL(
-                MSG_NET_ACTINGASSERVER,
-                "Acting as server at %s on port %d...\n"
-            ),
-            hostname,
-            (int) netport
-        );
-        // Open a socket with the correct address family for this address
-        LSocket[i] = socket(AI->ai_family, AI->ai_socktype, AI->ai_protocol);
-        if (LSocket[i] == INVALID_SOCKET)
-        {   zprintf
-            (   TEXTPEN_NET,
-                LLL(
-                    MSG_NET_NOCREATESERVER,
-                    "Can't create server socket!\n"
-            )   );
-            continue;
-        }
-
-        if (setsockopt(LSocket[i], SOL_SOCKET, SO_REUSEADDR, (char*) &Reuse, sizeof(Reuse)) < 0)
-        {   DISCARD CloseSocket(LSocket[i]);
-            LSocket[i] = INVALID_SOCKET;
-            while (--i >= 0)
-            {   if (LSocket[i] != INVALID_SOCKET)
-                {   DISCARD CloseSocket(LSocket[i]);
-                    // LSocket[i] = INVALID_SOCKET;
-            }   }
-            zprintf(TEXTPEN_NET, "Can't reuse address!\n");
-            return;
-        }
-
-        // Bind listening socket
-        if (bind(LSocket[i], AI->ai_addr, (int) AI->ai_addrlen) == SOCKET_ERROR)
-        {   CloseSocket(LSocket[i]);
-            LSocket[i] = INVALID_SOCKET;
-            zprintf
-            (   TEXTPEN_NET,
-                LLL(
-                    MSG_NET_NOBINDSOCKET,
-                    "Can't bind server socket!\n"
-            )   );
-            continue;
-        }
-        // Make listening socket non-blocking
-        J = 1;
-        if (IoctlSocket(LSocket[i], (long) FIONBIO, &J) < 0)
-        {   DISCARD CloseSocket(LSocket[i]);
-            LSocket[i] = INVALID_SOCKET;
-            while (--i >= 0)
-            {   if (LSocket[i] != INVALID_SOCKET)
-                {   DISCARD CloseSocket(LSocket[i]);
-                    // LSocket[i] = INVALID_SOCKET;
-            }   }
-            zprintf
-            (   TEXTPEN_NET,
-                LLL(
-                    MSG_NET_NOUNBLOCKSOCKET,
-                    "Can't unblock server socket!\n"
-            )   );
-            return;
-        }
-        if (listen(LSocket[i], 1) == SOCKET_ERROR)
-        {   CloseSocket(LSocket[i]);
-            LSocket[i] = INVALID_SOCKET;
-            zprintf
-            (   TEXTPEN_NET,
-                LLL(
-                    MSG_NET_NOLISTEN,
-                    "Can't listen!\n"
-            )   );
-            continue;
-        }
-
-        i++;
-    }
-
-    freeaddrinfo(AddrInfo);
-
-    if (i == 0)
-    {   zprintf(TEXTPEN_NET, "Can't serve on any address!\n");
-        return;
-    }
-    NumSocks = i;
-
-    connected = NET_LISTENING;
-    settitle();
-    zprintf
-    (   TEXTPEN_NET,
-        LLL(
-            MSG_NET_LISTENING,
-            "Listening...\n"
-    )   );
-
-    lockgui();
-    aborting = FALSE;
-    Socket = INVALID_SOCKET;
-    if (listen_open()) // always returns TRUE on IBM anyway
-    {   do
-        {   // Process all messages
-            clearmsgs();
-            for (i = 0; i < NumSocks; i++)
-            {   if (LSocket[i] != INVALID_SOCKET)
-                {   FromLength = sizeof(From);
-                    Socket = accept(LSocket[i], (LPSOCKADDR) &From, &FromLength);
-                    if (Socket >= 0)
-                    {   break; // important!
-        }   }   }   }
-        while (Socket == INVALID_SOCKET && !aborting);
-    }
-
-    listen_close();
-    connected = NET_OFF;
-
-    for (i = 0; i < NumSocks; i++)
-    {   if (LSocket[i] != INVALID_SOCKET)
-        {   DISCARD CloseSocket(LSocket[i]);
-            // LSocket[i] = INVALID_SOCKET;
-    }   }
-
-    clearkybd();
-    unlockgui();
-
-    // Client failed to connect
-    if (Socket == INVALID_SOCKET)
-    {   zprintf
-        (   TEXTPEN_NET,
-            LLL(
-                MSG_NET_ABORTED,
-                "Aborted by user!\n"
-        )   );
-        return;
-    }
-
-    J = 0;
-    if (IoctlSocket(Socket, (long) FIONBIO, &J) < 0)
-    {   DISCARD CloseSocket(Socket);
-        Socket = INVALID_SOCKET;
-        zprintf(TEXTPEN_NET, "Can't set blocking socket!\n");
-        return;
-    }
-    connected = NET_SERVER;
-
-    if (getnameinfo((LPSOCKADDR) &From, FromLength, hostname, sizeof(hostname), NULL, 0, NI_NUMERICHOST) != 0)
-    {   strcpy(hostname, "<unknown>");
-    }
-    zprintf
-    (   TEXTPEN_NET,
-        LLL
-        (   MSG_NET_SERVERCONNECTED,
-            "The client at %s has successfully connected to your server!\n"
-        ),
-        hostname
-    );
-}
-
-EXPORT void ConnectAsClient_IPv6(const char* Server)
-{   ADDRINFO           Hints;
-    ADDRINFO          *AddrInfo,
-                      *AI;
-    TEXT               netportstr[5 + 1];
-    unsigned long      J;
-
-    NetClose();
-
-    // Look up server address
-    memset(&Hints, 0, sizeof(Hints));
-    Hints.ai_family   = PF_UNSPEC;
-    Hints.ai_socktype = SOCK_STREAM;
-    sprintf(netportstr, "%d", (int) netport);
-    if ((getaddrinfo(Server, netportstr, &Hints, &AddrInfo)))
-    {   zprintf
-        (   TEXTPEN_NET,
-            (STRPTR) LLL(
-                MSG_NET_NOGETHOSTNAME,
-                "Can't get hostname!\n"
-        )   );
-        return;
-    } // implied else
-
-    // Try each address getaddrinfo returned, until we find one to which
-    // we can successfully connect.
-    for (AI = AddrInfo; AI != NULL; AI = AI->ai_next)
-    {   // Open a socket with the correct address family for this address
-
-        Socket = socket(AI->ai_family, SOCK_STREAM, AI->ai_protocol);
-        if (Socket == INVALID_SOCKET)
-        {   continue;
-        } // implied else
-
-        if (connect(Socket, AI->ai_addr, (int) AI->ai_addrlen) != SOCKET_ERROR)
-        {   break; // success
-        } // implied else
-
-        DISCARD CloseSocket(Socket);
-        Socket = INVALID_SOCKET;
-    }
-
-    // We are done with the address info chain, so we can free it
-    freeaddrinfo(AddrInfo);
-
-    if (AI == NULL)
-    {   zprintf
-        (   TEXTPEN_NET,
-            LLL(
-                MSG_NET_NOCONNECTCLIENT,
-                "Can't connect as client!\n"
-        )   );
-        return;
-    } // implied else
-
-    J = 0;
-    if (IoctlSocket(Socket, (long) FIONBIO, &J) < 0)
-    {   DISCARD CloseSocket(Socket);
-        Socket = INVALID_SOCKET;
-        zprintf
-        (   TEXTPEN_NET,
-            LLL(
-                MSG_NET_NOBLOCKCLIENT,
-                "Can't block client socket!\n"
-        )   );
-        return;
-    }
-
-    connected = NET_CLIENT;
-    zprintf
-    (   TEXTPEN_NET,
-        LLL(
-            MSG_NET_CLIENTCONNECTED,
-            "Successfully connected as client!\n"
-    )   );
-}
 
 EXPORT void emptyclipboard(void)
 {   clip_open(TRUE);
@@ -7022,10 +6421,10 @@ LRESULT CALLBACK CustomEditProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPara
 EXPORT void ghost_menu(int which, UINT outer, BOOL logic)
 {   if (logic)
     {   EnableMenuItem(     MenuPtr, outer, MF_BYPOSITION | MF_ENABLED);
-        EnableMenuItem(PopUpMenuPtr, outer, MF_BYPOSITION | MF_ENABLED);
+        EnableMenuItem(PopUpMenuPtr2, outer, MF_BYPOSITION | MF_ENABLED);
     } else
     {   EnableMenuItem(     MenuPtr, outer, MF_BYPOSITION | MF_GRAYED);
-        EnableMenuItem(PopUpMenuPtr, outer, MF_BYPOSITION | MF_GRAYED);
+        EnableMenuItem(PopUpMenuPtr2, outer, MF_BYPOSITION | MF_GRAYED);
 }   }
 
 EXPORT void ghost_submenu(int which, UINT outer, UINT inner, BOOL logic)
@@ -7034,11 +6433,11 @@ EXPORT void ghost_submenu(int which, UINT outer, UINT inner, BOOL logic)
     MenuColumnPtr = GetSubMenu(MenuPtr, outer);
     if (logic)
     {   EnableMenuItem(MenuColumnPtr, inner, MF_BYPOSITION | MF_ENABLED);
-        MenuColumnPtr = GetSubMenu(PopUpMenuPtr, outer);
+        MenuColumnPtr = GetSubMenu(PopUpMenuPtr2, outer);
         EnableMenuItem(MenuColumnPtr, inner, MF_BYPOSITION | MF_ENABLED);
     } else
     {   EnableMenuItem(MenuColumnPtr, inner, MF_BYPOSITION | MF_GRAYED);
-        MenuColumnPtr = GetSubMenu(PopUpMenuPtr, outer);
+        MenuColumnPtr = GetSubMenu(PopUpMenuPtr2, outer);
         EnableMenuItem(MenuColumnPtr, inner, MF_BYPOSITION | MF_GRAYED);
 }   }
 
@@ -7421,711 +6820,6 @@ EXPORT void fix_paths(void)
         {   path_tapes[length - 1] = EOS; // remove trailing backslash
 }   }   }
 
-EXPORT void macro_rexx(FLAG wantasl, FLAG startup)
-{   TRANSIENT APIRET    rc1;
-    TRANSIENT SWORD     rc2;
-    TRANSIENT RXSTRING  rc3;
-    TRANSIENT RXSYSEXIT rxexits[2];
-    PERSIST   TEXT      rc3buffer[256 + 1];
-
-    if (wantasl && asl
-    (   LLL(MSG_HAIL_AREXX, "Run REXX Script"),
-        "*.RX|*.REX|*.REXX",
-        FALSE,
-        path_scripts,
-        fn_script, // this fortunately doesn't contain the path right now
-        fn_script
-    ) != EXIT_SUCCESS)
-    {   return;
-    }
-#ifdef SETPATHS
-    if (!startup)
-    {   break_pathname(fn_script, path_scripts, NULL);
-    }
-#endif
-
-    zprintf(TEXTPEN_REXX, "Running REXX script \"%s\"...\n", fn_script);
-
-    rc3.strptr              = rc3buffer;
-    rc3.strlength           = sizeof(rc3buffer);
-    rxexits[0].sysexit_name = "RXSIO";
-    rxexits[0].sysexit_code = RXSIO;
-    rxexits[1].sysexit_name = NULL;
-    rxexits[1].sysexit_code = RXENDLST;
-
-    rc1 = RexxStart
-    (   0,            // LONG       ArgCount
-        NULL,         // PRXSTRING  ArgList
-        fn_script,    // PCSZ       ProgramName
-        NULL,         // PRXSTRING  Instore
-        "WINARCADIA", // PCSZ       EnvName
-        RXSUBROUTINE, // LONG       CallType
-        rxexits,      // PRXSYSEXIT Exits
-        &rc2,         // PSHORT     ReturnCode
-        &rc3          // PRXSTRING  Result
-    );
-    if (rc1 == RX_START_OK)
-    {   zprintf(TEXTPEN_REXX, "REXX script returned %d", (int) rc2);
-        if (rc3.strptr) // because it can be NULL
-        {   zprintf(TEXTPEN_REXX, " and %s", rc3.strptr);
-        }
-        zprintf(TEXTPEN_REXX, ".\n\n");
-    } else
-    {   zprintf(TEXTPEN_REXX, "REXX script failed (error %d)!\n\n", rc1);
-    }
-
-    updatemenu(MENUITEM_REPEATREXX);
-}
-
-// REXX FUNCTIONS---------------------------------------------------------
-
-APIRET APIENTRY rexx_clear(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
-{   if (crippled)
-    {   errno = 10;
-        error = "CLEAR is unavailable during the frame\n";
-    } else
-    {   project_reset(FALSE);
-    }
-
-    // CLEAR doesn't return anything (unlike NEW)
-
-    return RXFUNC_OK;
-}
-
-APIRET APIENTRY rexx_client(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
-{   if
-    (   !crippled
-     && (   machine == ARCADIA
-         || machine == INTERTON
-         || machine == ELEKTOR
-    )   )
-    {   if (numargs >= 1)
-        {   DISCARD strcpy(hostname, args[0].strptr);
-            skiphostname = TRUE;
-            docommand(MENUITEM_CLIENT);
-            skiphostname = FALSE;
-        } else
-        {   docommand(MENUITEM_CLIENT);
-    }   }
-
-    return RXFUNC_OK;
-}
-
-APIRET APIENTRY rexx_closemonitor(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
-{   close_subwindow(SUBWINDOW_MONITOR_CPU);
-    close_subwindow(SUBWINDOW_MONITOR_XVI);
-    close_subwindow(SUBWINDOW_MONITOR_PSGS);
-
-    return RXFUNC_OK;
-}
-
-APIRET APIENTRY rexx_cmdshell(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
-{   if (numargs >= 1)
-    {   if (!stricmp(args[0].strptr, "OPEN"))
-        {   showdebugger[wsm] = TRUE;
-            docommand(MENUITEM_VIEWDEBUGGER);
-        } elif (!stricmp(args[0].strptr, "CLOSE"))
-        {   showdebugger[wsm] = FALSE;
-            docommand(MENUITEM_VIEWDEBUGGER);
-    }   }
-
-    return RXFUNC_OK;
-}
-
-APIRET APIENTRY rexx_debugger(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
-{   int i;
-
-    if (numargs == 0)
-    {   return RXFUNC_OK;
-    }
-
-    for (i = 0; i < 7; i++)
-    {   thearg[i][0] = EOS;
-    }
-
-    if (!stricmp(args[0].strptr, "QUIET"))
-    {   if (numargs == 1)
-        {   return RXFUNC_OK;
-        }
-        quiet = TRUE;
-        if (numargs >= 8) strcpy(thearg[6], args[7].strptr);
-        if (numargs >= 7) strcpy(thearg[5], args[6].strptr);
-        if (numargs >= 6) strcpy(thearg[4], args[5].strptr);
-        if (numargs >= 5) strcpy(thearg[3], args[4].strptr);
-        if (numargs >= 4) strcpy(thearg[2], args[3].strptr);
-        if (numargs >= 3) strcpy(thearg[1], args[2].strptr);
-                          strcpy(thearg[0], args[1].strptr);
-    } else
-    {   if (numargs >= 7) strcpy(thearg[6], args[6].strptr);
-        if (numargs >= 6) strcpy(thearg[5], args[5].strptr);
-        if (numargs >= 5) strcpy(thearg[4], args[4].strptr);
-        if (numargs >= 4) strcpy(thearg[3], args[3].strptr);
-        if (numargs >= 3) strcpy(thearg[2], args[2].strptr);
-        if (numargs >= 2) strcpy(thearg[1], args[1].strptr);
-                          strcpy(thearg[0], args[0].strptr);
-    }
-
-    sprintf
-    (   userinput,
-        "%s %s %s %s %s %s %s\n",
-        thearg[0],
-        thearg[1],
-        thearg[2],
-        thearg[3],
-        thearg[4],
-        thearg[5],
-        thearg[6]
-    );
-    rexx = TRUE;
-    debug_command();
-    rexx = quiet = FALSE;
-
-    return RXFUNC_OK;
-}
-
-APIRET APIENTRY rexx_getattr(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
-{   if (numargs >= 1)
-    {   if   (!stricmp(args[0].strptr, "APPLICATION.PORT"   )) sprintf(retstr->strptr, "%d", (int) netport);
-        elif (!stricmp(args[0].strptr, "APPLICATION.VERSION")) strcpy( retstr->strptr, DECIMALVERSION);
-    }
-
-    return RXFUNC_OK;
-}
-
-APIRET APIENTRY rexx_getcredits(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
-{   if (whichgame >= 0 && whichgame < KNOWNGAMES)
-    {   strcpy(retstr->strptr, known[whichgame].credits);
-    } else
-    {   strcpy(retstr->strptr, "?");
-    }
-    retstr->strlength = (ULONG) strlen(retstr->strptr);
-
-    return RXFUNC_OK;
-}
-
-APIRET APIENTRY rexx_gethostname(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
-{   strcpy(retstr->strptr, hostname);
-    retstr->strlength = (ULONG) strlen(retstr->strptr);
-
-    return RXFUNC_OK;
-}
-
-APIRET APIENTRY rexx_getmachine(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
-{   strcpy(retstr->strptr, machines[machine].cli);
-    retstr->strlength = (ULONG) strlen(retstr->strptr);
-
-    return RXFUNC_OK;
-}
-
-APIRET APIENTRY rexx_getmemmap(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
-{   retstr->strptr[0] = 'A' + memmap;
-    retstr->strptr[1] = EOS;
-    retstr->strlength = 1;
-
-    return RXFUNC_OK;
-}
-
-APIRET APIENTRY rexx_getname(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
-{   if (whichgame >= 0 && whichgame < KNOWNGAMES)
-    {   strcpy(retstr->strptr, known[whichgame].name);
-    } else
-    {   strcpy(retstr->strptr, "?");
-    }
-    retstr->strlength = (ULONG) strlen(retstr->strptr);
-
-    return RXFUNC_OK;
-}
-
-APIRET APIENTRY rexx_getport(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
-{   sprintf(retstr->strptr, "%d", (int) netport);
-    retstr->strlength = (ULONG) strlen(retstr->strptr);
-
-    return RXFUNC_OK;
-}
-
-APIRET APIENTRY rexx_getreference(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
-{   if (whichgame >= 0 && whichgame < KNOWNGAMES)
-    {   strcpy(retstr->strptr, known[whichgame].reference);
-    } else
-    {   strcpy(retstr->strptr, "?");
-    }
-    retstr->strlength = (ULONG) strlen(retstr->strptr);
-
-    return RXFUNC_OK;
-}
-
-APIRET APIENTRY rexx_getversion(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
-{   if (numargs >= 1)
-    {   if (!stricmp(args[0].strptr, "DECIMAL"))
-        {   strcpy(retstr->strptr, DECIMALVERSION);
-            retstr->strlength = (ULONG) strlen(retstr->strptr);
-        } elif (!stricmp(args[0].strptr, "INTEGER"))
-        {   strcpy(retstr->strptr, INTEGERVERSION);
-            retstr->strlength = (ULONG) strlen(retstr->strptr);
-    }   }
-    else
-    {   strcpy(retstr->strptr, DECIMALVERSION);
-        retstr->strlength = (ULONG) strlen(retstr->strptr);
-    }
-
-    return RXFUNC_OK;
-}
-
-APIRET APIENTRY rexx_help(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
-{   // The maximum length of retstr->strptr is 255 characters (+ NUL terminator).
-    // Therefore we zprintf() this text instead of returning it as the result string.
-
-    zprintf(TEXTPEN_REXX,
-"ACTIVATE|SHOW\n"    \
-"ACTIVATEWINDOW\n"   \
-"CLEAR\n"            \
-"CLIENT\n"           \
-"CLOSECONTROLS\n"    \
-"CLOSEDIPS\n"        \
-"CLOSEDISKDRIVE\n"   \
-"CLOSEGAMEINFO\n"    \
-"CLOSEGAMEPADS\n"    \
-"CLOSEKEYBOARD\n"    \
-"CLOSEMEMORY\n"      \
-"CLOSEMUSIC\n"       \
-"CLOSEMONITOR\n"     \
-"CLOSEOPCODES\n"     \
-"CLOSEPALETTE\n"     \
-"CLOSESPRITES\n"     \
-"CLOSETAPEDECK\n"    \
-"CMDSHELL\n"         \
-"COPY\n"             \
-"COPYTEXT\n"         \
-"DEACTIVATE|HIDE\n"  \
-"DEBUGGER\n"         \
-"GETATTR\n"          \
-"GETCREDITS\n"       \
-"GETHOSTNAME\n"      \
-"GETMACHINE\n"       \
-"GETMEMMAP\n"        \
-"GETNAME\n"          \
-"GETPORT\n"          \
-"GETREFERENCE\n"     \
-"GETVERSION\n"       \
-"HELP\n"             \
-"JUMPTOMONITOR\n"    \
-"MENU\n"             \
-"MOVEWINDOW\n"       \
-"NEW\n"              \
-"OPEN\n"             \
-"OPENCONTROLS\n"     \
-"OPENDIPS\n"         \
-"OPENDISKDRIVE\n"    \
-"OPENGAMEINFO\n"     \
-"OPENGAMEPADS\n"     \
-"OPENKEYBOARD\n"     \
-"OPENMEMORY\n"       \
-"OPENMONITOR\n"      \
-"OPENMUSIC\n"        \
-"OPENOPCODES\n"      \
-"OPENPALETTE\n"      \
-"OPENSPRITES\n"      \
-"OPENTAPEDECK\n"     \
-"PASTE\n"            \
-"PAUSE\n"            \
-"PEEK\n"             \
-"QUIT\n"             \
-"RELOAD|REVERT\n"    \
-"SAVEACBM\n"         \
-"SAVEAS\n"           \
-"SAVEBMP\n"          \
-"SAVEGIF\n"          \
-"SAVEILBM\n"         \
-"SAVEPCX\n"          \
-"SAVEPNG\n"          \
-"SAVETIFF\n"         \
-"SERVER\n"           \
-"SETMACHINE\n"       \
-"SETPORT\n"          \
-"SETSPEED\n"         \
-"TURBO\n"            \
-"UNPAUSE\n"          \
-"VIEWHIGHSCORES\n"   \
-"WINDOWTOBACK\n"     \
-"WINDOWTOFRONT\n"    );
-
-    return RXFUNC_OK;
-}
-
-APIRET APIENTRY rexx_jumptomonitor(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
-{   if
-    (   !crippled
-     && (   machine == ELEKTOR
-         || machine == PIPBUG
-         || machine == BINBUG
-         || machine == INSTRUCTOR
-         || machine == CD2650
-         || machine == PHUNSY
-         || machine == SELBST
-         || machine == MIKIT
-    )   )
-    {   docommand(MENUITEM_RESETTOMONITOR);
-    }
-
-    return RXFUNC_OK;
-}
-
-APIRET APIENTRY rexx_menu(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
-{   int i;
-
-    if (numargs >= 1)
-    {   if (iconified)
-        {   if (!stricmp(args[0].strptr, menuinfo1[MENUITEM_UNICONIFY].rexx))
-            {   handle_menu(MENUITEM_UNICONIFY);
-            }
-            return RXFUNC_OK;
-        }
-        for (i = 0; i < MENUITEMS; i++)
-        {   if (menuinfo1[i].rexx[0] != EOS && !stricmp(args[0].strptr, menuinfo1[i].rexx))
-            {   handle_menu(i);
-                return RXFUNC_OK;
-        }   }
-        for (i = 0; i < MENUOPTS; i++)
-        {   if (menuinfo2[i].rexx[0] != EOS && !stricmp(args[0].strptr, menuinfo2[i].rexx))
-            {   handle_menu2(i);
-                return RXFUNC_OK;
-    }   }   }
-
-    return RXFUNC_OK;
-}
-
-APIRET APIENTRY rexx_movewindow(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
-{   int number1, number2;
-
-    if (!iconified && numargs >= 2)
-    {   // We could do bounds checking on these input values
-        // and return an error if value(s) is/are inappropriate
-        if (numargs >= 4)
-        {   number1 = (SLONG) atoi(args[1].strptr);
-            number2 = (SLONG) atoi(args[3].strptr);
-        } else
-        {   number1 = (SLONG) atoi(args[0].strptr);
-            number2 = (SLONG) atoi(args[1].strptr);
-        }
-        if (number1 == -1) number1 = winleftx;
-        if (number2 == -1) number2 = wintopy;
-        SetWindowPos(MainWindowPtr, 0, number1, number2, 0, 0, SWP_NOZORDER | SWP_NOSIZE);
-    }
-
-    return RXFUNC_OK;
-}
-
-APIRET APIENTRY rexx_new(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
-{   // Our implementation of NEW doesn't support changing the portname
-    if (!crippled)
-    {   project_reset(FALSE);
-    }
-
-    strcpy(retstr->strptr, "WINARCADIA");
-    retstr->strlength = (ULONG) strlen(retstr->strptr);
-
-    return RXFUNC_OK;
-}
-
-APIRET APIENTRY rexx_open(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
-{   if (!crippled)
-    {   if (numargs >= 1)
-        {   macro_stop();
-            strcpy(fn_game, args[0].strptr);
-            DISCARD engine_load(FALSE);
-        } else
-        {   project_open();
-    }   }
-
-    return RXFUNC_OK;
-}
-
-APIRET APIENTRY rexx_opengameinfo(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
-{   if (game && autotext[AUTOLINE_GAMENAME][0] != EOS)
-    {   help_gameinfo();
-    }
-
-    return RXFUNC_OK;
-}
-
-APIRET APIENTRY rexx_openmonitor(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
-{   view_monitor(SUBWINDOW_MONITOR_CPU);
-    view_monitor(SUBWINDOW_MONITOR_XVI);
-    view_monitor(SUBWINDOW_MONITOR_PSGS);
-
-    return RXFUNC_OK;
-}
-
-APIRET APIENTRY rexx_peek(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
-{   int address;
-
-    if (numargs >= 1)
-    {   address = atoi(args[0].strptr);
-        if (address >= 0 && address <= 32767)
-        {   sprintf(args[0].strptr, "%d", memory[address]);
-            retstr->strlength = (ULONG) strlen(retstr->strptr);
-    }   }
-
-    return RXFUNC_OK;
-}
-
-APIRET APIENTRY rexx_revert(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
-{   if (!crippled)
-    {   macro_stop();
-        DISCARD engine_load(FALSE);
-    }
-
-    return RXFUNC_OK;
-}
-
-APIRET APIENTRY rexx_saveacbm(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
-{   if (numargs >= 1)
-    {   DISCARD strcpy(fn_screenshot, args[0].strptr);
-        savescreenshot(KIND_ACBM, FALSE, FALSE, FALSE);
-    } else
-    {   savescreenshot(KIND_ACBM, TRUE, FALSE, FALSE);
-    }
-
-    return RXFUNC_OK;
-}
-
-APIRET APIENTRY rexx_saveas(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
-{   if (!crippled)
-    {   if (numargs >= 1)
-        {   macro_stop();
-            strcpy(fn_game, args[0].strptr);
-            engine_save(KIND_COS, TRUE);
-        } else
-        {   project_save(KIND_COS);
-    }   }
-
-    return RXFUNC_OK;
-}
-
-APIRET APIENTRY rexx_savebmp(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
-{   if (numargs >= 1)
-    {   DISCARD strcpy(fn_screenshot, args[0].strptr);
-        savescreenshot(KIND_BMP, FALSE, FALSE, FALSE);
-    } else
-    {   savescreenshot(KIND_BMP, TRUE, FALSE, FALSE);
-    }
-
-    return RXFUNC_OK;
-}
-
-APIRET APIENTRY rexx_savegif(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
-{   if (numargs >= 1)
-    {   DISCARD strcpy(fn_screenshot, args[0].strptr);
-        savescreenshot(KIND_GIF, FALSE, FALSE, FALSE);
-    } else
-    {   savescreenshot(KIND_GIF, TRUE, FALSE, FALSE);
-    }
-
-    return RXFUNC_OK;
-}
-
-APIRET APIENTRY rexx_saveilbm(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
-{   if (numargs >= 1)
-    {   DISCARD strcpy(fn_screenshot, args[0].strptr);
-        savescreenshot(KIND_ILBM, FALSE, FALSE, FALSE);
-    } else
-    {   savescreenshot(KIND_ILBM, TRUE, FALSE, FALSE);
-    }
-
-    return RXFUNC_OK;
-}
-
-APIRET APIENTRY rexx_savepcx(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
-{   if (numargs >= 1)
-    {   DISCARD strcpy(fn_screenshot, args[0].strptr);
-        savescreenshot(KIND_PCX, FALSE, FALSE, FALSE);
-    } else
-    {   savescreenshot(KIND_PCX, TRUE, FALSE, FALSE);
-    }
-
-    return RXFUNC_OK;
-}
-
-APIRET APIENTRY rexx_savepng(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
-{   if (numargs >= 1)
-    {   DISCARD strcpy(fn_screenshot, args[0].strptr);
-        savescreenshot(KIND_PNG, FALSE, FALSE, FALSE);
-    } else
-    {   savescreenshot(KIND_PNG, TRUE, FALSE, FALSE);
-    }
-
-    return RXFUNC_OK;
-}
-
-APIRET APIENTRY rexx_savetiff(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
-{   if (numargs >= 1)
-    {   DISCARD strcpy(fn_screenshot, args[0].strptr);
-        savescreenshot(KIND_TIFF, FALSE, FALSE, FALSE);
-    } else
-    {   savescreenshot(KIND_TIFF, TRUE, FALSE, FALSE);
-    }
-
-    return RXFUNC_OK;
-}
-
-APIRET APIENTRY rexx_server(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
-{   if
-    (   !crippled
-     && (   machine == ARCADIA
-         || machine == INTERTON
-         || machine == ELEKTOR
-    )   )
-    {   docommand(MENUITEM_SERVER);
-    }
-
-    return RXFUNC_OK;
-}
-
-APIRET APIENTRY rexx_setmachine(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
-{   int i;
-
-    if (numargs >= 1)
-    {   for (i = 0; i < MACHINES; i++)
-        {   if (!stricmp(args[0].strptr, machines[i].cli))
-            {   change_machine(i, machines[i].memmap, TRUE);
-                break;
-    }   }   }
-
-    return RXFUNC_OK;
-}
-
-APIRET APIENTRY rexx_setport(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
-{   int number1;
-
-    if (numargs >= 1)
-    {   number1 = atoi(args[0].strptr);
-        if (number1 >= 0 && number1 <= 65535)
-        {   netport = (UWORD) number1;
-    }   }
-
-    return RXFUNC_OK;
-}
-
-APIRET APIENTRY rexx_setspeed(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
-{   if (numargs >= 1)
-    {   if   (!strcmp(args[0].strptr,  "25")) speedup = 0;
-        elif (!strcmp(args[0].strptr,  "50")) speedup = 1;
-        elif (!strcmp(args[0].strptr,  "75")) speedup = 2;
-        elif (!strcmp(args[0].strptr, "100")) speedup = 3;
-        elif (!strcmp(args[0].strptr, "125")) speedup = 4;
-        elif (!strcmp(args[0].strptr, "150")) speedup = 5;
-        elif (!strcmp(args[0].strptr, "200")) speedup = 6;
-        elif (!strcmp(args[0].strptr, "400")) speedup = 7;
-        elif (!strcmp(args[0].strptr, "800")) speedup = 8;
-        update_speed();
-    }
-
-    return RXFUNC_OK;
-}
-
-APIRET APIENTRY rexx_turbo(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
-{   if (numargs >= 1)
-    {   if (!stricmp(args[0].strptr, "ON"))
-        {   turbo = TRUE;
-            updatemenu(MENUITEM_TURBO);
-            updatesmlgad(GADPOS_TURBO, turbo, TRUE);
-        } elif (!stricmp(args[0].strptr, "OFF"))
-        {   turbo = FALSE;
-            updatemenu(MENUITEM_TURBO);
-            updatesmlgad(GADPOS_TURBO, turbo, TRUE);
-    }   }
-
-    return RXFUNC_OK;
-}
-
-APIRET APIENTRY rexx_runmachine(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
-{   if (!allowable(FALSE))
-    {   return RXFUNC_OK;
-    }
-    
-    rexx = TRUE;
-    while (!pausing)
-    {   switch (machine)
-        {
-        case  ARCADIA:                 while (!pausing)       arcadia_anypixel();
-        acase INTERTON: case ELEKTOR:  while (!pausing)        newpvi_anypixel();
-        acase PIPBUG:                  while (!pausing) pipbug_one_instruction();
-        acase BINBUG:                  while (!pausing)        binbug_anypixel();
-        acase INSTRUCTOR:              while (!pausing)   si50_one_instruction();
-        acase TWIN:                    while (!pausing)   twin_one_instruction();
-        acase CD2650:                  while (!pausing)        cd2650_anypixel();
-        acase PHUNSY:                  while (!pausing)        phunsy_anypixel();
-        acase SELBST:                  while (!pausing) selbst_one_instruction();
-        acase MIKIT:                   while (!pausing)  mikit_one_instruction();
-        acase MALZAK:   case ZACCARIA: while (!pausing)        oldpvi_anypixel();
-    }   }
-    pausing = FALSE;
-    emu_pause();
-    rexx = FALSE;
-
-    return RXFUNC_OK;
-}
-
-APIRET APIENTRY rexx_activate(      CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr) { if (iconified) uniconify(FALSE);              return RXFUNC_OK; }
-APIRET APIENTRY rexx_activatewindow(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr) { SetActiveWindow(MainWindowPtr);               return RXFUNC_OK; }
-APIRET APIENTRY rexx_closecontrols( CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr) { close_subwindow(SUBWINDOW_CONTROLS);          return RXFUNC_OK; }
-APIRET APIENTRY rexx_closedips(     CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr) { close_subwindow(SUBWINDOW_DIPS);              return RXFUNC_OK; }
-APIRET APIENTRY rexx_closediskdrive(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr) { close_subwindow(SUBWINDOW_FLOPPYDRIVE);       return RXFUNC_OK; }
-APIRET APIENTRY rexx_closegameinfo( CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr) { close_subwindow(SUBWINDOW_GAMEINFO);          return RXFUNC_OK; }
-APIRET APIENTRY rexx_closegamepads( CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr) { close_subwindow(SUBWINDOW_HOSTPADS);          return RXFUNC_OK; }
-APIRET APIENTRY rexx_closekeyboard( CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr) { close_subwindow(SUBWINDOW_HOSTKYBD);          return RXFUNC_OK; }
-APIRET APIENTRY rexx_closememory(   CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr) { close_subwindow(SUBWINDOW_MEMORY);            return RXFUNC_OK; }
-APIRET APIENTRY rexx_closemusic(    CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr) { close_subwindow(SUBWINDOW_MUSIC);             return RXFUNC_OK; }
-APIRET APIENTRY rexx_closeopcodes(  CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr) { close_subwindow(SUBWINDOW_OPCODES);           return RXFUNC_OK; }
-APIRET APIENTRY rexx_closepalette(  CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr) { close_subwindow(SUBWINDOW_PALETTE);           return RXFUNC_OK; }
-APIRET APIENTRY rexx_closesprites(  CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr) { close_subwindow(SUBWINDOW_SPRITES);           return RXFUNC_OK; }
-APIRET APIENTRY rexx_closetapedeck( CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr) { close_subwindow(SUBWINDOW_TAPEDECK);          return RXFUNC_OK; }
-APIRET APIENTRY rexx_copy(          CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr) { savescreenshot(KIND_BMP, FALSE, TRUE, FALSE); return RXFUNC_OK; }
-APIRET APIENTRY rexx_copytext(      CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr) { edit_savetext(TRUE, FALSE, -1, FALSE);        return RXFUNC_OK; }
-APIRET APIENTRY rexx_deactivate(    CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr) { if (!iconified) iconify();                    return RXFUNC_OK; }
-APIRET APIENTRY rexx_opencontrols(  CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr) { view_controls();                              return RXFUNC_OK; }
-APIRET APIENTRY rexx_opendips(      CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr) { edit_dips();                                  return RXFUNC_OK; }
-APIRET APIENTRY rexx_opendiskdrive( CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr) { open_floppydrive(TRUE);                       return RXFUNC_OK; }
-APIRET APIENTRY rexx_opengamepads(  CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr) { help_hostpads();                              return RXFUNC_OK; }
-APIRET APIENTRY rexx_openkeyboard(  CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr) { help_hostkybd();                              return RXFUNC_OK; }
-APIRET APIENTRY rexx_openmemory(    CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr) { edit_memory();                                return RXFUNC_OK; }
-APIRET APIENTRY rexx_openmusic(     CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr) { tools_music();                                return RXFUNC_OK; }
-APIRET APIENTRY rexx_openopcodes(   CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr) { help_opcodes();                               return RXFUNC_OK; }
-APIRET APIENTRY rexx_openpalette(   CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr) { edit_palette();                               return RXFUNC_OK; }
-APIRET APIENTRY rexx_opensprites(   CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr) { open_spriteeditor();                          return RXFUNC_OK; }
-APIRET APIENTRY rexx_opentapedeck(  CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr) { open_tapedeck();                              return RXFUNC_OK; }
-APIRET APIENTRY rexx_paste(         CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr) { edit_pastetext();                             return RXFUNC_OK; }
-APIRET APIENTRY rexx_pause(         CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr) { forcepause = TRUE; emu_pause(); forcepause = FALSE; return RXFUNC_OK; }
-APIRET APIENTRY rexx_quit(          CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr) { cleanexit(EXIT_SUCCESS);                      return RXFUNC_OK; }
-APIRET APIENTRY rexx_unpause(       CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr) { forcepause = TRUE; emu_unpause(); forcepause = FALSE; return RXFUNC_OK; }
-APIRET APIENTRY rexx_viewhighscores(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr) { view_hiscores();                              return RXFUNC_OK; }
-APIRET APIENTRY rexx_windowtoback(  CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr) { SetWindowPos(MainWindowPtr, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE); return RXFUNC_OK; }
-APIRET APIENTRY rexx_windowtofront( CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr) { SetWindowPos(MainWindowPtr, HWND_TOP,    0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE); return RXFUNC_OK; }
-
-LONG APIENTRY rexx_rxsio(LONG ExitNumber, LONG Subfunction, PEXIT ParmBlock)
-{   RXSTRING* rxstring;
-
-    if (ExitNumber != RXSIO)
-    {   return RXEXIT_NOT_HANDLED;
-    }
-
-    rxstring = (RXSTRING*) ParmBlock;
-
-    switch (Subfunction)
-    {
-    case RXSIOSAY:
-        zprintf(TEXTPEN_REXX, "%s\n", rxstring->strptr);
-    acase RXSIOTRD:
-        rexxwhere = rxstring->strptr;
-        rexx_input();
-        rxstring->strlength = (ULONG) strlen(rxstring->strptr);
-    adefault:
-        return RXEXIT_NOT_HANDLED;
-    }
-
-    return RXEXIT_HANDLED;
-}
-
 MODULE void RebuildMenu(void) 
 {   // assert(cheevos);
 
@@ -8137,12 +6831,12 @@ MODULE void RebuildMenu(void)
         AppendMenu(MenuPtr, MF_POPUP | MF_STRING, (UINT_PTR) RA_CreatePopupMenu(), TEXT("&RetroAchievements"));
         DrawMenuBar(MainWindowPtr);
     }
-    if (PopUpMenuPtr)
-    {   DeleteMenu(PopUpMenuPtr, MN_CHEEVOS, MF_BYPOSITION);
+    if (PopUpMenuPtr2)
+    {   DeleteMenu(PopUpMenuPtr2, MN_CHEEVOS, MF_BYPOSITION);
 #ifdef LOGCHEEVOS
         zprintf(TEXTPEN_VERBOSE, "RA_CreatePopupMenu() for popup menu\n");
 #endif
-        AppendMenu(PopUpMenuPtr, MF_POPUP | MF_STRING, (UINT_PTR) RA_CreatePopupMenu(), TEXT("&RetroAchievements"));
+        AppendMenu(PopUpMenuPtr2, MF_POPUP | MF_STRING, (UINT_PTR) RA_CreatePopupMenu(), TEXT("&RetroAchievements"));
 }   }
 
 EXPORT void init_cheevos(void)
@@ -8209,6 +6903,7 @@ EXPORT void init_cheevos(void)
     raname = (STRPTR) RA_UserName();
     if (raname[0] == EOS) // in case eg. the user cancelled the requester
     {   cheevos = FALSE;
+        normalpointer();
         return;
     }
 
@@ -8308,9 +7003,9 @@ EXPORT void remove_cheevos(FLAG full)
         AppendMenu(MenuPtr, MF_STRING, ID_EMULATOR_CHEEVOS, "&RetroAchievements");
         DrawMenuBar(MainWindowPtr);
     }
-    if (PopUpMenuPtr)
-    {   DeleteMenu(PopUpMenuPtr, MN_CHEEVOS, MF_BYPOSITION);
-        AppendMenu(PopUpMenuPtr, MF_STRING, ID_EMULATOR_CHEEVOS, "&RetroAchievements");
+    if (PopUpMenuPtr2)
+    {   DeleteMenu(PopUpMenuPtr2, MN_CHEEVOS, MF_BYPOSITION);
+        AppendMenu(PopUpMenuPtr2, MF_STRING, ID_EMULATOR_CHEEVOS, "&RetroAchievements");
     }
 
     cheevos = FALSE;
@@ -8447,124 +7142,4 @@ LRESULT CALLBACK MagnifierWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
     }
 
     return DefWindowProc(hwnd, msg, wParam, lParam);
-}
-
-ULONG APIENTRY rexx_any(PRXSTRING command, PUSHORT flags, PRXSTRING retstr)
-{   RXSTRING args[32];
-    ULONG    numargs = 0;
-    char    *p,
-            *start;
-    char     buffer[1024];
-
-    if (command->strlength >= sizeof(buffer))
-    {   *flags = RXSUBCOM_ERROR;
-        return 0;
-    }
-
-    memcpy(buffer, command->strptr, command->strlength);
-    buffer[command->strlength] = 0;
-
-    p = buffer;
-    while (*p && numargs < 32)
-    {   while (*p == ' ' || *p == '\t')
-        {   p++;
-        }
-        if (!*p)
-        {   break;
-        }
-        start = p;
-        while (*p && *p != ' ' && *p != '\t')
-        {   p++;
-        }
-        if (*p)
-        {   *p = 0;
-            p++;
-        }
-        args[numargs].strptr = start;
-        args[numargs].strlength = (ULONG) strlen(start);
-        numargs++;
-    }
-
-    if (numargs == 0)
-    {   return RXFUNC_OK;
-    }
-
-    if (!stricmp(args[0].strptr, "ACTIVATE"      )) return rexx_activate(      args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "ACTIVATEWINDOW")) return rexx_activatewindow(args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "CLEAR"         )) return rexx_clear(         args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "CLIENT"        )) return rexx_client(        args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "CLOSECONTROLS" )) return rexx_closecontrols( args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "CLOSEDIPS"     )) return rexx_closedips(     args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "CLOSEDISKDRIVE")) return rexx_closediskdrive(args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "CLOSEGAMEINFO" )) return rexx_closegameinfo( args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "CLOSEGAMEPADS" )) return rexx_closegamepads( args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "CLOSEKEYBOARD" )) return rexx_closekeyboard( args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "CLOSEMEMORY"   )) return rexx_closememory(   args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "CLOSEMONITOR"  )) return rexx_closemonitor(  args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "CLOSEMUSIC"    )) return rexx_closemusic(    args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "CLOSEOPCODES"  )) return rexx_closeopcodes(  args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "CLOSEPALETTE"  )) return rexx_closepalette(  args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "CLOSESPRITES"  )) return rexx_closesprites(  args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "CLOSETAPEDECK" )) return rexx_closetapedeck( args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "CMDSHELL"      )) return rexx_cmdshell(      args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "COPY"          )) return rexx_copy(          args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "COPYTEXT"      )) return rexx_copytext(      args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "DEACTIVATE"    )) return rexx_deactivate(    args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "DEBUGGER"      )) return rexx_debugger(      args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "GETATTR"       )) return rexx_getattr(       args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "GETCREDITS"    )) return rexx_getcredits(    args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "GETHOSTNAME"   )) return rexx_gethostname(   args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "GETMACHINE"    )) return rexx_getmachine(    args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "GETMEMMAP"     )) return rexx_getmemmap(     args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "GETNAME"       )) return rexx_getname(       args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "GETPORT"       )) return rexx_getport(       args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "GETREFERENCE"  )) return rexx_getreference(  args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "GETVERSION"    )) return rexx_getversion(    args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "HELP"          )) return rexx_help(          args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "HIDE"          )) return rexx_deactivate(    args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "JUMPTOMONITOR" )) return rexx_jumptomonitor( args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "NEW"           )) return rexx_new(           args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "MENU"          )) return rexx_menu(          args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "MOVEWINDOW"    )) return rexx_movewindow(    args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "OPEN"          )) return rexx_open(          args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "OPENCONTROLS"  )) return rexx_opencontrols(  args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "OPENDIPS"      )) return rexx_opendips(      args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "OPENDISKDRIVE" )) return rexx_opendiskdrive( args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "OPENGAMEPADS"  )) return rexx_opengamepads(  args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "OPENGAMEINFO"  )) return rexx_opengameinfo(  args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "OPENKEYBOARD"  )) return rexx_openkeyboard(  args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "OPENMEMORY"    )) return rexx_openmemory(    args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "OPENMONITOR"   )) return rexx_openmonitor(   args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "OPENMUSIC"     )) return rexx_openmusic(     args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "OPENOPCODES"   )) return rexx_openopcodes(   args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "OPENPALETTE"   )) return rexx_openpalette(   args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "OPENSPRITES"   )) return rexx_opensprites(   args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "OPENTAPEDECK"  )) return rexx_opentapedeck(  args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "PASTE"         )) return rexx_paste(         args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "PAUSE"         )) return rexx_pause(         args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "PEEK"          )) return rexx_peek(          args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "QUIT"          )) return rexx_quit(          args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "RELOAD"        )) return rexx_revert(        args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "REVERT"        )) return rexx_revert(        args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "RUNMACHINE"    )) return rexx_runmachine(    args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "SAVEACBM"      )) return rexx_saveacbm(      args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "SAVEAS"        )) return rexx_saveas(        args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "SAVEBMP"       )) return rexx_savebmp(       args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "SAVEGIF"       )) return rexx_savegif(       args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "SAVEILBM"      )) return rexx_saveilbm(      args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "SAVEPCX"       )) return rexx_savepcx(       args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "SAVEPNG"       )) return rexx_savepng(       args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "SAVETIFF"      )) return rexx_savetiff(      args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "SERVER"        )) return rexx_server(        args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "SETMACHINE"    )) return rexx_setmachine(    args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "SETPORT"       )) return rexx_setport(       args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "SETSPEED"      )) return rexx_setspeed(      args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "SHOW"          )) return rexx_activate(      args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "TURBO"         )) return rexx_turbo(         args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "UNPAUSE"       )) return rexx_unpause(       args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "VIEWHIGHSCORES")) return rexx_viewhighscores(args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "WINDOWTOBACK"  )) return rexx_windowtoback(  args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-    if (!stricmp(args[0].strptr, "WINDOWTOFRONT" )) return rexx_windowtofront( args[0].strptr, numargs - 1, &args[1], NULL, retstr);
-
-    return RXFUNC_OK;
 }

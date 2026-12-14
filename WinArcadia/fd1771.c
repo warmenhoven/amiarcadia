@@ -40,6 +40,10 @@ IMPORT FLAG                 sectordone;
 IMPORT TEXT                 asciiname_short[259][3 + 1],
                             friendly[FRIENDLYLENGTH + 1],
                             friendly2[FRIENDLYLENGTH + 1];
+IMPORT UBYTE                memory[32 * KILOBYTE],
+                            startaddr_h,
+                            startaddr_l;
+IMPORT UBYTE*               IOBuffer;
 IMPORT UWORD                iar,
                             oldiar;
 IMPORT ULONG                cycles_2650,
@@ -47,7 +51,6 @@ IMPORT ULONG                cycles_2650,
                             region,
                             verbosedisk;
 IMPORT int                  ambient,
-                            cd2650_dosver,
                             cpux, cpuy,
                             drive_mode,
                             log_illegal,
@@ -813,3 +816,160 @@ EXPORT void fd1771_spindown(void)
         if (verbosedisk)
         {   zprintf(TEXTPEN_LOG, "Floppy drive #%d has unloaded head and spun down due to inactivity.\n", curdrive);
 }   }   }
+
+EXPORT FLAG load_cmd_or_imag(int localsize)
+{   int amount,
+        chunksize,
+        cursor,
+        i,
+        loadaddr;
+
+    // assert(machine == BINBUG || machine == CD2650);
+    // assert(localsize >= 0);
+
+    amount = (machine == BINBUG) ? 3 : 4;
+    cursor = 0;
+    while (cursor < localsize)
+    {   if (cursor + amount > localsize)
+        {   zprintf(TEXTPEN_ERROR, "Warning: incomplete chunk header at end of file.\n");
+            zprintf(TEXTPEN_ERROR, "Warning: no end-of-file chunk found.\n\n");
+            return TRUE;
+        }
+        loadaddr      = (IOBuffer[cursor    ] * 256) + IOBuffer[cursor + 1];
+        if (machine == BINBUG)
+        {   chunksize =  IOBuffer[cursor + 2];
+        } else
+        {   chunksize = (IOBuffer[cursor + 2] * 256) + IOBuffer[cursor + 3];
+        }
+        if (loadaddr > 0x7FFF)
+        {   zprintf(TEXTPEN_ERROR, "Invalid chunk header (invalid chunk load address)!\n");
+            return FALSE;
+        }
+        if (loadaddr + chunksize > 0x8000)
+        {   zprintf(TEXTPEN_ERROR, "Invalid chunk header (invalid chunk end address)!\n\n");
+            return FALSE;
+        }
+        if (chunksize == 0)
+        {   startaddr_h = loadaddr / 256;
+            startaddr_l = loadaddr % 256;
+            if (startaddr_h >= 128)
+            {   zprintf(TEXTPEN_ERROR, "Invalid start address (>= 32K)!\n\n");
+                return FALSE;
+            }
+            /* if (cursor + amount < localsize)
+            {   zprintf(TEXTPEN_ERROR, "Warning: junk found after end-of-file chunk.\n\n"); // it's quite normal for this to be the case
+            } else */
+            if (machine == BINBUG)
+            {   zprintf(TEXTPEN_CLIOUTPUT, "Successfully loaded CMD file.\n\n");
+            } else
+            {   zprintf(TEXTPEN_CLIOUTPUT, "Successfully loaded IMAG file.\n\n");
+            }
+            return TRUE;
+        } // implied else
+        if (machine == BINBUG && chunksize > 0xFB)
+        {   zprintf(TEXTPEN_ERROR, "Warning: excessively long chunk.\n");
+        }
+        cursor += amount;
+        if (cursor + chunksize > localsize)
+        {   chunksize = localsize - cursor;
+            zprintf(TEXTPEN_ERROR, "Warning: truncated chunk.\n");
+        }
+        for (i = 0; i < chunksize; i++)
+        {   memory[loadaddr + i] = IOBuffer[cursor + i];
+        }
+        cursor += chunksize;
+    }
+
+    zprintf(TEXTPEN_ERROR, "Warning: no end-of-file chunk found.\n\n");
+    return TRUE;
+}
+
+EXPORT FLAG save_cmd_or_imag(STRPTR filename, int startaddr, int endaddr, int progstart)
+{   TRANSIENT FILE* TheLocalHandle /* = NULL */ ;
+    TRANSIENT int   chunksize,
+                    cursor,
+                    i,
+                    tempstart,
+                    tempend;
+    PERSIST   UBYTE TheLocalBuffer[254]; // PERSISTent so as not to blow the stack
+
+    // assert(machine == BINBUG || machine == CD2650);
+
+    if
+    (   startaddr < 0
+     || startaddr > 0x7FFF
+     || endaddr   < 0
+     || endaddr   > 0x7FFF
+     || startaddr > endaddr
+    )
+    {   zprintf(TEXTPEN_ERROR, "Invalid address range!\n");
+        return FALSE;
+    } // implied else
+    if
+    (   progstart < 0
+     || progstart > 0x7FFF
+    )
+    {   zprintf(TEXTPEN_ERROR, "Invalid program start address!\n");
+        return FALSE;
+    } // implied else
+
+#ifdef VERBOSE
+    if (machine == BINBUG)
+    {   zprintf(TEXTPEN_CLIOUTPUT, "Saving %s from $%X..$%X as CMD...\n",  filename, startaddr, endaddr);
+    } else
+    {   zprintf(TEXTPEN_CLIOUTPUT, "Saving %s from $%X..$%X as IMAG...\n", filename, startaddr, endaddr);
+    }
+#endif
+
+    if (!(TheLocalHandle = fopen(filename, "wb")))
+    {   zprintf(TEXTPEN_CLIOUTPUT, "Can't open \"%s\" for writing!\n", filename);
+        return FALSE;
+    } // implied else
+
+    if (machine == BINBUG)
+    {   tempstart = startaddr;
+        do
+        {   chunksize = endaddr - tempstart + 1;
+            if (chunksize > 0xFB)
+            {   chunksize = 0xFB;
+            }
+            tempend = tempstart + chunksize - 1;
+
+            TheLocalBuffer[0] = (UBYTE) (tempstart / 256);
+            TheLocalBuffer[1] = (UBYTE) (tempstart % 256);
+            TheLocalBuffer[2] = chunksize;
+            cursor = 3;
+            for (i = tempstart; i <= tempend; i++)
+            {   TheLocalBuffer[cursor++] = memory[i];
+            }
+            DISCARD fwrite(TheLocalBuffer, (size_t) cursor, 1, TheLocalHandle);
+            tempstart += chunksize;
+        } while (tempstart <= endaddr);
+
+        TheLocalBuffer[0] = (UBYTE) (progstart / 256);
+        TheLocalBuffer[1] = (UBYTE) (progstart % 256);
+        TheLocalBuffer[2] = 0;
+        DISCARD fwrite(TheLocalBuffer, 3, 1, TheLocalHandle);
+    } else
+    {   chunksize = endaddr - startaddr + 1;
+
+        TheLocalBuffer[0] = (UBYTE) (startaddr / 256);
+        TheLocalBuffer[1] = (UBYTE) (startaddr % 256);
+        TheLocalBuffer[2] = (UBYTE) (chunksize / 256);
+        TheLocalBuffer[3] = (UBYTE) (chunksize % 256);
+        DISCARD fwrite(TheLocalBuffer, 4, 1, TheLocalHandle);
+
+        DISCARD fwrite(&memory[startaddr], (size_t) chunksize, 1, TheLocalHandle);
+
+        TheLocalBuffer[0] = (UBYTE) (progstart / 256);
+        TheLocalBuffer[1] = (UBYTE) (progstart % 256);
+        TheLocalBuffer[2] =
+        TheLocalBuffer[3] = 0;
+        DISCARD fwrite(TheLocalBuffer, 4, 1, TheLocalHandle);
+    }
+
+    DISCARD fclose(TheLocalHandle);
+    // TheLocalHandle = NULL;
+
+    return TRUE;
+}

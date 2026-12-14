@@ -277,7 +277,6 @@ EXPORT ULONG*                  RGBtoYUV = NULL;
 IMPORT ULONG                   pencolours[COLOURSETS][PENS];
 IMPORT ASCREEN                 screen[BOXWIDTH][BOXHEIGHT];
 IMPORT int                     colourset,
-                               enhancestars,
                                fastsize,
                                machine,
                                memmap,

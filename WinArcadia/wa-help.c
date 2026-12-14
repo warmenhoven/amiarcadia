@@ -854,7 +854,7 @@ EXPORT void help_hostpads(void)
             SendMessage(subwin[SUBWINDOW_HOSTPADS].tips, TTM_ADDTOOL, 0, (LPARAM) (LPTOOLINFO) &ti);
     }   }
 
-    updatepadnames();
+    update_hostpads();
 }
 
 EXPORT void help_hostkybd(void)
@@ -1578,7 +1578,7 @@ MODULE INT_PTR CALLBACK PadsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPAR
     // no need for acase
     case WM_PAINT:
         DISCARD BeginPaint(hwnd, &localps);
-        updatepadnames();
+        update_hostpads();
         DISCARD EndPaint(hwnd, &localps);
     return FALSE;
     case WM_CLOSE:
@@ -1612,7 +1612,7 @@ MODULE INT_PTR CALLBACK PadsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPAR
                 IDC_VIEWPADSAS_OVERLAYS,
                 IDC_VIEWPADSAS_GUEST + viewpadsas
             );
-            updatepadnames();
+            update_hostpads();
         } elif (gid == IDC_VIEWPADSAS2)
         {   if (HIWORD(wParam) == CBN_SELENDOK)
             {   viewpadsas2[0] = (int) SendMessage(GetDlgItem(hwnd, IDC_VIEWPADSAS2), CB_GETCURSEL, 0, 0);
@@ -1687,14 +1687,14 @@ MODULE INT_PTR CALLBACK PadsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPAR
                         acase 1:               mmb = TRUE; // IDC_PADS_MDMOUSE
                         acase 2: if (guestrmb) rmb = TRUE; // IDC_PADS_RTMOUSE
                         }
-                        updatepadnames();
+                        update_hostpads();
         }   }   }   }
     return FALSE;
     case WM_LBUTTONUP:
         ReleaseCapture();
         softpad[0] = softpad[1] = 0;
         lmb = mmb = rmb = FALSE;
-        updatepadnames();
+        update_hostpads();
     return FALSE;
     case WM_MOVE:
         reset_fps();

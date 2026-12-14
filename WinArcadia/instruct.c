@@ -93,6 +93,7 @@ IMPORT const struct CodeCommentStruct codecomment[];
 // MODULE VARIABLES-------------------------------------------------------
 
 MODULE       UBYTE                    si50_position = 0;
+MODULE       int                      zeroed[8];
 
 // MODULE FUNCTIONS-------------------------------------------------------
 
@@ -428,6 +429,7 @@ EXPORT UBYTE si50_readport(int port)
 
     // assert(machine == INSTRUCTOR);
 
+    t = 0;
     switch (port)
     {
     case 0x07:
@@ -463,19 +465,14 @@ EXPORT UBYTE si50_readport(int port)
     acase PORTD:
         if (si50_io == PARALLEL_NONEXTENDED)
         {   t = si50_toggles;
-        }
-    adefault:
-        t = 0;
-    }
+    }   }
 
     logport(port, t, FALSE);
     return t;
 }
 
 EXPORT void si50_writeport(int port, UBYTE data)
-{   PERSIST int zeroed[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
-
-    switch (port)
+{   switch (port)
     {
     case 0x07:
         if (si50_io == PARALLEL_EXTENDED)
@@ -759,12 +756,12 @@ EXPORT void instructor_biosdetails(int ea)
             ";Message address:    $%04X\n" \
             ";Message contents:   \"%c%c%c%c%c%c%c%c\"\n" \
             ";Stack required:     0\n" \
-            ";Registers used:     R0: scratch\n" \
-            ";                    R1: hi address byte of data\n" \
-            ";                    R2: lo address byte of data\n" \
-            ";                    R3: not used\n" \
+            ";Registers used:     R0:    scratch\n" \
+            ";                    R1/R4: hi address byte of data\n" \
+            ";                    R2/R5: lo address byte of data\n" \
+            ";                    R3/R6: not used\n" \
             ";Subroutines called: None\n" \
-            ";RAM used:           T:  temp indirect address\n" \
+            ";RAM used:           T:     temp indirect address\n" \
             ";Return code:        None\n",
             address,
             instructor_chars1[memory[address    ]],
@@ -774,9 +771,7 @@ EXPORT void instructor_biosdetails(int ea)
             instructor_chars1[memory[address + 4]],
             instructor_chars1[memory[address + 5]],
             instructor_chars1[memory[address + 6]],
-            instructor_chars1[memory[address + 7]],
-            alt + 1,
-            alt + 2
+            instructor_chars1[memory[address + 7]]
         );
     acase 0x1DC7: // DLOOP
         zprintf
@@ -798,16 +793,12 @@ EXPORT void instructor_biosdetails(int ea)
         );
     acase 0x1E13: // DISPLI
         zprintf(TEXTPEN_LOG, "Mode:               $%02X (", r[0]);
-        switch (r[alt + 3])
+        switch (r[0])
         {
-        case 0:
-            zprintf(TEXTPEN_LOG, "wait for key with unlit dot");
-        acase 1:
-            zprintf(TEXTPEN_LOG, "flash once");
-        acase 0x80:
-            zprintf(TEXTPEN_LOG, "wait for key with lit dot");
-        adefault:
-            zprintf(TEXTPEN_LOG, "illegal!", r[0]);
+        case  0:    zprintf(TEXTPEN_LOG, "wait for key with unlit dot");
+        acase 1:    zprintf(TEXTPEN_LOG, "flash once");
+        acase 0x80: zprintf(TEXTPEN_LOG, "wait for key with lit dot");
+        adefault:   zprintf(TEXTPEN_LOG, "illegal!");
         }
         zprintf(TEXTPEN_LOG, ")\n");
 
@@ -998,6 +989,10 @@ EXPORT void si50_reset(void)
     for (i = 0; i < DIGITLEDS; i++)
     {   digitleds[i] = 0;
     }
+    for (i = 0; i < 8; i++)
+    {   zeroed[i]    = 0;
+    }
+    si50_position    = 0;
 
     // tape deck
     si50_tapeport    = 0;

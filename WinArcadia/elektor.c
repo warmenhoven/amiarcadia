@@ -80,7 +80,7 @@ IMPORT       int                  elektor_biosver,
 IMPORT       MEMFLAG              memflags[ALLTOKENS];
 IMPORT       UBYTE*               IOBuffer;
 IMPORT       struct ConditionalStruct wp[ALLTOKENS];
-IMPORT       struct KnownStruct   known[KNOWNGAMES + 1];
+IMPORT const struct KnownStruct   known[KNOWNGAMES + 1];
 IMPORT       struct MachineStruct machines[MACHINES + 1];
 IMPORT       struct NoteStruct    notes[NOTES + 1];
 IMPORT const struct CodeCommentStruct codecomment[];
@@ -614,7 +614,7 @@ PERSIST const UBYTE elektor_bmaps[28][6] = {
   0x8  // #...
 },
 { 0x6, // .##. M (left  half)
-  0x4, // .#.#
+  0x5, // .#.#
   0x4, // .#..
   0x4, // .#..
   0x4, // .#..
@@ -1057,7 +1057,7 @@ E_LINEOUT4, E_LINEOUT5, E_LINEOUT6, E_LINEOUT7  // $1DFC..$1DFF
         if (mirror_r[address] >= 0x1D80 && mirror_r[address] <= 0x1DBF)
         {   mirror_r[address] = mirrors_input[mirror_r[address] - 0x1D80];
         }
-        if (mirror_w[address] >= 0x1DC0 && mirror_r[address] <= 0x1DFF)
+        if (mirror_w[address] >= 0x1DC0 && mirror_w[address] <= 0x1DFF)
         {   mirror_w[address] = mirrors_output[mirror_w[address] - 0x1DC0];
     }   }
 
@@ -1171,7 +1171,7 @@ if (elektor_biosver == ELEKTOR_HOBBYMODULE)
             ";Comments:       Output is character images in monitor\n" \
             ";                scratch displayable via subroutine OUTPUT\n" \
             ";Registers used: R0..R3 bank 0\n" \
-            ";Return code:    None" \
+            ";Return code:    None\n" \
             ";Nesting depth:  2\n"
         );
     acase 0x575: // CLRSCR
@@ -1187,7 +1187,7 @@ if (elektor_biosver == ELEKTOR_HOBBYMODULE)
     acase 0x28A: // SCROLL6
         zprintf
         (   TEXTPEN_LOG,
-            ";Long name:      Scroll up of character images one line position (6 lines)\n" \
+            ";Long name:      Scroll up of character images one line position (for 6 lines)\n" \
             ";Input:          None\n" \
             ";Registers used: R0..R2 bank 0\n" \
             ";Return code:    None" \
@@ -1196,7 +1196,7 @@ if (elektor_biosver == ELEKTOR_HOBBYMODULE)
     acase 0x28C: // SCROLL15
         zprintf
         (   TEXTPEN_LOG,
-            ";Long name:      Scroll up of character images one line position (1..5 lines)\n" \
+            ";Long name:      Scroll up of character images one line position (for 1..5 lines)\n" \
             ";Input:          R1 = $00/$E8/$D0/$B8/$A0 for 1..5 lines respectively\n" \
             ";Registers used: R0..R2 bank 0\n" \
             ";Return code:    None" \
@@ -1332,7 +1332,7 @@ if (elektor_biosver == ELEKTOR_HOBBYMODULE)
             ";Comments:       see Table 17 for codes\n" \
             ";Registers used: R0..R3\n" \
             ";Input:          *($890..$897)\n" \
-            ";Output:         *($800..$88F)\n"
+            ";Output:         *($800..$88F)\n" \
             ";Category:       Character and line image routines\n" \
             ";Description:    Mon. routine to convert an 8 char line to the\n" \
             ";                screen image memory field MONOB\n"
@@ -1387,7 +1387,7 @@ if (elektor_biosver == ELEKTOR_HOBBYMODULE)
             ";Initial data:   clear $08A7, enter successive digits ($00..$0F) in $08A1\n" \
             ";Comments:       result shifts left in $08A2 (=R2) and $08A3 (=R1)\n" \
             ";Registers used: R0..R3\n" \
-            ";Category:       Routines for input and display of constants\n"
+            ";Category:       Routines for input and display of constants\n" \
             ";Description:    Assemble value\n" \
             ";Autodoc:\n" \
 "; (FSCRM+1) is shifted into (FSCRM+2,FSCRM+3).\n" \
@@ -1396,7 +1396,7 @@ if (elektor_biosver == ELEKTOR_HOBBYMODULE)
     acase 0x328: // ASSMC
         zprintf
         (   TEXTPEN_LOG,
-            ";Category:       Routines for input and display of constants\n"
+            ";Category:       Routines for input and display of constants\n" \
             ";Autodoc:\n" \
 "; This routine adds one hex constant in FSCRM+1 to a double byte hex value\n" \
 "; in R2 and R1.\n" \
@@ -1649,8 +1649,8 @@ EXPORT FLAG save_eof(STRPTR filename, int startaddr, int endaddr, int progstart,
         EOFBuffer[3] = (UBYTE) (tempstart % 256);
         EOFBuffer[4] = (UBYTE) blocksize;
         EOFBuffer[5] = eof_makebcc(0, 4, EOFBuffer);
-        for (i = tempstart; i <= tempend; i++)
-        {   EOFBuffer[6 + i] = memory[i];
+        for (i = 0; i < blocksize; i++)
+        {   EOFBuffer[6 + i] = memory[tempstart + i];
         }
         EOFBuffer[6 + blocksize] = eof_makebcc(6, 6 + blocksize - 1, EOFBuffer);
         DISCARD fwrite(EOFBuffer, (size_t) 7 + blocksize, 1, EOFHandle);
@@ -1761,6 +1761,10 @@ MODULE int eof_readblock(int localsize)
     zprintf(TEXTPEN_CLIOUTPUT, "Loading $%04X..$%04X.\n", loadaddr, loadaddr + blocklength - 1);
     if ((loadaddr & 0x6000) != ((loadaddr + blocklength - 1) & 0x6000))
     {   zprintf(TEXTPEN_ERROR, "Warning: Block $%04X..$%04X crosses a page boundary!\n", loadaddr, loadaddr + blocklength - 1);
+    }
+    if (loadaddr + blocklength > 0x8000)
+    {   zprintf(TEXTPEN_ERROR, "Error: block exceeds memory address range!\n");
+        return 1;
     }
     for (i = 0; i < blocklength; i++)
     {   memory[loadaddr + i] = IOBuffer[cursor + 6 + i];
@@ -1905,7 +1909,7 @@ EXPORT FLAG interpret_psgs(int address)
             LLL( MSG_HERTZ, "Hz"),
             notes[hertz_to_note(hertz)].name
         );
-    case PSG_PITCHC1_H:
+    acase PSG_PITCHC1_H:
     case PSG_PITCHC1_L:
         hertz = ((memory[PSG_PITCHC1_H] & 0x0F) == 0 && memory[PSG_PITCHC1_L] == 0)
               ? (float)  110837.0

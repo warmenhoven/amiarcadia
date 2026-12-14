@@ -20,6 +20,8 @@
 #define CATCOMP_BLOCK
 #include "aa_strings.h"
 
+#include "disasm.h"
+
 // 2. DEFINES-------------------------------------------------------------
 
 #define CCMODE_UNDEFINED  0
@@ -36,1629 +38,9 @@ EXPORT int   disassembling = 0,
              nextdis       = 0;
 EXPORT FILE* DisHandle     = NULL;
 
-EXPORT int table_duration_2650[256] =
-{   6, 6, 6, 6, 6, 6, 6, 6, 9, 9, 9, 9, 12, 12, 12, 12, //   0..15  (LOD)
-   12,12, 6, 6, 9, 9, 9, 9, 9, 9, 9, 9,  9,  9,  9,  9, //  16..31
-    6, 6, 6, 6, 6, 6, 6, 6, 9, 9, 9, 9, 12, 12, 12, 12, //  32..47  (EOR)
-    6, 6, 6, 6, 9, 9, 9, 9, 9, 9, 9, 9,  9,  9,  9,  9, //  48..63
-    3, 6, 6, 6, 6, 6, 6, 6, 9, 9, 9, 9, 12, 12, 12, 12, //  64..79  (HALT/AND)
-    6, 6, 6, 6, 9, 9, 9, 9, 9, 9, 9, 9,  9,  9,  9,  9, //  80..95  (RRR/REDE/BRNR/BRNA)
-    6, 6, 6, 6, 6, 6, 6, 6, 9, 9, 9, 9, 12, 12, 12, 12, //  96..111 (IOR)
-    6, 6, 6, 6, 9, 9, 9, 9, 9, 9, 9, 9,  9,  9,  9,  9, // 112..127
-    6, 6, 6, 6, 6, 6, 6, 6, 9, 9, 9, 9, 12, 12, 12, 12, // 128..143 (ADD)
-    6, 6, 6, 6, 9, 9, 9, 9, 9, 9, 9, 9,  9,  9,  9,  9, // 144..159
-    6, 6, 6, 6, 6, 6, 6, 6, 9, 9, 9, 9, 12, 12, 12, 12, // 160..175 (SUB)
-    6, 6, 6, 6, 9, 9, 6, 6, 9, 9, 9, 9,  9,  9,  9,  9, // 176..191
-    6, 6, 6, 6, 6, 6, 6, 6, 9, 9, 9, 9, 12, 12, 12, 12, // 192..207 (NOP/STR)
-    6, 6, 6, 6, 9, 9, 9, 9, 9, 9, 9, 9,  9,  9,  9,  9, // 208..223 (RRL/WRTE/BIRR/BIRA)
-    6, 6, 6, 6, 6, 6, 6, 6, 9, 9, 9, 9, 12, 12, 12, 12, // 224..239 (COM)
-    6, 6, 6, 6, 9, 9, 9, 9, 9, 9, 9, 9,  9,  9,  9,  9  // 240..255 (WRTD/TMI/BDRR/BDRA)
-};
+/* (See also disasm.h)
 
-EXPORT struct FlagNameStruct flagname[CPUTIPS] = {
-{ { "r0"    , "r0"    , "A"                      , "r0"  , ".0"     }, { "Register 0"                  , "Register 0"                  , "Register A"             , "Register 0"                  , "Register 0"              } }, //  0 NAME_R0
-{ { "r1"    , "r1"    , "B"                      , "r1"  , ".1"     }, { "Register 1"                  , "Register 1"                  , "Register B"             , "Register 1"                  , "Register 1"              } }, //  1 NAME_R1
-{ { "r2"    , "r2"    , "C"                      , "r2"  , ".2"     }, { "Register 2"                  , "Register 2"                  , "Register C"             , "Register 2"                  , "Register 2"              } }, //  2 NAME_R2
-{ { "r3"    , "r3"    , "D"                      , "r3"  , ".3"     }, { "Register 3"                  , "Register 3"                  , "Register D"             , "Register 3"                  , "Register 3"              } }, //  3 NAME_R3
-{ { "r4"    , "r4"    , "B'"                     , "r4"  , ".4"     }, { "Register 4"                  , "Register 4"                  , "Register B'"            , "Register 4"                  , "Register 4"              } }, //  4 NAME_R4
-{ { "r5"    , "r5"    , "C'"                     , "r5"  , ".5"     }, { "Register 5"                  , "Register 5"                  , "Register C'"            , "Register 5"                  , "Register 5"              } }, //  5 NAME_R5
-{ { "r6"    , "r6"    , "D'"                     , "r6"  , ".6"     }, { "Register 6"                  , "Register 6"                  , "Register D'"            , "Register 6"                  , "Register 6"              } }, //  6 NAME_R6
-{ { "RAS0"  , "RAS0"  , "RAS0"                   , "RAS0", ".RAS0"  }, { "Return Address Stack #0"     , "Return Address Stack #0"     , "Return Address Stack #0", "Return Address Stack #0"     , "Return Address Stack #0" } }, //  7 NAME_RAS0
-{ { "RAS1"  , "RAS1"  , "RAS1"                   , "RAS1", ".RAS1"  }, { "Return Address Stack #1"     , "Return Address Stack #1"     , "Return Address Stack #1", "Return Address Stack #1"     , "Return Address Stack #1" } }, //  8 NAME_RAS1
-{ { "RAS2"  , "RAS2"  , "RAS2"                   , "RAS2", ".RAS2"  }, { "Return Address Stack #2"     , "Return Address Stack #2"     , "Return Address Stack #2", "Return Address Stack #2"     , "Return Address Stack #2" } }, //  9 NAME_RAS2
-{ { "RAS3"  , "RAS3"  , "RAS3"                   , "RAS3", ".RAS3"  }, { "Return Address Stack #3"     , "Return Address Stack #3"     , "Return Address Stack #3", "Return Address Stack #3"     , "Return Address Stack #3" } }, // 10 NAME_RAS3
-{ { "RAS4"  , "RAS4"  , "RAS4"                   , "RAS4", ".RAS4"  }, { "Return Address Stack #4"     , "Return Address Stack #4"     , "Return Address Stack #4", "Return Address Stack #4"     , "Return Address Stack #4" } }, // 11 NAME_RAS4
-{ { "RAS5"  , "RAS5"  , "RAS5"                   , "RAS5", ".RAS5"  }, { "Return Address Stack #5"     , "Return Address Stack #5"     , "Return Address Stack #5", "Return Address Stack #5"     , "Return Address Stack #5" } }, // 12 NAME_RAS5
-{ { "RAS6"  , "RAS6"  , "RAS6"                   , "RAS6", ".RAS6"  }, { "Return Address Stack #6"     , "Return Address Stack #6"     , "Return Address Stack #6", "Return Address Stack #6"     , "Return Address Stack #6" } }, // 13 NAME_RAS6
-{ { "RAS7"  , "RAS7"  , "RAS7"                   , "RAS7", ".RAS7"  }, { "Return Address Stack #7"     , "Return Address Stack #7"     , "Return Address Stack #7", "Return Address Stack #7"     , "Return Address Stack #7" } }, // 14 NAME_RAS7
-{ { "S"     , "S"     , "INPUT"                  , "INPUT",".S"     }, { "Sense"                       , "Sense"                       , "Input"                  , "Input"                       , "Sense"                   } }, // 15 NAME_S
-{ { "F"     , "F"     , "OUTPUT"                 , "OUTPUT",".F"    }, { "Flag"                        , "Flag"                        , "Output"                 , "Output"                      , "Flag"                    } }, // 16 NAME_F
-{ { "II"    , "II"    , "IOF"                    , "IOF" , ".I"     }, { "Interrupt Inhibit"           , "Interrupt Inhibit"           , "Interrupt Off"          , "Interrupt Off"               , "Interrupt Inhibit"       } }, // 17 NAME_II
-{ { "UF1"   , "UF1"   , "UF1"                    , "UF1" , ".UF1"   }, { "User Flag #1"                , "User Flag #1"                , "User Flag #1"           , "User Flag #1"                , "User Flag #1"            } }, // 18 NAME_USERFLAG1
-{ { "UF2"   , "UF2"   , "UF2"                    , "UF2" , ".UF2"   }, { "User Flag #2"                , "User Flag #2"                , "User Flag #2"           , "User Flag #2"                , "User Flag #2"            } }, // 19 NAME_USERFLAG2
-{ { "SP"    , "SP"    , "STACK"                  , "SP"  , ".SP"    }, { "Stack Pointer"               , "Stack Pointer"               , "Stack Pointer"          , "Stack Pointer"               , "Stack Pointer"           } }, // 20 NAME_SP
-{ { "CC"    , "CC"    , "CC"                     , "CC"  , ".CC"    }, { "Condition Code"              , "Condition Code"              , "Condition Code"         , "Condition Code"              , "Condition Code"          } }, // 21 NAME_CC
-{ { "IDC"   , "IDC"   , "HALFCARRY" /* or H/X */ , "HALFCARRY",".IDC"},{ "Inter-Digit Carry"           , "Inter-Digit Carry"           , "Half Carry"             , "Half Carry"                  , "Inter-Digit Carry"       } }, // 22 NAME_IDC
-{ { "RS"    , "RS"    , "BANK1"     /* or B   */ , "BANK1",".RS"    }, { "Register Select"             , "Register Select"             , "Register Bank"          , "Register Bank"               , "Register Select"         } }, // 23 NAME_RS
-{ { "WC"    , "WC"    , "WITHCARRY" /* or W   */ , "WITHCARRY",".WC"}, { "With Carry"                  , "With Carry"                  , "With Carry"             , "With Carry"                  , "With Carry"              } }, // 24 NAME_WC
-{ { "OVF"   , "OVF"   , "OVERFLOW"  /* or V   */ , "OVERFLOW",".V"  }, { "Overflow"                    , "Overflow"                    , "Overflow"               , "Overflow"                    , "Overflow"                } }, // 25 NAME_OVF
-{ { "COM"   , "COM"   , "LOGICOMP"  /* or L   */ , "LOGICOMP",".COM"}, { "Compare"                     , "Compare"                     , "Logical Compare"        , "Logical Compare"             , "Compare"                 } }, // 26 NAME_COM
-{ { "C"     , "C"     , "CARRY"     /* or C   */ , "CARRY",".C"     }, { "Carry"                       , "Carry"                       , "Carry"                  , "Carry"                       , "Carry"                   } }, // 27 NAME_C
-{ { "IAR"   , "IAR"   , "PC"                     , "PC"  , ".PC"    }, { "Instruction Address Register", "Instruction Address Register", "Program Counter"        , "Program Counter"             , "Program Counter"         } }, // 28 NAME_IAR
-{ { "Opcode", "Opcode", "Opcode"                 , "Opcode","Opcode"}, { "Operation Code"              , "Operation Code"              , "Operation Code"         , "Operation Code"              , "Operation Code"          } }, // 29 NAME_OPCODE
-};
-
-EXPORT const STRPTR hexchars[STYLES] = { "'H'", "'H'", "16'", "16'", "H'" }, // EMU USES $
-                    decchars[STYLES] = { "'D'", "'D'", "10'", "10'", "D'" }, // EMU USES !
-                    octchars[STYLES] = { "'O'", "'O'", "8'" , "8'" , "Q'" }, // EMU USES @
-                    binchars[STYLES] = { "'B'", "'B'", "2'" , "2'" , "B'" }; // EMU USES %
-
-EXPORT struct OpcodeStruct opcodes[STYLES][256] = { {
-// Signetics non-extended format
-{ "LODZ r0", "",              ";"                                    , "Load from Register Zero"                                 , "None"                        , "CC"                  , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"               }, // $00 indeterminate! or, "r0 = r0;"
-{ "LODZ r1", "",              "r0 = r1;"                             , "Load from Register Zero"                                 , "RS"                          , "CC"                  , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"               }, // $01
-{ "LODZ r2", "",              "r0 = r2;"                             , "Load from Register Zero"                                 , "RS"                          , "CC"                  , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"               }, // $02
-{ "LODZ r3", "",              "r0 = r3;"                             , "Load from Register Zero"                                 , "RS"                          , "CC"                  , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"               }, // $03
-{ "LODI,r0", "$vv",           "r0 = $vv;"                            , "Load Immediate"                                          , "None"                        , "CC"                  , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"               }, // $04
-{ "LODI,r1", "$vv",           "r1 = $vv;"                            , "Load Immediate"                                          , "RS"                          , "CC"                  , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"               }, // $05
-{ "LODI,r2", "$vv",           "r2 = $vv;"                            , "Load Immediate"                                          , "RS"                          , "CC"                  , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"               }, // $06
-{ "LODI,r3", "$vv",           "r3 = $vv;"                            , "Load Immediate"                                          , "RS"                          , "CC"                  , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"               }, // $07
-{ "LODR,r0", "$aaaa",         "r0 = *($aaaa);"                       , "Load Relative"                                           , "None"                        , "CC"                  , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"               }, // $08
-{ "LODR,r1", "$aaaa",         "r1 = *($aaaa);"                       , "Load Relative"                                           , "RS"                          , "CC"                  , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"               }, // $09
-{ "LODR,r2", "$aaaa",         "r2 = *($aaaa);"                       , "Load Relative"                                           , "RS"                          , "CC"                  , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"               }, // $0A
-{ "LODR,r3", "$aaaa",         "r3 = *($aaaa);"                       , "Load Relative"                                           , "RS"                          , "CC"                  , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"               }, // $0B
-{ "LODA,r0", "$aaaa",         "r0 = *($aaaa);"                       , "Load Absolute"                                           , "None"                        , "CC"                  , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"               }, // $0C
-{ "LODA,r1", "$aaaa",         "r1 = *($aaaa);"                       , "Load Absolute"                                           , "RS"                          , "CC"                  , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"               }, // $0D
-{ "LODA,r2", "$aaaa",         "r2 = *($aaaa);"                       , "Load Absolute"                                           , "RS"                          , "CC"                  , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"               }, // $0E
-{ "LODA,r3", "$aaaa",         "r3 = *($aaaa);"                       , "Load Absolute"                                           , "RS"                          , "CC"                  , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"               }, // $0F
-{ "LDPL",    "$aaaa",         "PSL = *($aaaa);"                      , "Load Program Status, Lower, Absolute"                    , "None"                        , "CC, IDC, RS, WC, OVF, COM, C", "CC = (*($aaaa) & $C0) >> 6;"                                        }, // $10 2650B only
-{ "STPL",    "$aaaa",         "*($aaaa) = PSL;"                      , "Store Program Status, Lower, Absolute"                   , "CC, IDC, RS, WC, OVF, COM, C", "None"                , "Undefined"                                                                  }, // $11 2650B only
-{ "SPSU",    "",              "r0 = PSU;"                            , "Store Program Status, Upper"                             , "S, F, II, UF1, UF2, SP"      , "CC"                  , "if (S) CC = LT; elif (PSU == 0) CC = EQ; else CC = GT;"                     }, // $12
-{ "SPSL",    "",              "r0 = PSL;"                            , "Store Program Status, Lower to Register Zero"            , "CC, IDC, RS, WC, OVF, COM, C", "CC"                  , "if (CC == LT || CC == UN) CC = LT; elif (PSL == 0) CC = EQ; else CC = GT;"  }, // $13
-{ "RETC,eq", "",              "if CC == EQ return;"                  , "Return from Subroutine, Conditional"                     , "SP, CC"                      , "SP"                  , "Unchanged"                                                                  }, // $14 or "if (PSL & $C0) == $00 return;", or "if == return;"
-{ "RETC,gt", "",              "if CC == GT return;"                  , "Return from Subroutine, Conditional"                     , "SP, CC"                      , "SP"                  , "Unchanged"                                                                  }, // $15 or "if (PSL & $C0) == $40 return;", or "if > return;"
-{ "RETC,lt", "",              "if CC == LT return;"                  , "Return from Subroutine, Conditional"                     , "SP, CC"                      , "SP"                  , "Unchanged"                                                                  }, // $16 or "if (PSL & $C0) == $80 return;", or "if < return;"
-{ "RETC,un", "",              "return;"                              , "Return from Subroutine"                                  , "SP"                          , "SP"                  , "Unchanged"                                                                  }, // $17
-{ "BCTR,eq", "$aaaa",         "if CC == EQ goto $aaaa;"              , "Branch on Condition True, Relative"                      , "CC"                          , "None"                , "Unchanged"                                                                  }, // $18 or "if (PSL & $C0) == $00 goto $aaaa;", or "if == goto $aaaa;"
-{ "BCTR,gt", "$aaaa",         "if CC == GT goto $aaaa;"              , "Branch on Condition True, Relative"                      , "CC"                          , "None"                , "Unchanged"                                                                  }, // $19 or "if (PSL & $C0) == $40 goto $aaaa;", or "if > goto $aaaa;"
-{ "BCTR,lt", "$aaaa",         "if CC == LT goto $aaaa;"              , "Branch on Condition True, Relative"                      , "CC"                          , "None"                , "Unchanged"                                                                  }, // $1A or "if (PSL & $C0) == $80 goto $aaaa;", or "if < goto $aaaa;"
-{ "BCTR,un", "$aaaa",         "goto $aaaa;"                          , "Branch Relative"                                         , "None"                        , "None"                , "Unchanged"                                                                  }, // $1B
-{ "BCTA,eq", "$aaaa",         "if CC == EQ goto $aaaa;"              , "Branch on Condition True, Absolute"                      , "CC"                          , "None"                , "Unchanged"                                                                  }, // $1C or "if (PSL & $C0) == $00 goto $aaaa;", or "if == goto $aaaa;"
-{ "BCTA,gt", "$aaaa",         "if CC == GT goto $aaaa;"              , "Branch on Condition True, Absolute"                      , "CC"                          , "None"                , "Unchanged"                                                                  }, // $1D or "if (PSL & $C0) == $40 goto $aaaa;", or "if > goto $aaaa;"
-{ "BCTA,lt", "$aaaa",         "if CC == LT goto $aaaa;"              , "Branch on Condition True, Absolute"                      , "CC"                          , "None"                , "Unchanged"                                                                  }, // $1E or "if (PSL & $C0) == $80 goto $aaaa;", or "if < goto $aaaa;"
-{ "BCTA,un", "$aaaa",         "goto $aaaa;"                          , "Branch Absolute"                                         , "None"                        , "None"                , "Unchanged"                                                                  }, // $1F
-{ "EORZ r0", "",              "r0 = 0;"                              , "Exclusive OR to Register Zero"                           , "None"                        , "CC"                  , "CC = EQ;"                                                                   }, // $20 or "r0 ^= r0;"
-{ "EORZ r1", "",              "r0 ^= r1;"                            , "Exclusive OR to Register Zero"                           , "RS"                          , "CC"                  , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"               }, // $21
-{ "EORZ r2", "",              "r0 ^= r2;"                            , "Exclusive OR to Register Zero"                           , "RS"                          , "CC"                  , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"               }, // $22
-{ "EORZ r3", "",              "r0 ^= r3;"                            , "Exclusive OR to Register Zero"                           , "RS"                          , "CC"                  , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"               }, // $23
-{ "EORI,r0", "$vv",           "r0 ^= $vv;"                           , "Exclusive OR Immediate"                                  , "None"                        , "CC"                  , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"               }, // $24
-{ "EORI,r1", "$vv",           "r1 ^= $vv;"                           , "Exclusive OR Immediate"                                  , "RS"                          , "CC"                  , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"               }, // $25
-{ "EORI,r2", "$vv",           "r2 ^= $vv;"                           , "Exclusive OR Immediate"                                  , "RS"                          , "CC"                  , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"               }, // $26
-{ "EORI,r3", "$vv",           "r3 ^= $vv;"                           , "Exclusive OR Immediate"                                  , "RS"                          , "CC"                  , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"               }, // $27
-{ "EORR,r0", "$aaaa",         "r0 ^= *($aaaa);"                      , "Exclusive OR Relative"                                   , "None"                        , "CC"                  , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"               }, // $28
-{ "EORR,r1", "$aaaa",         "r1 ^= *($aaaa);"                      , "Exclusive OR Relative"                                   , "RS"                          , "CC"                  , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"               }, // $29
-{ "EORR,r2", "$aaaa",         "r2 ^= *($aaaa);"                      , "Exclusive OR Relative"                                   , "RS"                          , "CC"                  , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"               }, // $2A
-{ "EORR,r3", "$aaaa",         "r3 ^= *($aaaa);"                      , "Exclusive OR Relative"                                   , "RS"                          , "CC"                  , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"               }, // $2B
-{ "EORA,r0", "$aaaa",         "r0 ^= *($aaaa);"                      , "Exclusive OR Absolute"                                   , "None"                        , "CC"                  , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"               }, // $2C
-{ "EORA,r1", "$aaaa",         "r1 ^= *($aaaa);"                      , "Exclusive OR Absolute"                                   , "RS"                          , "CC"                  , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"               }, // $2D
-{ "EORA,r2", "$aaaa",         "r2 ^= *($aaaa);"                      , "Exclusive OR Absolute"                                   , "RS"                          , "CC"                  , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"               }, // $2E
-{ "EORA,r3", "$aaaa",         "r3 ^= *($aaaa);"                      , "Exclusive OR Absolute"                                   , "RS"                          , "CC"                  , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"               }, // $2F
-{ "REDC,r0", "",              "r0 = IOPORT(CTRL);"                   , "Read Control"                                            , "None"                        , "CC"                  , "if (IOPORT(CTRL) & $80) CC = LT; elif (IOPORT(CTRL) == 0) CC = EQ; else CC = GT;" }, // $30
-{ "REDC,r1", "",              "r1 = IOPORT(CTRL);"                   , "Read Control"                                            , "RS"                          , "CC"                  , "if (IOPORT(CTRL) & $80) CC = LT; elif (IOPORT(CTRL) == 0) CC = EQ; else CC = GT;" }, // $31
-{ "REDC,r2", "",              "r2 = IOPORT(CTRL);"                   , "Read Control"                                            , "RS"                          , "CC"                  , "if (IOPORT(CTRL) & $80) CC = LT; elif (IOPORT(CTRL) == 0) CC = EQ; else CC = GT;" }, // $32
-{ "REDC,r3", "",              "r3 = IOPORT(CTRL);"                   , "Read Control"                                            , "RS"                          , "CC"                  , "if (IOPORT(CTRL) & $80) CC = LT; elif (IOPORT(CTRL) == 0) CC = EQ; else CC = GT;" }, // $33
-{ "RETE,eq", "",              "if CC == EQ then { PSU &= ~PSU_II; return; }","Return from Subroutine and Enable Interrupt, Conditional","SP, CC"                 , "II, SP"              , "Unchanged"                                                                  }, // $34 or "if (PSL & $C0) == $00 { PSU &= $DF; return; }", or "if == then { PSU &= ~PSU_II; return; }"
-{ "RETE,gt", "",              "if CC == GT then { PSU &= ~PSU_II; return; }","Return from Subroutine and Enable Interrupt, Conditional","SP, CC"                 , "II, SP"              , "Unchanged"                                                                  }, // $35 or "if (PSL & $C0) == $40 { PSU &= $DF; return; }", or "if > then { PSU &= ~PSU_II; return; }"
-{ "RETE,lt", "",              "if CC == LT then { PSU &= ~PSU_II; return; }","Return from Subroutine and Enable Interrupt, Conditional","SP, CC"                 , "II, SP"              , "Unchanged"                                                                  }, // $36 or "if (PSL & $C0) == $80 { PSU &= $DF; return; }", or "if < then { PSU &= ~PSU_II; return; }"
-{ "RETE,un", "",              "PSU &= ~PSU_II; return;"              , "Return from Subroutine and Enable Interrupt"             , "SP"                          , "II, SP"              , "Unchanged"                                                                  }, // $37 or "PSU &= $DF; return;"
-{ "BSTR,eq", "$aaaa",         "if CC == EQ gosub $aaaa;"             , "Branch to Subroutine on Condition True, Relative"        , "SP, CC"                      , "SP"                  , "Unchanged"                                                                  }, // $38 or "if (PSL & $C0) == $00 gosub $aaaa;", or "if == gosub $aaaa;"
-{ "BSTR,gt", "$aaaa",         "if CC == GT gosub $aaaa;"             , "Branch to Subroutine on Condition True, Relative"        , "SP, CC"                      , "SP"                  , "Unchanged"                                                                  }, // $39 or "if (PSL & $C0) == $40 gosub $aaaa;", or "if > gosub $aaaa;"
-{ "BSTR,lt", "$aaaa",         "if CC == LT gosub $aaaa;"             , "Branch to Subroutine on Condition True, Relative"        , "SP, CC"                      , "SP"                  , "Unchanged"                                                                  }, // $3A or "if (PSL & $C0) == $80 gosub $aaaa;", or "if < gosub $aaaa;"
-{ "BSTR,un", "$aaaa",         "gosub $aaaa;"                         , "Branch to Subroutine, Relative"                          , "SP"                          , "SP"                  , "Unchanged"                                                                  }, // $3B
-{ "BSTA,eq", "$aaaa",         "if CC == EQ gosub $aaaa;"             , "Branch to Subroutine on Condition True, Absolute"        , "SP, CC"                      , "SP"                  , "Unchanged"                                                                  }, // $3C or "if (PSL & $C0) == $00 gosub $aaaa;", or "if == gosub $aaaa;"
-{ "BSTA,gt", "$aaaa",         "if CC == GT gosub $aaaa;"             , "Branch to Subroutine on Condition True, Absolute"        , "SP, CC"                      , "SP"                  , "Unchanged"                                                                  }, // $3D or "if (PSL & $C0) == $40 gosub $aaaa;", or "if > gosub $aaaa;"
-{ "BSTA,lt", "$aaaa",         "if CC == LT gosub $aaaa;"             , "Branch to Subroutine on Condition True, Absolute"        , "SP, CC"                      , "SP"                  , "Unchanged"                                                                  }, // $3E or "if (PSL & $C0) == $80 gosub $aaaa;", or "if < gosub $aaaa;"
-{ "BSTA,un", "$aaaa",         "gosub $aaaa;"                         , "Branch to Subroutine, Absolute"                          , "SP"                          , "SP"                  , "Unchanged"                                                                  }, // $3F
-{ "HALT",    "",              "for (;;);"                            , "Halt, Enter Wait State"                                  , "None"                        , "None"                , "Unchanged"                                                                  }, // $40
-{ "ANDZ r1", "",              "r0 &= r1;"                            , "AND to Register Zero"                                    , "RS"                          , "CC"                  , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"               }, // $41
-{ "ANDZ r2", "",              "r0 &= r2;"                            , "AND to Register Zero"                                    , "RS"                          , "CC"                  , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"               }, // $42
-{ "ANDZ r3", "",              "r0 &= r3;"                            , "AND to Register Zero"                                    , "RS"                          , "CC"                  , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"               }, // $43
-{ "ANDI,r0", "$vv",           "r0 &= $vv;"                           , "AND Immediate"                                           , "None"                        , "CC"                  , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"               }, // $44
-{ "ANDI,r1", "$vv",           "r1 &= $vv;"                           , "AND Immediate"                                           , "RS"                          , "CC"                  , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"               }, // $45
-{ "ANDI,r2", "$vv",           "r2 &= $vv;"                           , "AND Immediate"                                           , "RS"                          , "CC"                  , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"               }, // $46
-{ "ANDI,r3", "$vv",           "r3 &= $vv;"                           , "AND Immediate"                                           , "RS"                          , "CC"                  , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"               }, // $47
-{ "ANDR,r0", "$aaaa",         "r0 &= *($aaaa);"                      , "AND Relative"                                            , "None"                        , "CC"                  , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"               }, // $48
-{ "ANDR,r1", "$aaaa",         "r1 &= *($aaaa);"                      , "AND Relative"                                            , "RS"                          , "CC"                  , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"               }, // $49
-{ "ANDR,r2", "$aaaa",         "r2 &= *($aaaa);"                      , "AND Relative"                                            , "RS"                          , "CC"                  , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"               }, // $4A
-{ "ANDR,r3", "$aaaa",         "r3 &= *($aaaa);"                      , "AND Relative"                                            , "RS"                          , "CC"                  , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"               }, // $4B
-{ "ANDA,r0", "$aaaa",         "r0 &= *($aaaa);"                      , "AND Absolute"                                            , "None"                        , "CC"                  , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"               }, // $4C
-{ "ANDA,r1", "$aaaa",         "r1 &= *($aaaa);"                      , "AND Absolute"                                            , "RS"                          , "CC"                  , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"               }, // $4D
-{ "ANDA,r2", "$aaaa",         "r2 &= *($aaaa);"                      , "AND Absolute"                                            , "RS"                          , "CC"                  , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"               }, // $4E
-{ "ANDA,r3", "$aaaa",         "r3 &= *($aaaa);"                      , "AND Absolute"                                            , "RS"                          , "CC"                  , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"               }, // $4F
-{ "RRR,r0",  "",              "r0 >>= 1;"                            , "Rotate Register Right"                                   , "WC, C"                       , "CC, IDC, OVF, C"     , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"               }, // $50
-{ "RRR,r1",  "",              "r1 >>= 1;"                            , "Rotate Register Right"                                   , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"               }, // $51
-{ "RRR,r2",  "",              "r2 >>= 1;"                            , "Rotate Register Right"                                   , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"               }, // $52
-{ "RRR,r3",  "",              "r3 >>= 1;"                            , "Rotate Register Right"                                   , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"               }, // $53
-{ "REDE,r0", "$vv",           "r0 = IOPORT($vv);"                    , "Read Extended"                                           , "None"                        , "CC"                  , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"               }, // $54
-{ "REDE,r1", "$vv",           "r1 = IOPORT($vv);"                    , "Read Extended"                                           , "RS"                          , "CC"                  , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"               }, // $55
-{ "REDE,r2", "$vv",           "r2 = IOPORT($vv);"                    , "Read Extended"                                           , "RS"                          , "CC"                  , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"               }, // $56
-{ "REDE,r3", "$vv",           "r3 = IOPORT($vv);"                    , "Read Extended"                                           , "RS"                          , "CC"                  , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"               }, // $57
-{ "BRNR,r0", "$aaaa",         "if (r0 != 0) goto $aaaa;"             , "Branch on Non-Zero Register, Relative"                   , "None"                        , "None"                , "Unchanged"                                                                  }, // $58
-{ "BRNR,r1", "$aaaa",         "if (r1 != 0) goto $aaaa;"             , "Branch on Non-Zero Register, Relative"                   , "RS"                          , "None"                , "Unchanged"                                                                  }, // $59
-{ "BRNR,r2", "$aaaa",         "if (r2 != 0) goto $aaaa;"             , "Branch on Non-Zero Register, Relative"                   , "RS"                          , "None"                , "Unchanged"                                                                  }, // $5A
-{ "BRNR,r3", "$aaaa",         "if (r3 != 0) goto $aaaa;"             , "Branch on Non-Zero Register, Relative"                   , "RS"                          , "None"                , "Unchanged"                                                                  }, // $5B
-{ "BRNA,r0", "$aaaa",         "if (r0 != 0) goto $aaaa;"             , "Branch on Non-Zero Register, Absolute"                   , "None"                        , "None"                , "Unchanged"                                                                  }, // $5C
-{ "BRNA,r1", "$aaaa",         "if (r1 != 0) goto $aaaa;"             , "Branch on Non-Zero Register, Absolute"                   , "RS"                          , "None"                , "Unchanged"                                                                  }, // $5D
-{ "BRNA,r2", "$aaaa",         "if (r2 != 0) goto $aaaa;"             , "Branch on Non-Zero Register, Absolute"                   , "RS"                          , "None"                , "Unchanged"                                                                  }, // $5E
-{ "BRNA,r3", "$aaaa",         "if (r3 != 0) goto $aaaa;"             , "Branch on Non-Zero Register, Absolute"                   , "RS"                          , "None"                , "Unchanged"                                                                  }, // $5F
-{ "IORZ r0", "",              ";"                                    , "Inclusive OR to Register Zero"                           , "None"                        , "CC"                  , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"               }, // $60 or "r0 |= r0;"
-{ "IORZ r1", "",              "r0 |= r1;"                            , "Inclusive OR to Register Zero"                           , "RS"                          , "CC"                  , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"               }, // $61
-{ "IORZ r2", "",              "r0 |= r2;"                            , "Inclusive OR to Register Zero"                           , "RS"                          , "CC"                  , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"               }, // $62
-{ "IORZ r3", "",              "r0 |= r3;"                            , "Inclusive OR to Register Zero"                           , "RS"                          , "CC"                  , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"               }, // $63
-{ "IORI,r0", "$vv",           "r0 |= $vv;"                           , "Inclusive OR Absolute"                                   , "None"                        , "CC"                  , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"               }, // $64
-{ "IORI,r1", "$vv",           "r1 |= $vv;"                           , "Inclusive OR Absolute"                                   , "RS"                          , "CC"                  , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"               }, // $65
-{ "IORI,r2", "$vv",           "r2 |= $vv;"                           , "Inclusive OR Absolute"                                   , "RS"                          , "CC"                  , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"               }, // $66
-{ "IORI,r3", "$vv",           "r3 |= $vv;"                           , "Inclusive OR Absolute"                                   , "RS"                          , "CC"                  , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"               }, // $67
-{ "IORR,r0", "$aaaa",         "r0 |= *($aaaa);"                      , "Inclusive OR Relative"                                   , "None"                        , "CC"                  , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"               }, // $68
-{ "IORR,r1", "$aaaa",         "r1 |= *($aaaa);"                      , "Inclusive OR Relative"                                   , "RS"                          , "CC"                  , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"               }, // $69
-{ "IORR,r2", "$aaaa",         "r2 |= *($aaaa);"                      , "Inclusive OR Relative"                                   , "RS"                          , "CC"                  , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"               }, // $6A
-{ "IORR,r3", "$aaaa",         "r3 |= *($aaaa);"                      , "Inclusive OR Relative"                                   , "RS"                          , "CC"                  , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"               }, // $6B
-{ "IORA,r0", "$aaaa",         "r0 |= *($aaaa);"                      , "Inclusive OR Absolute"                                   , "None"                        , "CC"                  , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"               }, // $6C
-{ "IORA,r1", "$aaaa",         "r1 |= *($aaaa);"                      , "Inclusive OR Absolute"                                   , "RS"                          , "CC"                  , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"               }, // $6D
-{ "IORA,r2", "$aaaa",         "r2 |= *($aaaa);"                      , "Inclusive OR Absolute"                                   , "RS"                          , "CC"                  , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"               }, // $6E
-{ "IORA,r3", "$aaaa",         "r3 |= *($aaaa);"                      , "Inclusive OR Absolute"                                   , "RS"                          , "CC"                  , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"               }, // $6F
-{ "REDD,r0", "",              "r0 = IOPORT(DATA);"                   , "Read Data"                                               , "None"                        , "CC"                  , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"               }, // $70
-{ "REDD,r1", "",              "r1 = IOPORT(DATA);"                   , "Read Data"                                               , "RS"                          , "CC"                  , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"               }, // $71
-{ "REDD,r2", "",              "r2 = IOPORT(DATA);"                   , "Read Data"                                               , "RS"                          , "CC"                  , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"               }, // $72
-{ "REDD,r3", "",              "r3 = IOPORT(DATA);"                   , "Read Data"                                               , "RS"                          , "CC"                  , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"               }, // $73
-{ "CPSU",    "$vv",           "PSU &= ~($vv & %01100111);"           , "Clear Program Status, Upper"                             , "None"                        , "F, II, UF1, UF2, SP" , "Unchanged"                                                                  }, // $74
-{ "CPSL",    "$vv",           "PSL &= ~($vv);"                       , "Clear Program Status, Lower"                             , "None"                        , "CC, IDC, RS, WC, OVF, COM, C", "CC &= ~(($vv & $C0) >> 6);"                                         }, // $75
-{ "PPSU",    "$vv",           "PSU |= ($vv & %01100111);"            , "Preset Program Status, Upper"                            , "None"                        , "F, II, UF1, UF2, SP" , "Unchanged"                                                                  }, // $76
-{ "PPSL",    "$vv",           "PSL |= $vv;"                          , "Preset Program Status, Lower"                            , "None"                        , "CC, IDC, RS, WC, OVF, COM, C", "CC |= ($vv & $C0) >> 6;"                                            }, // $77
-{ "BSNR,r0", "$aaaa",         "if (r0 != 0) gosub $aaaa;"            , "Branch to Subroutine on Non-Zero Register, Relative"     , "SP"                          , "SP"                  , "Unchanged"                                                                  }, // $78
-{ "BSNR,r1", "$aaaa",         "if (r1 != 0) gosub $aaaa;"            , "Branch to Subroutine on Non-Zero Register, Relative"     , "SP, RS"                      , "SP"                  , "Unchanged"                                                                  }, // $79
-{ "BSNR,r2", "$aaaa",         "if (r2 != 0) gosub $aaaa;"            , "Branch to Subroutine on Non-Zero Register, Relative"     , "SP, RS"                      , "SP"                  , "Unchanged"                                                                  }, // $7A
-{ "BSNR,r3", "$aaaa",         "if (r3 != 0) gosub $aaaa;"            , "Branch to Subroutine on Non-Zero Register, Relative"     , "SP, RS"                      , "SP"                  , "Unchanged"                                                                  }, // $7B
-{ "BSNA,r0", "$aaaa",         "if (r0 != 0) gosub $aaaa;"            , "Branch to Subroutine on Non-Zero Register, Absolute"     , "SP"                          , "SP"                  , "Unchanged"                                                                  }, // $7C
-{ "BSNA,r1", "$aaaa",         "if (r1 != 0) gosub $aaaa;"            , "Branch to Subroutine on Non-Zero Register, Absolute"     , "SP, RS"                      , "SP"                  , "Unchanged"                                                                  }, // $7D
-{ "BSNA,r2", "$aaaa",         "if (r2 != 0) gosub $aaaa;"            , "Branch to Subroutine on Non-Zero Register, Absolute"     , "SP, RS"                      , "SP"                  , "Unchanged"                                                                  }, // $7E
-{ "BSNA,r3", "$aaaa",         "if (r3 != 0) gosub $aaaa;"            , "Branch to Subroutine on Non-Zero Register, Absolute"     , "SP, RS"                      , "SP"                  , "Unchanged"                                                                  }, // $7F
-{ "ADDZ r0", "",              "r0 *= 2;"                             , "Add to Register Zero"                                    , "WC, C"                       , "CC, IDC, OVF, C"     , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"               }, // $80 or "r0 += r0;"
-{ "ADDZ r1", "",              "r0 += r1;"                            , "Add to Register Zero"                                    , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"               }, // $81
-{ "ADDZ r2", "",              "r0 += r2;"                            , "Add to Register Zero"                                    , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"               }, // $82
-{ "ADDZ r3", "",              "r0 += r3;"                            , "Add to Register Zero"                                    , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"               }, // $83
-{ "ADDI,r0", "$vv",           "r0 += $vv;"                           , "Add Immediate"                                           , "WC, C"                       , "CC, IDC, OVF, C"     , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"               }, // $84
-{ "ADDI,r1", "$vv",           "r1 += $vv;"                           , "Add Immediate"                                           , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"               }, // $85
-{ "ADDI,r2", "$vv",           "r2 += $vv;"                           , "Add Immediate"                                           , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"               }, // $86
-{ "ADDI,r3", "$vv",           "r3 += $vv;"                           , "Add Immediate"                                           , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"               }, // $87
-{ "ADDR,r0", "$aaaa",         "r0 += *($aaaa);"                      , "Add Relative"                                            , "WC, C"                       , "CC, IDC, OVF, C"     , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"               }, // $88
-{ "ADDR,r1", "$aaaa",         "r1 += *($aaaa);"                      , "Add Relative"                                            , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"               }, // $89
-{ "ADDR,r2", "$aaaa",         "r2 += *($aaaa);"                      , "Add Relative"                                            , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"               }, // $8A
-{ "ADDR,r3", "$aaaa",         "r3 += *($aaaa);"                      , "Add Relative"                                            , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"               }, // $8B
-{ "ADDA,r0", "$aaaa",         "r0 += *($aaaa);"                      , "Add Absolute"                                            , "WC, C"                       , "CC, IDC, OVF, C"     , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"               }, // $8C
-{ "ADDA,r1", "$aaaa",         "r1 += *($aaaa);"                      , "Add Absolute"                                            , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"               }, // $8D
-{ "ADDA,r2", "$aaaa",         "r2 += *($aaaa);"                      , "Add Absolute"                                            , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"               }, // $8E
-{ "ADDA,r3", "$aaaa",         "r3 += *($aaaa);"                      , "Add Absolute"                                            , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"               }, // $8F
-{ "-------", "",              "?"                                    , "-"                                                       , "None"                        , "None"                , "Undefined"                                                                  }, // $90
-{ "-------", "",              "?"                                    , "-"                                                       , "None"                        , "None"                , "Undefined"                                                                  }, // $91
-{ "LPSU",    "",              "PSU &= %10000000; PSU |= (r0 & %01100111);", "Load Program Status, Upper"                         , "None"                        , "F, II, UF1, UF2, SP" , "Unchanged"                                                                  }, // $92
-{ "LPSL",    "",              "PSL = r0;"                            , "Load Program Status, Lower from Register Zero"           , "None"                        , "CC, IDC, RS, WC, OVF, COM, C", "CC = ($vv & $C0) >> 6;"                                             }, // $93
-{ "DAR,r0",  "",              "r0 = BCD(r0);"                        , "Decimal Adjust Register"                                 , "IDC, C"                      , "CC"                  , "Meaningless"                                                                }, // $94
-{ "DAR,r1",  "",              "r1 = BCD(r1);"                        , "Decimal Adjust Register"                                 , "IDC, RS, C"                  , "CC"                  , "Meaningless"                                                                }, // $95
-{ "DAR,r2",  "",              "r2 = BCD(r2);"                        , "Decimal Adjust Register"                                 , "IDC, RS, C"                  , "CC"                  , "Meaningless"                                                                }, // $96
-{ "DAR,r3",  "",              "r3 = BCD(r3);"                        , "Decimal Adjust Register"                                 , "IDC, RS, C"                  , "CC"                  , "Meaningless"                                                                }, // $97
-{ "BCFR,eq", "$aaaa",         "if CC != EQ goto $aaaa;"              , "Branch on Condition False, Relative"                     , "CC"                          , "None"                , "Unchanged"                                                                  }, // $98 or "if (PSL & $C0) != $00 goto $aaaa;", or "if != goto $aaaa;"
-{ "BCFR,gt", "$aaaa",         "if CC != GT goto $aaaa;"              , "Branch on Condition False, Relative"                     , "CC"                          , "None"                , "Unchanged"                                                                  }, // $99 or "if (PSL & $C0) != $40 goto $aaaa;", or "if <= goto $aaaa;"
-{ "BCFR,lt", "$aaaa",         "if CC != LT goto $aaaa;"              , "Branch on Condition False, Relative"                     , "CC"                          , "None"                , "Unchanged"                                                                  }, // $9A or "if (PSL & $C0) != $80 goto $aaaa;", or "if >= goto $aaaa;"
-{ "ZBRR",    "$aaaa",         "goto $aaaa;"                          , "Zero Branch, Relative"                                   , "None"                        , "None"                , "Unchanged"                                                                  }, // $9B
-{ "BCFA,eq", "$aaaa",         "if CC != EQ goto $aaaa;"              , "Branch on Condition False, Absolute"                     , "CC"                          , "None"                , "Unchanged"                                                                  }, // $9C or "if (PSL & $C0) != $00 goto $aaaa;", or "if != goto $aaaa;"
-{ "BCFA,gt", "$aaaa",         "if CC != GT goto $aaaa;"              , "Branch on Condition False, Absolute"                     , "CC"                          , "None"                , "Unchanged"                                                                  }, // $9D or "if (PSL & $C0) != $40 goto $aaaa;", or "if <= goto $aaaa;"
-{ "BCFA,lt", "$aaaa",         "if CC != LT goto $aaaa;"              , "Branch on Condition False, Absolute"                     , "CC"                          , "None"                , "Unchanged"                                                                  }, // $9E or "if (PSL & $C0) != $80 goto $aaaa;", or "if >= goto $aaaa;"
-{ "BXA,r3",  "BXA $aaaa,r3",  "goto $aaaa + r3;"                     , "Branch Indexed, Absolute"                                , "RS"                          , "None"                , "Unchanged"                                                                  }, // $9F
-{ "SUBZ r0", "",              "r0 = 0;"                              , "Subtract from Register Zero"                             , "WC, C"                       , "CC, IDC, OVF, C"     , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"               }, // $A0 or "r0 -= r0;"
-{ "SUBZ r1", "",              "r0 -= r1;"                            , "Subtract from Register Zero"                             , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"               }, // $A1
-{ "SUBZ r2", "",              "r0 -= r2;"                            , "Subtract from Register Zero"                             , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"               }, // $A2
-{ "SUBZ r3", "",              "r0 -= r3;"                            , "Subtract from Register Zero"                             , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"               }, // $A3
-{ "SUBI,r0", "$vv",           "r0 -= $vv;"                           , "Subtract Immediate"                                      , "WC, C"                       , "CC, IDC, OVF, C"     , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"               }, // $A4
-{ "SUBI,r1", "$vv",           "r1 -= $vv;"                           , "Subtract Immediate"                                      , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"               }, // $A5
-{ "SUBI,r2", "$vv",           "r2 -= $vv;"                           , "Subtract Immediate"                                      , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"               }, // $A6
-{ "SUBI,r3", "$vv",           "r3 -= $vv;"                           , "Subtract Immediate"                                      , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"               }, // $A7
-{ "SUBR,r0", "$aaaa",         "r0 -= *($aaaa);"                      , "Subtract Relative"                                       , "WC, C"                       , "CC, IDC, OVF, C"     , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"               }, // $A8
-{ "SUBR,r1", "$aaaa",         "r1 -= *($aaaa);"                      , "Subtract Relative"                                       , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"               }, // $A9
-{ "SUBR,r2", "$aaaa",         "r2 -= *($aaaa);"                      , "Subtract Relative"                                       , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"               }, // $AA
-{ "SUBR,r3", "$aaaa",         "r3 -= *($aaaa);"                      , "Subtract Relative"                                       , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"               }, // $AB
-{ "SUBA,r0", "$aaaa",         "r0 -= *($aaaa);"                      , "Subtract Absolute"                                       , "WC, C"                       , "CC, IDC, OVF, C"     , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"               }, // $AC
-{ "SUBA,r1", "$aaaa",         "r1 -= *($aaaa);"                      , "Subtract Absolute"                                       , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"               }, // $AD
-{ "SUBA,r2", "$aaaa",         "r2 -= *($aaaa);"                      , "Subtract Absolute"                                       , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"               }, // $AE
-{ "SUBA,r3", "$aaaa",         "r3 -= *($aaaa);"                      , "Subtract Absolute"                                       , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"               }, // $AF
-{ "WRTC,r0", "",              "IOPORT(CTRL) = r0;"                   , "Write Control"                                           , "None"                        , "None"                , "Unchanged"                                                                  }, // $B0
-{ "WRTC,r1", "",              "IOPORT(CTRL) = r1;"                   , "Write Control"                                           , "RS"                          , "None"                , "Unchanged"                                                                  }, // $B1
-{ "WRTC,r2", "",              "IOPORT(CTRL) = r2;"                   , "Write Control"                                           , "RS"                          , "None"                , "Unchanged"                                                                  }, // $B2
-{ "WRTC,r3", "",              "IOPORT(CTRL) = r3;"                   , "Write Control"                                           , "RS"                          , "None"                , "Unchanged"                                                                  }, // $B3
-{ "TPSU",    "$vv",           "CC = (PSU & $vv == $vv) ? EQ : LT;"   , "Test Program Status, Upper"                              , "S, F, II, UF1, UF2, SP"      , "CC"                  , "CC = (PSU & $vv == $vv) ? EQ : LT;"                                         }, // $B4
-{ "TPSL",    "$vv",           "CC = (PSL & $vv == $vv) ? EQ : LT;"   , "Test Program Status, Lower"                              , "CC, IDC, RS, WC, OVF, COM, C", "CC"                  , "CC = (PSL & $vv == $vv) ? EQ : LT;"                                         }, // $B5
-{ "-------", "",              "?"                                    , "-"                                                       , "None"                        , "None"                , "Undefined"                                                                  }, // $B6
-{ "-------", "",              "?"                                    , "-"                                                       , "None"                        , "None"                , "Undefined"                                                                  }, // $B7
-{ "BSFR,eq", "$aaaa",         "if CC != EQ gosub $aaaa;"             , "Branch to Subroutine on Condition False, Relative"       , "SP, CC"                      , "SP"                  , "Unchanged"                                                                  }, // $B8 or "if (PSL & $C0) != $00 gosub $aaaa;", or "if != gosub $aaaa;"
-{ "BSFR,gt", "$aaaa",         "if CC != GT gosub $aaaa;"             , "Branch to Subroutine on Condition False, Relative"       , "SP, CC"                      , "SP"                  , "Unchanged"                                                                  }, // $B9 or "if (PSL & $C0) != $40 gosub $aaaa;", or "if <= gosub $aaaa;"
-{ "BSFR,lt", "$aaaa",         "if CC != LT gosub $aaaa;"             , "Branch to Subroutine on Condition False, Relative"       , "SP, CC"                      , "SP"                  , "Unchanged"                                                                  }, // $BA or "if (PSL & $C0) != $80 gosub $aaaa;", or "if >= gosub $aaaa;"
-{ "ZBSR",    "$aaaa",         "gosub $aaaa;"                         , "Zero Branch to Subroutine, Relative"                     , "SP"                          , "SP"                  , "Unchanged"                                                                  }, // $BB
-{ "BSFA,eq", "$aaaa",         "if CC != EQ gosub $aaaa;"             , "Branch to Subroutine on Condition False, Absolute"       , "SP, CC"                      , "SP"                  , "Unchanged"                                                                  }, // $BC or "if (PSL & $C0) != $00 gosub $aaaa;", or "if != gosub $aaaa;"
-{ "BSFA,gt", "$aaaa",         "if CC <= GT gosub $aaaa;"             , "Branch to Subroutine on Condition False, Absolute"       , "SP, CC"                      , "SP"                  , "Unchanged"                                                                  }, // $BD or "if (PSL & $C0) != $40 gosub $aaaa;", or "if <= gosub $aaaa;"
-{ "BSFA,lt", "$aaaa",         "if CC >= LT gosub $aaaa;"             , "Branch to Subroutine on Condition False, Absolute"       , "SP, CC"                      , "SP"                  , "Unchanged"                                                                  }, // $BE or "if (PSL & $C0) != $80 gosub $aaaa;", or "if >= gosub $aaaa;"
-{ "BSXA,r3", "BSXA $aaaa,r3", "gosub $aaaa + r3;"                    , "Branch to Subroutine Indexed, Absolute"                  , "SP, RS"                      , "SP"                  , "Unchanged"                                                                  }, // $BF
-{ "NOP",     "",              ";"                                    , "No Operation"                                            , "None"                        , "None"                , "Unchanged"                                                                  }, // $C0
-{ "STRZ r1", "",              "r1 = r0;"                             , "Store to Register Zero"                                  , "RS"                          , "CC"                  , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"               }, // $C1
-{ "STRZ r2", "",              "r2 = r0;"                             , "Store to Register Zero"                                  , "RS"                          , "CC"                  , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"               }, // $C2
-{ "STRZ r3", "",              "r3 = r0;"                             , "Store to Register Zero"                                  , "RS"                          , "CC"                  , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"               }, // $C3
-{ "-------", "",              "?"                                    , "-"                                                       , "None"                        , "None"                , "Undefined"                                                                  }, // $C4
-{ "-------", "",              "?"                                    , "-"                                                       , "None"                        , "None"                , "Undefined"                                                                  }, // $C5
-{ "-------", "",              "?"                                    , "-"                                                       , "None"                        , "None"                , "Undefined"                                                                  }, // $C6
-{ "-------", "",              "?"                                    , "-"                                                       , "None"                        , "None"                , "Undefined"                                                                  }, // $C7
-{ "STRR,r0", "$aaaa",         "*($aaaa) = r0;"                       , "Store Relative"                                          , "None"                        , "None"                , "Unchanged"                                                                  }, // $C8
-{ "STRR,r1", "$aaaa",         "*($aaaa) = r1;"                       , "Store Relative"                                          , "RS"                          , "None"                , "Unchanged"                                                                  }, // $C9
-{ "STRR,r2", "$aaaa",         "*($aaaa) = r2;"                       , "Store Relative"                                          , "RS"                          , "None"                , "Unchanged"                                                                  }, // $CA
-{ "STRR,r3", "$aaaa",         "*($aaaa) = r3;"                       , "Store Relative"                                          , "RS"                          , "None"                , "Unchanged"                                                                  }, // $CB
-{ "STRA,r0", "$aaaa",         "*($aaaa) = r0;"                       , "Store Absolute"                                          , "None"                        , "None"                , "Unchanged"                                                                  }, // $CC
-{ "STRA,r1", "$aaaa",         "*($aaaa) = r1;"                       , "Store Absolute"                                          , "RS"                          , "None"                , "Unchanged"                                                                  }, // $CD
-{ "STRA,r2", "$aaaa",         "*($aaaa) = r2;"                       , "Store Absolute"                                          , "RS"                          , "None"                , "Unchanged"                                                                  }, // $CE
-{ "STRA,r3", "$aaaa",         "*($aaaa) = r3;"                       , "Store Absolute"                                          , "RS"                          , "None"                , "Unchanged"                                                                  }, // $CF
-{ "RRL,r0",  "",              "r0 <<= 1;"                            , "Rotate Register Left"                                    , "WC, C"                       , "CC, IDC, OVF, C"     , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"               }, // $D0
-{ "RRL,r1",  "",              "r1 <<= 1;"                            , "Rotate Register Left"                                    , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"               }, // $D1
-{ "RRL,r2",  "",              "r2 <<= 1;"                            , "Rotate Register Left"                                    , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"               }, // $D2
-{ "RRL,r3",  "",              "r3 <<= 1;"                            , "Rotate Register Left"                                    , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"               }, // $D3
-{ "WRTE,r0", "$vv",           "IOPORT($vv) = r0;"                    , "Write Extended"                                          , "None"                        , "None"                , "Unchanged"                                                                  }, // $D4
-{ "WRTE,r1", "$vv",           "IOPORT($vv) = r1;"                    , "Write Extended"                                          , "RS"                          , "None"                , "Unchanged"                                                                  }, // $D5
-{ "WRTE,r2", "$vv",           "IOPORT($vv) = r2;"                    , "Write Extended"                                          , "RS"                          , "None"                , "Unchanged"                                                                  }, // $D6
-{ "WRTE,r3", "$vv",           "IOPORT($vv) = r3;"                    , "Write Extended"                                          , "RS"                          , "None"                , "Unchanged"                                                                  }, // $D7
-{ "BIRR,r0", "$aaaa",         "if (++r0 != 0) goto $aaaa;"           , "Branch on Incrementing Register, Relative"               , "None"                        , "None"                , "Unchanged"                                                                  }, // $D8
-{ "BIRR,r1", "$aaaa",         "if (++r1 != 0) goto $aaaa;"           , "Branch on Incrementing Register, Relative"               , "RS"                          , "None"                , "Unchanged"                                                                  }, // $D9
-{ "BIRR,r2", "$aaaa",         "if (++r2 != 0) goto $aaaa;"           , "Branch on Incrementing Register, Relative"               , "RS"                          , "None"                , "Unchanged"                                                                  }, // $DA
-{ "BIRR,r3", "$aaaa",         "if (++r3 != 0) goto $aaaa;"           , "Branch on Incrementing Register, Relative"               , "RS"                          , "None"                , "Unchanged"                                                                  }, // $DB
-{ "BIRA,r0", "$aaaa",         "if (++r0 != 0) goto $aaaa;"           , "Branch on Incrementing Register, Absolute"               , "None"                        , "None"                , "Unchanged"                                                                  }, // $DC
-{ "BIRA,r1", "$aaaa",         "if (++r1 != 0) goto $aaaa;"           , "Branch on Incrementing Register, Absolute"               , "RS"                          , "None"                , "Unchanged"                                                                  }, // $DD
-{ "BIRA,r2", "$aaaa",         "if (++r2 != 0) goto $aaaa;"           , "Branch on Incrementing Register, Absolute"               , "RS"                          , "None"                , "Unchanged"                                                                  }, // $DE
-{ "BIRA,r3", "$aaaa",         "if (++r3 != 0) goto $aaaa;"           , "Branch on Incrementing Register, Absolute"               , "RS"                          , "None"                , "Unchanged"                                                                  }, // $DF
-{ "COMZ r0", "",              "CC = EQ;"                             , "Compare to Register Zero"                                , "COM"                         , "CC"                  , "CC = EQ;"                                                                   }, // $E0
-{ "COMZ r1", "",              "compare r0 against r1;"               , "Compare to Register Zero"                                , "RS, COM"                     , "CC"                  , "if (r0 > r1) CC = GT; elif (r0 < r1) CC = LT; else CC = EQ;"                }, // $E1
-{ "COMZ r2", "",              "compare r0 against r2;"               , "Compare to Register Zero"                                , "RS, COM"                     , "CC"                  , "if (r0 > r2) CC = GT; elif (r0 < r2) CC = LT; else CC = EQ;"                }, // $E2
-{ "COMZ r3", "",              "compare r0 against r3;"               , "Compare to Register Zero"                                , "RS, COM"                     , "CC"                  , "if (r0 > r3) CC = GT; elif (r0 < r3) CC = LT; else CC = EQ;"                }, // $E3
-{ "COMI,r0", "$vv",           "compare r0 against $vv;"              , "Compare Immediate"                                       , "COM"                         , "CC"                  , "if (r0 > $vv) CC = GT; elif (r0 < $vv) CC = LT; else CC = EQ;"              }, // $E4
-{ "COMI,r1", "$vv",           "compare r1 against $vv;"              , "Compare Immediate"                                       , "RS, COM"                     , "CC"                  , "if (r1 > $vv) CC = GT; elif (r1 < $vv) CC = LT; else CC = EQ;"              }, // $E5
-{ "COMI,r2", "$vv",           "compare r2 against $vv;"              , "Compare Immediate"                                       , "RS, COM"                     , "CC"                  , "if (r2 > $vv) CC = GT; elif (r2 < $vv) CC = LT; else CC = EQ;"              }, // $E6
-{ "COMI,r3", "$vv",           "compare r3 against $vv;"              , "Compare Immediate"                                       , "RS, COM"                     , "CC"                  , "if (r3 > $vv) CC = GT; elif (r3 < $vv) CC = LT; else CC = EQ;"              }, // $E7
-{ "COMR,r0", "$aaaa",         "compare r0 against *($aaaa);"         , "Compare Relative"                                        , "COM"                         , "CC"                  , "if (r0 > *($aaaa)) CC = GT; elif (r0 < *($aaaa)) CC = LT; else CC = EQ;"    }, // $E8
-{ "COMR,r1", "$aaaa",         "compare r1 against *($aaaa);"         , "Compare Relative"                                        , "RS, COM"                     , "CC"                  , "if (r1 > *($aaaa)) CC = GT; elif (r1 < *($aaaa)) CC = LT; else CC = EQ;"    }, // $E9
-{ "COMR,r2", "$aaaa",         "compare r2 against *($aaaa);"         , "Compare Relative"                                        , "RS, COM"                     , "CC"                  , "if (r2 > *($aaaa)) CC = GT; elif (r2 < *($aaaa)) CC = LT; else CC = EQ;"    }, // $EA
-{ "COMR,r3", "$aaaa",         "compare r3 against *($aaaa);"         , "Compare Relative"                                        , "RS, COM"                     , "CC"                  , "if (r3 > *($aaaa)) CC = GT; elif (r3 < *($aaaa)) CC = LT; else CC = EQ;"    }, // $EB
-{ "COMA,r0", "$aaaa",         "compare r0 against *($aaaa);"         , "Compare Absolute"                                        , "COM"                         , "CC"                  , "if (r0 > *($aaaa)) CC = GT; elif (r0 < *($aaaa)) CC = LT; else CC = EQ;"    }, // $EC
-{ "COMA,r1", "$aaaa",         "compare r1 against *($aaaa);"         , "Compare Absolute"                                        , "RS, COM"                     , "CC"                  , "if (r1 > *($aaaa)) CC = GT; elif (r1 < *($aaaa)) CC = LT; else CC = EQ;"    }, // $ED
-{ "COMA,r2", "$aaaa",         "compare r2 against *($aaaa);"         , "Compare Absolute"                                        , "RS, COM"                     , "CC"                  , "if (r2 > *($aaaa)) CC = GT; elif (r2 < *($aaaa)) CC = LT; else CC = EQ;"    }, // $EE
-{ "COMA,r3", "$aaaa",         "compare r3 against *($aaaa);"         , "Compare Absolute"                                        , "RS, COM"                     , "CC"                  , "if (r3 > *($aaaa)) CC = GT; elif (r3 < *($aaaa)) CC = LT; else CC = EQ;"    }, // $EF
-{ "WRTD,r0", "",              "IOPORT(DATA) = r0;"                   , "Write Data"                                              , "None"                        , "None"                , "Unchanged"                                                                  }, // $F0
-{ "WRTD,r1", "",              "IOPORT(DATA) = r1;"                   , "Write Data"                                              , "RS"                          , "None"                , "Unchanged"                                                                  }, // $F1
-{ "WRTD,r2", "",              "IOPORT(DATA) = r2;"                   , "Write Data"                                              , "RS"                          , "None"                , "Unchanged"                                                                  }, // $F2
-{ "WRTD,r3", "",              "IOPORT(DATA) = r3;"                   , "Write Data"                                              , "RS"                          , "None"                , "Unchanged"                                                                  }, // $F3
-{ "TMI,r0",  "$vv",           "CC = (r0 & $vv == $vv) ? EQ : LT;"    , "Test under Mask Immediate"                               , "None"                        , "CC"                  , "CC = (r0 & $vv == $vv) ? EQ : LT;"                                          }, // $F4
-{ "TMI,r1",  "$vv",           "CC = (r1 & $vv == $vv) ? EQ : LT;"    , "Test under Mask Immediate"                               , "RS"                          , "CC"                  , "CC = (r1 & $vv == $vv) ? EQ : LT;"                                          }, // $F5
-{ "TMI,r2",  "$vv",           "CC = (r2 & $vv == $vv) ? EQ : LT;"    , "Test under Mask Immediate"                               , "RS"                          , "CC"                  , "CC = (r2 & $vv == $vv) ? EQ : LT;"                                          }, // $F6
-{ "TMI,r3",  "$vv",           "CC = (r3 & $vv == $vv) ? EQ : LT;"    , "Test under Mask Immediate"                               , "RS"                          , "CC"                  , "CC = (r3 & $vv == $vv) ? EQ : LT;"                                          }, // $F7
-{ "BDRR,r0", "$aaaa",         "if (--r0 != 0) goto $aaaa;"           , "Branch on Decrementing Register, Relative"               , "None"                        , "None"                , "Unchanged"                                                                  }, // $F8
-{ "BDRR,r1", "$aaaa",         "if (--r1 != 0) goto $aaaa;"           , "Branch on Decrementing Register, Relative"               , "RS"                          , "None"                , "Unchanged"                                                                  }, // $F9
-{ "BDRR,r2", "$aaaa",         "if (--r2 != 0) goto $aaaa;"           , "Branch on Decrementing Register, Relative"               , "RS"                          , "None"                , "Unchanged"                                                                  }, // $FA
-{ "BDRR,r3", "$aaaa",         "if (--r3 != 0) goto $aaaa;"           , "Branch on Decrementing Register, Relative"               , "RS"                          , "None"                , "Unchanged"                                                                  }, // $FB
-{ "BDRA,r0", "$aaaa",         "if (--r0 != 0) goto $aaaa;"           , "Branch on Decrementing Register, Absolute"               , "None"                        , "None"                , "Unchanged"                                                                  }, // $FC
-{ "BDRA,r1", "$aaaa",         "if (--r1 != 0) goto $aaaa;"           , "Branch on Decrementing Register, Absolute"               , "RS"                          , "None"                , "Unchanged"                                                                  }, // $FD
-{ "BDRA,r2", "$aaaa",         "if (--r2 != 0) goto $aaaa;"           , "Branch on Decrementing Register, Absolute"               , "RS"                          , "None"                , "Unchanged"                                                                  }, // $FE
-{ "BDRA,r3", "$aaaa",         "if (--r3 != 0) goto $aaaa;"           , "Branch on Decrementing Register, Absolute"               , "RS"                          , "None"                , "Unchanged"                                                                  }, // $FF
-}, {
-// Signetics extended format
-{ "LODZ r0", "",              ";"                                    , "Load from Register Zero"                                 , "None"                        , "CC"                  , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"              }, // $00 LOD indeterminate! or, "r0 = r0;"
-{ "LODZ r1", "",              "r0 = r1;"                             , "Load from Register Zero"                                 , "RS"                          , "CC"                  , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"              }, // $01 LOD
-{ "LODZ r2", "",              "r0 = r2;"                             , "Load from Register Zero"                                 , "RS"                          , "CC"                  , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"              }, // $02 LOD
-{ "LODZ r3", "",              "r0 = r3;"                             , "Load from Register Zero"                                 , "RS"                          , "CC"                  , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"              }, // $03 LOD
-{ "LODI,r0", "$vv",           "r0 = $vv;"                            , "Load Immediate"                                          , "None"                        , "CC"                  , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"              }, // $04 LOD
-{ "LODI,r1", "$vv",           "r1 = $vv;"                            , "Load Immediate"                                          , "RS"                          , "CC"                  , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"              }, // $05 LOD
-{ "LODI,r2", "$vv",           "r2 = $vv;"                            , "Load Immediate"                                          , "RS"                          , "CC"                  , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"              }, // $06 LOD
-{ "LODI,r3", "$vv",           "r3 = $vv;"                            , "Load Immediate"                                          , "RS"                          , "CC"                  , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"              }, // $07 LOD
-{ "LODR,r0", "$aaaa",         "r0 = *($aaaa);"                       , "Load Relative"                                           , "None"                        , "CC"                  , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"              }, // $08 LOD
-{ "LODR,r1", "$aaaa",         "r1 = *($aaaa);"                       , "Load Relative"                                           , "RS"                          , "CC"                  , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"              }, // $09 LOD
-{ "LODR,r2", "$aaaa",         "r2 = *($aaaa);"                       , "Load Relative"                                           , "RS"                          , "CC"                  , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"              }, // $0A LOD
-{ "LODR,r3", "$aaaa",         "r3 = *($aaaa);"                       , "Load Relative"                                           , "RS"                          , "CC"                  , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"              }, // $0B LOD
-{ "LODA,r0", "$aaaa",         "r0 = *($aaaa);"                       , "Load Absolute"                                           , "None"                        , "CC"                  , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"              }, // $0C LOD
-{ "LODA,r1", "$aaaa",         "r1 = *($aaaa);"                       , "Load Absolute"                                           , "RS"                          , "CC"                  , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"              }, // $0D LOD
-{ "LODA,r2", "$aaaa",         "r2 = *($aaaa);"                       , "Load Absolute"                                           , "RS"                          , "CC"                  , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"              }, // $0E LOD
-{ "LODA,r3", "$aaaa",         "r3 = *($aaaa);"                       , "Load Absolute"                                           , "RS"                          , "CC"                  , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"              }, // $0F LOD
-{ "LDPL",    "$aaaa",         "PSL = *($aaaa);"                      , "Load Program Status, Lower, Absolute"                    , "None"                        , "CC, IDC, RS, WC, OVF, COM, C", "CC = (*($aaaa) & $C0) >> 6;"                                       }, // $10 2650B only
-{ "STPL",    "$aaaa",         "*($aaaa) = PSL;"                      , "Store Program Status, Lower, Absolute"                   , "CC, IDC, RS, WC, OVF, COM, C", "None"                , "Undefined"                                                                 }, // $11 2650B only
-{ "SPSU",    "",              "r0 = PSU;"                            , "Store Program Status, Upper"                             , "S, F, II, UF1, UF2, SP"      , "CC"                  , "if (S) CC = LT; elif (PSU == 0) CC = EQ; else CC = GT;"                    }, // $12
-{ "SPSL",    "",              "r0 = PSL;"                            , "Store Program Status, Lower to Register Zero"            , "CC, IDC, RS, WC, OVF, COM, C", "CC"                  , "if (CC == LT || CC == UN) CC = LT; elif (PSL == 0) CC = EQ; else CC = GT;" }, // $13
-{ "RETC,eq", "",              "if == return;"                        , "Return from Subroutine, Conditional"                     , "SP, CC"                      , "SP"                  , "Unchanged"                                                                 }, // $14 RETC or, "if (PSL & $C0) == $00 return;"
-{ "RETC,gt", "",              "if > return;"                         , "Return from Subroutine, Conditional"                     , "SP, CC"                      , "SP"                  , "Unchanged"                                                                 }, // $15 RETC or, "if (PSL & $C0) == $40 return;"
-{ "RETC,lt", "",              "if < return;"                         , "Return from Subroutine, Conditional"                     , "SP, CC"                      , "SP"                  , "Unchanged"                                                                 }, // $16 RETC or, "if (PSL & $C0) == $80 return;"
-{ "RET",     "",              "return;"                              , "Return from Subroutine"                                  , "SP"                          , "SP"                  , "Unchanged"                                                                 }, // $17 RETC
-{ "BER/BZR/BOR", "$aaaa",     "if == goto $aaaa;"                    , "Branch if Equal, Relative\n" \
-                                                                       "or Branch if Zero, Relative\n" \
-                                                                       "or Branch if Ones, Relative"                             , "CC"                          , "None"                , "Unchanged"                                                                 }, // $18 BCTR or, "if (PSL & $C0) == $00 goto $aaaa;"
-{ "BHR/BPR", "$aaaa",         "if > goto $aaaa;"                     , "Branch if Higher, Relative\n" \
-                                                                       "or Branch if Positive, Relative"                         , "CC"                          , "None"                , "Unchanged"                                                                 }, // $19 BCTR or, "if (PSL & $C0) == $40 goto $aaaa;"
-{ "BLR/BMR", "$aaaa",         "if < goto $aaaa;"                     , "Branch if Lower, Relative\n" \
-                                                                       "or Branch if Minus/Mixed, Relative"                      , "CC"                          , "None"                , "Unchanged"                                                                 }, // $1A BCTR or, "if (PSL & $C0) == $80 goto $aaaa;"
-{ "BR",      "$aaaa",         "goto $aaaa;"                          , "Branch Relative"                                         , "None"                        , "None"                , "Unchanged"                                                                 }, // $1B BCTR
-{ "BEA/BZA/BOA", "$aaaa",     "if == goto $aaaa;"                    , "Branch if Equal, Absolute\n" \
-                                                                       "or Branch if Zero, Absolute\n" \
-                                                                       "or Branch if Ones, Absolute"                             , "CC"                          , "None"                , "Unchanged"                                                                 }, // $1C BCTA or, "if (PSL & $C0) == $00 goto $aaaa;"
-{ "BHA/BPA", "$aaaa",         "if > goto $aaaa;"                     , "Branch if Higher, Absolute\n" \
-                                                                       "or Branch if Positive, Absolute"                         , "CC"                          , "None"                , "Unchanged"                                                                 }, // $1D BCTA or, "if (PSL & $C0) == $40 goto $aaaa;"
-{ "BLA/BMA", "$aaaa",         "if < goto $aaaa;"                     , "Branch if Lower, Absolute\n" \
-                                                                       "or Branch if Minus/Mixed, Absolute"                      , "CC"                          , "None"                , "Unchanged"                                                                 }, // $1E BCTA or, "if (PSL & $C0) == $80 goto $aaaa;"
-{ "BA",      "$aaaa",         "goto $aaaa;"                          , "Branch Absolute"                                         , "None"                        , "None"                , "Unchanged"                                                                 }, // $1F BCTA
-{ "EORZ r0", "",              "r0 = 0;"                              , "Exclusive OR to Register Zero"                           , "None"                        , "CC"                  , "CC = EQ;"                                                                  }, // $20 EOR  or, "r0 ^= r0;"
-{ "EORZ r1", "",              "r0 ^= r1;"                            , "Exclusive OR to Register Zero"                           , "RS"                          , "CC"                  , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"              }, // $21 EOR
-{ "EORZ r2", "",              "r0 ^= r2;"                            , "Exclusive OR to Register Zero"                           , "RS"                          , "CC"                  , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"              }, // $22 EOR
-{ "EORZ r3", "",              "r0 ^= r3;"                            , "Exclusive OR to Register Zero"                           , "RS"                          , "CC"                  , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"              }, // $23 EOR
-{ "EORI,r0", "$vv",           "r0 ^= $vv;"                           , "Exclusive OR Immediate"                                  , "None"                        , "CC"                  , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"              }, // $24 EOR
-{ "EORI,r1", "$vv",           "r1 ^= $vv;"                           , "Exclusive OR Immediate"                                  , "RS"                          , "CC"                  , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"              }, // $25 EOR
-{ "EORI,r2", "$vv",           "r2 ^= $vv;"                           , "Exclusive OR Immediate"                                  , "RS"                          , "CC"                  , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"              }, // $26 EOR
-{ "EORI,r3", "$vv",           "r3 ^= $vv;"                           , "Exclusive OR Immediate"                                  , "RS"                          , "CC"                  , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"              }, // $27 EOR
-{ "EORR,r0", "$aaaa",         "r0 ^= *($aaaa);"                      , "Exclusive OR Relative"                                   , "None"                        , "CC"                  , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"              }, // $28 EOR
-{ "EORR,r1", "$aaaa",         "r1 ^= *($aaaa);"                      , "Exclusive OR Relative"                                   , "RS"                          , "CC"                  , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"              }, // $29 EOR
-{ "EORR,r2", "$aaaa",         "r2 ^= *($aaaa);"                      , "Exclusive OR Relative"                                   , "RS"                          , "CC"                  , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"              }, // $2A EOR
-{ "EORR,r3", "$aaaa",         "r3 ^= *($aaaa);"                      , "Exclusive OR Relative"                                   , "RS"                          , "CC"                  , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"              }, // $2B EOR
-{ "EORA,r0", "$aaaa",         "r0 ^= *($aaaa);"                      , "Exclusive OR Absolute"                                   , "None"                        , "CC"                  , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"              }, // $2C EOR
-{ "EORA,r1", "$aaaa",         "r1 ^= *($aaaa);"                      , "Exclusive OR Absolute"                                   , "RS"                          , "CC"                  , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"              }, // $2D EOR
-{ "EORA,r2", "$aaaa",         "r2 ^= *($aaaa);"                      , "Exclusive OR Absolute"                                   , "RS"                          , "CC"                  , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"              }, // $2E EOR
-{ "EORA,r3", "$aaaa",         "r3 ^= *($aaaa);"                      , "Exclusive OR Absolute"                                   , "RS"                          , "CC"                  , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"              }, // $2F EOR
-{ "REDC,r0", "",              "r0 = IOPORT(CTRL);"                   , "Read Control"                                            , "None"                        , "CC"                  , "if (IOPORT(CTRL) & $80) CC = LT; elif (IOPORT(CTRL) == 0) CC = EQ; else CC = GT;"        }, // $30 REDC
-{ "REDC,r1", "",              "r1 = IOPORT(CTRL);"                   , "Read Control"                                            , "RS"                          , "CC"                  , "if (IOPORT(CTRL) & $80) CC = LT; elif (IOPORT(CTRL) == 0) CC = EQ; else CC = GT;"        }, // $31 REDC
-{ "REDC,r2", "",              "r2 = IOPORT(CTRL);"                   , "Read Control"                                            , "RS"                          , "CC"                  , "if (IOPORT(CTRL) & $80) CC = LT; elif (IOPORT(CTRL) == 0) CC = EQ; else CC = GT;"        }, // $32 REDC
-{ "REDC,r3", "",              "r3 = IOPORT(CTRL);"                   , "Read Control"                                            , "RS"                          , "CC"                  , "if (IOPORT(CTRL) & $80) CC = LT; elif (IOPORT(CTRL) == 0) CC = EQ; else CC = GT;"        }, // $33 REDC
-{ "RETE,eq", "",              "if == then { PSU &= ~PSU_II; return; }","Return from Subroutine and Enable Interrupt, Conditional", "SP, CC"                      , "II, SP"              , "Unchanged"                                                                 }, // $34 RETE or, "if (PSL & $C0) == $00 { PSU &= $DF; return; }"
-{ "RETE,gt", "",              "if > then { PSU &= ~PSU_II; return; }", "Return from Subroutine and Enable Interrupt, Conditional", "SP, CC"                      , "II, SP"              , "Unchanged"                                                                 }, // $35 RETE or, "if (PSL & $C0) == $40 { PSU &= $DF; return; }"
-{ "RETE,lt", "",              "if < then { PSU &= ~PSU_II; return; }", "Return from Subroutine and Enable Interrupt, Conditional", "SP, CC"                      , "II, SP"              , "Unchanged"                                                                 }, // $36 RETE or, "if (PSL & $C0) == $80 { PSU &= $DF; return; }"
-{ "RETE,un", "",              "PSU &= ~PSU_II; return;"              , "Return from Subroutine and Enable Interrupt"             , "SP"                          , "II, SP"              , "Unchanged"                                                                 }, // $37 RETE or, "PSU &= $DF; return;"
-{ "BSTR,eq", "$aaaa",         "if == gosub $aaaa;"                   , "Branch to Subroutine on Condition True, Relative"        , "SP, CC"                      , "SP"                  , "Unchanged"                                                                 }, // $38 BSTR or, "if (PSL & $C0) == $00 gosub $aaaa;"
-{ "BSTR,gt", "$aaaa",         "if > gosub $aaaa;"                    , "Branch to Subroutine on Condition True, Relative"        , "SP, CC"                      , "SP"                  , "Unchanged"                                                                 }, // $39 BSTR or, "if (PSL & $C0) == $40 gosub $aaaa;"
-{ "BSTR,lt", "$aaaa",         "if < gosub $aaaa;"                    , "Branch to Subroutine on Condition True, Relative"        , "SP, CC"                      , "SP"                  , "Unchanged"                                                                 }, // $3A BSTR or, "if (PSL & $C0) == $80 gosub $aaaa;"
-{ "BSR",     "$aaaa",         "gosub $aaaa;"                         , "Branch to Subroutine, Relative"                          , "SP"                          , "SP"                  , "Unchanged"                                                                 }, // $3B BSTR
-{ "BSTA,eq", "$aaaa",         "if == gosub $aaaa;"                   , "Branch to Subroutine on Condition True, Absolute"        , "SP, CC"                      , "SP"                  , "Unchanged"                                                                 }, // $3C BSTA or, "if (PSL & $C0) == $00 gosub $aaaa;"
-{ "BSTA,gt", "$aaaa",         "if > gosub $aaaa;"                    , "Branch to Subroutine on Condition True, Absolute"        , "SP, CC"                      , "SP"                  , "Unchanged"                                                                 }, // $3D BSTA or, "if (PSL & $C0) == $40 gosub $aaaa;"
-{ "BSTA,lt", "$aaaa",         "if < gosub $aaaa;"                    , "Branch to Subroutine on Condition True, Absolute"        , "SP, CC"                      , "SP"                  , "Unchanged"                                                                 }, // $3E BSTA or, "if (PSL & $C0) == $80 gosub $aaaa;"
-{ "BSA",     "$aaaa",         "gosub $aaaa;"                         , "Branch to Subroutine, Absolute"                          , "SP"                          , "SP"                  , "Unchanged"                                                                 }, // $3F BSTA
-{ "HALT",    "",              "for (;;);"                            , "Halt, Enter Wait State"                                  , "None"                        , "None"                , "Unchanged"                                                                 }, // $40 HALT
-{ "ANDZ r1", "",              "r0 &= r1;"                            , "AND to Register Zero"                                    , "RS"                          , "CC"                  , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"              }, // $41 AND
-{ "ANDZ r2", "",              "r0 &= r2;"                            , "AND to Register Zero"                                    , "RS"                          , "CC"                  , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"              }, // $42 AND
-{ "ANDZ r3", "",              "r0 &= r3;"                            , "AND to Register Zero"                                    , "RS"                          , "CC"                  , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"              }, // $43 AND
-{ "ANDI,r0", "$vv",           "r0 &= $vv;"                           , "AND Immediate"                                           , "None"                        , "CC"                  , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"              }, // $44 AND
-{ "ANDI,r1", "$vv",           "r1 &= $vv;"                           , "AND Immediate"                                           , "RS"                          , "CC"                  , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"              }, // $45 AND
-{ "ANDI,r2", "$vv",           "r2 &= $vv;"                           , "AND Immediate"                                           , "RS"                          , "CC"                  , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"              }, // $46 AND
-{ "ANDI,r3", "$vv",           "r3 &= $vv;"                           , "AND Immediate"                                           , "RS"                          , "CC"                  , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"              }, // $47 AND
-{ "ANDR,r0", "$aaaa",         "r0 &= *($aaaa);"                      , "AND Relative"                                            , "None"                        , "CC"                  , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"              }, // $48 AND
-{ "ANDR,r1", "$aaaa",         "r1 &= *($aaaa);"                      , "AND Relative"                                            , "RS"                          , "CC"                  , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"              }, // $49 AND
-{ "ANDR,r2", "$aaaa",         "r2 &= *($aaaa);"                      , "AND Relative"                                            , "RS"                          , "CC"                  , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"              }, // $4A AND
-{ "ANDR,r3", "$aaaa",         "r3 &= *($aaaa);"                      , "AND Relative"                                            , "RS"                          , "CC"                  , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"              }, // $4B AND
-{ "ANDA,r0", "$aaaa",         "r0 &= *($aaaa);"                      , "AND Absolute"                                            , "None"                        , "CC"                  , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"              }, // $4C AND
-{ "ANDA,r1", "$aaaa",         "r1 &= *($aaaa);"                      , "AND Absolute"                                            , "RS"                          , "CC"                  , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"              }, // $4D AND
-{ "ANDA,r2", "$aaaa",         "r2 &= *($aaaa);"                      , "AND Absolute"                                            , "RS"                          , "CC"                  , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"              }, // $4E AND
-{ "ANDA,r3", "$aaaa",         "r3 &= *($aaaa);"                      , "AND Absolute"                                            , "RS"                          , "CC"                  , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"              }, // $4F AND
-{ "RRR,r0",  "",              "r0 >>= 1;"                            , "Rotate Register Right"                                   , "WC, C"                       , "CC, IDC, OVF, C"     , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"              }, // $50 RRR
-{ "RRR,r1",  "",              "r1 >>= 1;"                            , "Rotate Register Right"                                   , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"              }, // $51 RRR
-{ "RRR,r2",  "",              "r2 >>= 1;"                            , "Rotate Register Right"                                   , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"              }, // $52 RRR
-{ "RRR,r3",  "",              "r3 >>= 1;"                            , "Rotate Register Right"                                   , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"              }, // $53 RRR
-{ "REDE,r0", "$vv",           "r0 = IOPORT($vv);"                    , "Read Extended"                                           , "None"                        , "CC"                  , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"              }, // $54 REDE
-{ "REDE,r1", "$vv",           "r1 = IOPORT($vv);"                    , "Read Extended"                                           , "RS"                          , "CC"                  , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"              }, // $55 REDE
-{ "REDE,r2", "$vv",           "r2 = IOPORT($vv);"                    , "Read Extended"                                           , "RS"                          , "CC"                  , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"              }, // $56 REDE
-{ "REDE,r3", "$vv",           "r3 = IOPORT($vv);"                    , "Read Extended"                                           , "RS"                          , "CC"                  , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"              }, // $57 REDE
-{ "BRNR,r0", "$aaaa",         "if (r0 != 0) goto $aaaa;"             , "Branch on Non-Zero Register, Relative"                   , "None"                        , "None"                , "Unchanged"                                                                 }, // $58 BRN
-{ "BRNR,r1", "$aaaa",         "if (r1 != 0) goto $aaaa;"             , "Branch on Non-Zero Register, Relative"                   , "RS"                          , "None"                , "Unchanged"                                                                 }, // $59 BRN
-{ "BRNR,r2", "$aaaa",         "if (r2 != 0) goto $aaaa;"             , "Branch on Non-Zero Register, Relative"                   , "RS"                          , "None"                , "Unchanged"                                                                 }, // $5A BRN
-{ "BRNR,r3", "$aaaa",         "if (r3 != 0) goto $aaaa;"             , "Branch on Non-Zero Register, Relative"                   , "RS"                          , "None"                , "Unchanged"                                                                 }, // $5B BRN
-{ "BRNA,r0", "$aaaa",         "if (r0 != 0) goto $aaaa;"             , "Branch on Non-Zero Register, Absolute"                   , "None"                        , "None"                , "Unchanged"                                                                 }, // $5C BRN
-{ "BRNA,r1", "$aaaa",         "if (r1 != 0) goto $aaaa;"             , "Branch on Non-Zero Register, Absolute"                   , "RS"                          , "None"                , "Unchanged"                                                                 }, // $5D BRN
-{ "BRNA,r2", "$aaaa",         "if (r2 != 0) goto $aaaa;"             , "Branch on Non-Zero Register, Absolute"                   , "RS"                          , "None"                , "Unchanged"                                                                 }, // $5E BRN
-{ "BRNA,r3", "$aaaa",         "if (r3 != 0) goto $aaaa;"             , "Branch on Non-Zero Register, Absolute"                   , "RS"                          , "None"                , "Unchanged"                                                                 }, // $5F BRN
-{ "IORZ r0", "",              ";"                                    , "Inclusive OR to Register Zero"                           , "None"                        , "CC"                  , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"              }, // $60 IOR  or, "r0 |= r0;"
-{ "IORZ r1", "",              "r0 |= r1;"                            , "Inclusive OR to Register Zero"                           , "RS"                          , "CC"                  , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"              }, // $61 IOR
-{ "IORZ r2", "",              "r0 |= r2;"                            , "Inclusive OR to Register Zero"                           , "RS"                          , "CC"                  , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"              }, // $62 IOR
-{ "IORZ r3", "",              "r0 |= r3;"                            , "Inclusive OR to Register Zero"                           , "RS"                          , "CC"                  , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"              }, // $63 IOR
-{ "IORI,r0", "$vv",           "r0 |= $vv;"                           , "Inclusive OR Absolute"                                   , "None"                        , "CC"                  , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"              }, // $64 IOR
-{ "IORI,r1", "$vv",           "r1 |= $vv;"                           , "Inclusive OR Absolute"                                   , "RS"                          , "CC"                  , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"              }, // $65 IOR
-{ "IORI,r2", "$vv",           "r2 |= $vv;"                           , "Inclusive OR Absolute"                                   , "RS"                          , "CC"                  , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"              }, // $66 IOR
-{ "IORI,r3", "$vv",           "r3 |= $vv;"                           , "Inclusive OR Absolute"                                   , "RS"                          , "CC"                  , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"              }, // $67 IOR
-{ "IORR,r0", "$aaaa",         "r0 |= *($aaaa);"                      , "Inclusive OR Relative"                                   , "None"                        , "CC"                  , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"              }, // $68 IOR
-{ "IORR,r1", "$aaaa",         "r1 |= *($aaaa);"                      , "Inclusive OR Relative"                                   , "RS"                          , "CC"                  , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"              }, // $69 IOR
-{ "IORR,r2", "$aaaa",         "r2 |= *($aaaa);"                      , "Inclusive OR Relative"                                   , "RS"                          , "CC"                  , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"              }, // $6A IOR
-{ "IORR,r3", "$aaaa",         "r3 |= *($aaaa);"                      , "Inclusive OR Relative"                                   , "RS"                          , "CC"                  , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"              }, // $6B IOR
-{ "IORA,r0", "$aaaa",         "r0 |= *($aaaa);"                      , "Inclusive OR Absolute"                                   , "None"                        , "CC"                  , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"              }, // $6C IOR
-{ "IORA,r1", "$aaaa",         "r1 |= *($aaaa);"                      , "Inclusive OR Absolute"                                   , "RS"                          , "CC"                  , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"              }, // $6D IOR
-{ "IORA,r2", "$aaaa",         "r2 |= *($aaaa);"                      , "Inclusive OR Absolute"                                   , "RS"                          , "CC"                  , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"              }, // $6E IOR
-{ "IORA,r3", "$aaaa",         "r3 |= *($aaaa);"                      , "Inclusive OR Absolute"                                   , "RS"                          , "CC"                  , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"              }, // $6F IOR
-{ "REDD,r0", "",              "r0 = IOPORT(DATA);"                   , "Read Data"                                               , "None"                        , "CC"                  , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"              }, // $70 REDD
-{ "REDD,r1", "",              "r1 = IOPORT(DATA);"                   , "Read Data"                                               , "RS"                          , "CC"                  , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"              }, // $71 REDD
-{ "REDD,r2", "",              "r2 = IOPORT(DATA);"                   , "Read Data"                                               , "RS"                          , "CC"                  , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"              }, // $72 REDD
-{ "REDD,r3", "",              "r3 = IOPORT(DATA);"                   , "Read Data"                                               , "RS"                          , "CC"                  , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"              }, // $73 REDD
-{ "CPSU",    "$vv",           "PSU &= ~($vv & %01100111);"           , "Clear Program Status, Upper"                             , "None"                        , "F, II, UF1, UF2, SP" , "Unchanged"                                                                 }, // $74 CPSU
-{ "CPSL",    "$vv",           "PSL &= ~($vv);"                       , "Clear Program Status, Lower"                             , "None"                        , "CC, IDC, RS, WC, OVF, COM, C", "CC &= ~(($vv & $C0) >> 6);"                                        }, // $75 CPSL
-{ "PPSU",    "$vv",           "PSU |= ($vv & %01100111);"            , "Preset Program Status, Upper"                            , "None"                        , "F, II, UF1, UF2, SP" , "Unchanged"                                                                 }, // $76 PPSU
-{ "PPSL",    "$vv",           "PSL |= $vv;"                          , "Preset Program Status, Lower"                            , "None"                        , "CC, IDC, RS, WC, OVF, COM, C", "CC |= ($vv & $C0) >> 6;"                                           }, // $77 PPSL
-{ "BSNR,r0", "$aaaa",         "if (r0 != 0) gosub $aaaa;"            , "Branch to Subroutine on Non-Zero Register, Relative"     , "SP"                          , "SP"                  , "Unchanged"                                                                 }, // $78 BSNR
-{ "BSNR,r1", "$aaaa",         "if (r1 != 0) gosub $aaaa;"            , "Branch to Subroutine on Non-Zero Register, Relative"     , "SP, RS"                      , "SP"                  , "Unchanged"                                                                 }, // $79 BSNR
-{ "BSNR,r2", "$aaaa",         "if (r2 != 0) gosub $aaaa;"            , "Branch to Subroutine on Non-Zero Register, Relative"     , "SP, RS"                      , "SP"                  , "Unchanged"                                                                 }, // $7A BSNR
-{ "BSNR,r3", "$aaaa",         "if (r3 != 0) gosub $aaaa;"            , "Branch to Subroutine on Non-Zero Register, Relative"     , "SP, RS"                      , "SP"                  , "Unchanged"                                                                 }, // $7B BSNR
-{ "BSNA,r0", "$aaaa",         "if (r0 != 0) gosub $aaaa;"            , "Branch to Subroutine on Non-Zero Register, Absolute"     , "SP"                          , "SP"                  , "Unchanged"                                                                 }, // $7C BSNA
-{ "BSNA,r1", "$aaaa",         "if (r1 != 0) gosub $aaaa;"            , "Branch to Subroutine on Non-Zero Register, Absolute"     , "SP, RS"                      , "SP"                  , "Unchanged"                                                                 }, // $7D BSNA
-{ "BSNA,r2", "$aaaa",         "if (r2 != 0) gosub $aaaa;"            , "Branch to Subroutine on Non-Zero Register, Absolute"     , "SP, RS"                      , "SP"                  , "Unchanged"                                                                 }, // $7E BSNA
-{ "BSNA,r3", "$aaaa",         "if (r3 != 0) gosub $aaaa;"            , "Branch to Subroutine on Non-Zero Register, Absolute"     , "SP, RS"                      , "SP"                  , "Unchanged"                                                                 }, // $7F BSNA
-{ "ADDZ r0", "",              "r0 *= 2;"                             , "Add to Register Zero"                                    , "WC, C"                       , "CC, IDC, OVF, C"     , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"              }, // $80 ADDZ or, "r0 += r0;"
-{ "ADDZ r1", "",              "r0 += r1;"                            , "Add to Register Zero"                                    , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"              }, // $81 ADDZ
-{ "ADDZ r2", "",              "r0 += r2;"                            , "Add to Register Zero"                                    , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"              }, // $82 ADDZ
-{ "ADDZ r3", "",              "r0 += r3;"                            , "Add to Register Zero"                                    , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"              }, // $83 ADDZ
-{ "ADDI,r0", "$vv",           "r0 += $vv;"                           , "Add Immediate"                                           , "WC, C"                       , "CC, IDC, OVF, C"     , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"              }, // $84 ADDI
-{ "ADDI,r1", "$vv",           "r1 += $vv;"                           , "Add Immediate"                                           , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"              }, // $85 ADDI
-{ "ADDI,r2", "$vv",           "r2 += $vv;"                           , "Add Immediate"                                           , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"              }, // $86 ADDI
-{ "ADDI,r3", "$vv",           "r3 += $vv;"                           , "Add Immediate"                                           , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"              }, // $87 ADDI
-{ "ADDR,r0", "$aaaa",         "r0 += *($aaaa);"                      , "Add Relative"                                            , "WC, C"                       , "CC, IDC, OVF, C"     , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"              }, // $88 ADDR
-{ "ADDR,r1", "$aaaa",         "r1 += *($aaaa);"                      , "Add Relative"                                            , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"              }, // $89 ADDR
-{ "ADDR,r2", "$aaaa",         "r2 += *($aaaa);"                      , "Add Relative"                                            , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"              }, // $8A ADDR
-{ "ADDR,r3", "$aaaa",         "r3 += *($aaaa);"                      , "Add Relative"                                            , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"              }, // $8B ADDR
-{ "ADDA,r0", "$aaaa",         "r0 += *($aaaa);"                      , "Add Absolute"                                            , "WC, C"                       , "CC, IDC, OVF, C"     , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"              }, // $8C ADDA
-{ "ADDA,r1", "$aaaa",         "r1 += *($aaaa);"                      , "Add Absolute"                                            , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"              }, // $8D ADDA
-{ "ADDA,r2", "$aaaa",         "r2 += *($aaaa);"                      , "Add Absolute"                                            , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"              }, // $8E ADDA
-{ "ADDA,r3", "$aaaa",         "r3 += *($aaaa);"                      , "Add Absolute"                                            , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"              }, // $8F ADDA
-{ "-------", "",              "?"                                    , "-"                                                       , "None"                        , "None"                , "Undefined"                                                                 }, // $90 ---
-{ "-------", "",              "?"                                    , "-"                                                       , "None"                        , "None"                , "Undefined"                                                                 }, // $91 ---
-{ "LPSU",    "",              "PSU &= %10000000; PSU |= (r0 & %01100111);", "Load Program Status, Upper"                         , "None"                        , "F, II, UF1, UF2, SP" , "Unchanged"                                                                 }, // $92 LPSU
-{ "LPSL",    "",              "PSL = r0;"                            , "Load Program Status, Lower from Register Zero"           , "None"                        , "CC, IDC, RS, WC, OVF, COM, C", "CC = ($vv & $C0) >> 6;"                                            }, // $93 LPSL
-{ "DAR,r0",  "",              "r0 = BCD(r0);"                        , "Decimal Adjust Register"                                 , "IDC, C"                      , "CC"                  , "Meaningless"                                                               }, // $94 DAR
-{ "DAR,r1",  "",              "r1 = BCD(r1);"                        , "Decimal Adjust Register"                                 , "IDC, RS, C"                  , "CC"                  , "Meaningless"                                                               }, // $95 DAR
-{ "DAR,r2",  "",              "r2 = BCD(r2);"                        , "Decimal Adjust Register"                                 , "IDC, RS, C"                  , "CC"                  , "Meaningless"                                                               }, // $96 DAR
-{ "DAR,r3",  "",              "r3 = BCD(r3);"                        , "Decimal Adjust Register"                                 , "IDC, RS, C"                  , "CC"                  , "Meaningless"                                                               }, // $97 DAR
-{ "BNER/BNZR", "$aaaa",       "if != goto $aaaa;"                    , "Branch if Not Equal, Relative\n" \
-                                                                       "or Branch if Not Zero, Relative"                         , "CC"                          , "None"                , "Unchanged"                                                                 }, // $98 BCFR,eq or, "if (PSL & $C0) != $00 goto $aaaa;"
-{ "BNHR/BNPR", "$aaaa",       "if <= goto $aaaa;"                    , "Branch if Not Higher, Relative\n" \
-                                                                       "or Branch if Not Positive, Relative"                     , "CC"                          , "None"                , "Unchanged"                                                                 }, // $99 BCFR,gt or, "if (PSL & $C0) != $40 goto $aaaa;"
-{ "BNLR/BNMR", "$aaaa",       "if >= goto $aaaa;"                    , "Branch if Not Lower, Relative\n" \
-                                                                       "or Branch if Not Minus, Relative"                        , "CC"                          , "None"                , "Unchanged"                                                                 }, // $9A BCFR,lt or, "if (PSL & $C0) != $80 goto $aaaa;"
-{ "ZBRR",    "$aaaa",         "goto $aaaa;"                          , "Zero Branch, Relative"                                   , "None"                        , "None"                , "Unchanged"                                                                 }, // $9B ZBRR
-{ "BNEA/BNZA", "$aaaa",       "if != goto $aaaa;"                    , "Branch if Not Equal, Absolute\n" \
-                                                                       "or Branch if Not Zero, Absolute"                         , "CC"                          , "None"                , "Unchanged"                                                                 }, // $9C BCFA,eq or, "if (PSL & $C0) != $00 goto $aaaa;"
-{ "BNHA/BNPA", "$aaaa",       "if <= goto $aaaa;"                    , "Branch if Not Higher, Absolute\n" \
-                                                                       "or Branch if Not Positive, Absolute"                     , "CC"                          , "None"                , "Unchanged"                                                                 }, // $9D BCFA,gt or, "if (PSL & $C0) != $40 goto $aaaa;"
-{ "BNLA/BNMA", "$aaaa",       "if >= goto $aaaa;"                    , "Branch if Not Lower, Absolute\n" \
-                                                                       "or Branch if Not Minus, Absolute"                        , "CC"                          , "None"                , "Unchanged"                                                                 }, // $9E BCFA,lt or, "if (PSL & $C0) != $80 goto $aaaa;"
-{ "BXA,r3",  "BXA $aaaa,r3",  "goto $aaaa + r3;"                     , "Branch Indexed, Absolute"                                , "RS"                          , "None"                , "Unchanged"                                                                 }, // $9F BXA
-{ "SUBZ r0", "",              "r0 -= r0;"                            , "Subtract from Register Zero"                             , "WC, C"                       , "CC, IDC, OVF, C"     , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"              }, // $A0 SUBZ    or, "r0 -= r0;". CC is not simply "CC = EQ;" because the result might not be zero (due to borrow).
-{ "SUBZ r1", "",              "r0 -= r1;"                            , "Subtract from Register Zero"                             , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"              }, // $A1 SUBZ
-{ "SUBZ r2", "",              "r0 -= r2;"                            , "Subtract from Register Zero"                             , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"              }, // $A2 SUBZ
-{ "SUBZ r3", "",              "r0 -= r3;"                            , "Subtract from Register Zero"                             , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"              }, // $A3 SUBZ
-{ "SUBI,r0", "$vv",           "r0 -= $vv;"                           , "Subtract Immediate"                                      , "WC, C"                       , "CC, IDC, OVF, C"     , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"              }, // $A4 SUBI
-{ "SUBI,r1", "$vv",           "r1 -= $vv;"                           , "Subtract Immediate"                                      , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"              }, // $A5 SUBI
-{ "SUBI,r2", "$vv",           "r2 -= $vv;"                           , "Subtract Immediate"                                      , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"              }, // $A6 SUBI
-{ "SUBI,r3", "$vv",           "r3 -= $vv;"                           , "Subtract Immediate"                                      , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"              }, // $A7 SUBI
-{ "SUBR,r0", "$aaaa",         "r0 -= *($aaaa);"                      , "Subtract Relative"                                       , "WC, C"                       , "CC, IDC, OVF, C"     , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"              }, // $A8 SUBR
-{ "SUBR,r1", "$aaaa",         "r1 -= *($aaaa);"                      , "Subtract Relative"                                       , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"              }, // $A9 SUBR
-{ "SUBR,r2", "$aaaa",         "r2 -= *($aaaa);"                      , "Subtract Relative"                                       , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"              }, // $AA SUBR
-{ "SUBR,r3", "$aaaa",         "r3 -= *($aaaa);"                      , "Subtract Relative"                                       , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"              }, // $AB SUBR
-{ "SUBA,r0", "$aaaa",         "r0 -= *($aaaa);"                      , "Subtract Absolute"                                       , "WC, C"                       , "CC, IDC, OVF, C"     , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"              }, // $AC SUBA
-{ "SUBA,r1", "$aaaa",         "r1 -= *($aaaa);"                      , "Subtract Absolute"                                       , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"              }, // $AD SUBA
-{ "SUBA,r2", "$aaaa",         "r2 -= *($aaaa);"                      , "Subtract Absolute"                                       , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"              }, // $AE SUBA
-{ "SUBA,r3", "$aaaa",         "r3 -= *($aaaa);"                      , "Subtract Absolute"                                       , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"              }, // $AF SUBA
-{ "WRTC,r0", "",              "IOPORT(CTRL) = r0;"                   , "Write Control"                                           , "None"                        , "None"                , "Unchanged"                                                                 }, // $B0 WRTC
-{ "WRTC,r1", "",              "IOPORT(CTRL) = r1;"                   , "Write Control"                                           , "RS"                          , "None"                , "Unchanged"                                                                 }, // $B1 WRTC
-{ "WRTC,r2", "",              "IOPORT(CTRL) = r2;"                   , "Write Control"                                           , "RS"                          , "None"                , "Unchanged"                                                                 }, // $B2 WRTC
-{ "WRTC,r3", "",              "IOPORT(CTRL) = r3;"                   , "Write Control"                                           , "RS"                          , "None"                , "Unchanged"                                                                 }, // $B3 WRTC
-{ "TPSU",    "$vv",           "CC = (PSU & $vv == $vv) ? EQ : LT;"   , "Test Program Status, Upper"                              , "S, F, II, UF1, UF2, SP"      , "CC"                  , "CC = (PSU & $vv == $vv) ? EQ : LT;"                                        }, // $B4 TPSU
-{ "TPSL",    "$vv",           "CC = (PSL & $vv == $vv) ? EQ : LT;"   , "Test Program Status, Lower"                              , "CC, IDC, RS, WC, OVF, COM, C", "CC"                  , "CC = (PSL & $vv == $vv) ? EQ : LT;"                                        }, // $B5 TPSL
-{ "-------", "",              "?"                                    , "-"                                                       , "None"                        , "None"                , "Undefined"                                                                 }, // $B6 ---
-{ "-------", "",              "?"                                    , "-"                                                       , "None"                        , "None"                , "Undefined"                                                                 }, // $B7 ---
-{ "BSFR,eq", "$aaaa",         "if != gosub $aaaa;"                   , "Branch to Subroutine on Condition False, Relative"       , "SP, CC"                      , "SP"                  , "Unchanged"                                                                 }, // $B8 BSFR,eq or, "if (PSL & $C0) != $00 gosub $aaaa;"
-{ "BSFR,gt", "$aaaa",         "if <= gosub $aaaa;"                   , "Branch to Subroutine on Condition False, Relative"       , "SP, CC"                      , "SP"                  , "Unchanged"                                                                 }, // $B9 BSFR,gt or, "if (PSL & $C0) != $40 gosub $aaaa;"
-{ "BSFR,lt", "$aaaa",         "if >= gosub $aaaa;"                   , "Branch to Subroutine on Condition False, Relative"       , "SP, CC"                      , "SP"                  , "Unchanged"                                                                 }, // $BA BSFR,lt or, "if (PSL & $C0) != $80 gosub $aaaa;"
-{ "ZBSR",    "$aaaa",         "gosub $aaaa;"                         , "Zero Branch to Subroutine, Relative"                     , "SP"                          , "SP"                  , "Unchanged"                                                                 }, // $BB ZBSR
-{ "BSFA,eq", "$aaaa",         "if != gosub $aaaa;"                   , "Branch to Subroutine on Condition False, Absolute"       , "SP, CC"                      , "SP"                  , "Unchanged"                                                                 }, // $BC BSFA    or, "if (PSL & $C0) != $00 gosub $aaaa;"
-{ "BSFA,gt", "$aaaa",         "if <= gosub $aaaa;"                   , "Branch to Subroutine on Condition False, Absolute"       , "SP, CC"                      , "SP"                  , "Unchanged"                                                                 }, // $BD BSFA    or, "if (PSL & $C0) != $40 gosub $aaaa;"
-{ "BSFA,lt", "$aaaa",         "if >= gosub $aaaa;"                   , "Branch to Subroutine on Condition False, Absolute"       , "SP, CC"                      , "SP"                  , "Unchanged"                                                                 }, // $BE BSFA    or, "if (PSL & $C0) != $80 gosub $aaaa;"
-{ "BSXA,r3", "BSXA $aaaa,r3", "gosub $aaaa + r3;"                    , "Branch to Subroutine Indexed, Absolute"                  , "SP, RS"                      , "SP"                  , "Unchanged"                                                                 }, // $BF BSXA
-{ "NOP",     "",              ";"                                    , "No Operation"                                            , "None"                        , "None"                , "Unchanged"                                                                 }, // $C0 NOP
-{ "STRZ r1", "",              "r1 = r0;"                             , "Store to Register Zero"                                  , "RS"                          , "CC"                  , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"              }, // $C1 STRZ
-{ "STRZ r2", "",              "r2 = r0;"                             , "Store to Register Zero"                                  , "RS"                          , "CC"                  , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"              }, // $C2 STRZ
-{ "STRZ r3", "",              "r3 = r0;"                             , "Store to Register Zero"                                  , "RS"                          , "CC"                  , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"              }, // $C3 STRZ
-{ "-------", "",              "?"                                    , "-"                                                       , "None"                        , "None"                , "Undefined"                                                                 }, // $C4 ---
-{ "-------", "",              "?"                                    , "-"                                                       , "None"                        , "None"                , "Undefined"                                                                 }, // $C5 ---
-{ "-------", "",              "?"                                    , "-"                                                       , "None"                        , "None"                , "Undefined"                                                                 }, // $C6 ---
-{ "-------", "",              "?"                                    , "-"                                                       , "None"                        , "None"                , "Undefined"                                                                 }, // $C7 ---
-{ "STRR,r0", "$aaaa",         "*($aaaa) = r0;"                       , "Store Relative"                                          , "None"                        , "None"                , "Unchanged"                                                                 }, // $C8 STRR
-{ "STRR,r1", "$aaaa",         "*($aaaa) = r1;"                       , "Store Relative"                                          , "RS"                          , "None"                , "Unchanged"                                                                 }, // $C9 STRR
-{ "STRR,r2", "$aaaa",         "*($aaaa) = r2;"                       , "Store Relative"                                          , "RS"                          , "None"                , "Unchanged"                                                                 }, // $CA STRR
-{ "STRR,r3", "$aaaa",         "*($aaaa) = r3;"                       , "Store Relative"                                          , "RS"                          , "None"                , "Unchanged"                                                                 }, // $CB STRR
-{ "STRA,r0", "$aaaa",         "*($aaaa) = r0;"                       , "Store Absolute"                                          , "None"                        , "None"                , "Unchanged"                                                                 }, // $CC STRA
-{ "STRA,r1", "$aaaa",         "*($aaaa) = r1;"                       , "Store Absolute"                                          , "RS"                          , "None"                , "Unchanged"                                                                 }, // $CD STRA
-{ "STRA,r2", "$aaaa",         "*($aaaa) = r2;"                       , "Store Absolute"                                          , "RS"                          , "None"                , "Unchanged"                                                                 }, // $CE STRA
-{ "STRA,r3", "$aaaa",         "*($aaaa) = r3;"                       , "Store Absolute"                                          , "RS"                          , "None"                , "Unchanged"                                                                 }, // $CF STRA
-{ "RRL,r0",  "",              "r0 <<= 1;"                            , "Rotate Register Left"                                    , "WC, C"                       , "CC, IDC, OVF, C"     , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"              }, // $D0 RRL
-{ "RRL,r1",  "",              "r1 <<= 1;"                            , "Rotate Register Left"                                    , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"              }, // $D1 RRL
-{ "RRL,r2",  "",              "r2 <<= 1;"                            , "Rotate Register Left"                                    , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"              }, // $D2 RRL
-{ "RRL,r3",  "",              "r3 <<= 1;"                            , "Rotate Register Left"                                    , "RS, WC, C"                   , "CC, IDC, OVF, C"     , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"              }, // $D3 RRL
-{ "WRTE,r0", "$vv",           "IOPORT($vv) = r0;"                    , "Write Extended"                                          , "None"                        , "None"                , "Unchanged"                                                                 }, // $D4 WRTE
-{ "WRTE,r1", "$vv",           "IOPORT($vv) = r1;"                    , "Write Extended"                                          , "RS"                          , "None"                , "Unchanged"                                                                 }, // $D5 WRTE
-{ "WRTE,r2", "$vv",           "IOPORT($vv) = r2;"                    , "Write Extended"                                          , "RS"                          , "None"                , "Unchanged"                                                                 }, // $D6 WRTE
-{ "WRTE,r3", "$vv",           "IOPORT($vv) = r3;"                    , "Write Extended"                                          , "RS"                          , "None"                , "Unchanged"                                                                 }, // $D7 WRTE
-{ "BIRR,r0", "$aaaa",         "if (++r0 != 0) goto $aaaa;"           , "Branch on Incrementing Register, Relative"               , "None"                        , "None"                , "Unchanged"                                                                 }, // $D8 BIRR
-{ "BIRR,r1", "$aaaa",         "if (++r1 != 0) goto $aaaa;"           , "Branch on Incrementing Register, Relative"               , "RS"                          , "None"                , "Unchanged"                                                                 }, // $D9 BIRR
-{ "BIRR,r2", "$aaaa",         "if (++r2 != 0) goto $aaaa;"           , "Branch on Incrementing Register, Relative"               , "RS"                          , "None"                , "Unchanged"                                                                 }, // $DA BIRR
-{ "BIRR,r3", "$aaaa",         "if (++r3 != 0) goto $aaaa;"           , "Branch on Incrementing Register, Relative"               , "RS"                          , "None"                , "Unchanged"                                                                 }, // $DB BIRR
-{ "BIRA,r0", "$aaaa",         "if (++r0 != 0) goto $aaaa;"           , "Branch on Incrementing Register, Absolute"               , "None"                        , "None"                , "Unchanged"                                                                 }, // $DC BIRA
-{ "BIRA,r1", "$aaaa",         "if (++r1 != 0) goto $aaaa;"           , "Branch on Incrementing Register, Absolute"               , "RS"                          , "None"                , "Unchanged"                                                                 }, // $DD BIRA
-{ "BIRA,r2", "$aaaa",         "if (++r2 != 0) goto $aaaa;"           , "Branch on Incrementing Register, Absolute"               , "RS"                          , "None"                , "Unchanged"                                                                 }, // $DE BIRA
-{ "BIRA,r3", "$aaaa",         "if (++r3 != 0) goto $aaaa;"           , "Branch on Incrementing Register, Absolute"               , "RS"                          , "None"                , "Unchanged"                                                                 }, // $DF BIRA
-{ "COMZ r0", "",              "CC = EQ;"                             , "Compare to Register Zero"                                , "COM"                         , "CC"                  , "CC = EQ;"                                                                  }, // $E0 COMZ
-{ "COMZ r1", "",              "compare r0 against r1;"               , "Compare to Register Zero"                                , "RS, COM"                     , "CC"                  , "if (r0 > r1) CC = GT; elif (r0 < r1) CC = LT; else CC = EQ;"               }, // $E1 COMZ
-{ "COMZ r2", "",              "compare r0 against r2;"               , "Compare to Register Zero"                                , "RS, COM"                     , "CC"                  , "if (r0 > r2) CC = GT; elif (r0 < r2) CC = LT; else CC = EQ;"               }, // $E2 COMZ
-{ "COMZ r3", "",              "compare r0 against r3;"               , "Compare to Register Zero"                                , "RS, COM"                     , "CC"                  , "if (r0 > r3) CC = GT; elif (r0 < r3) CC = LT; else CC = EQ;"               }, // $E3 COMZ
-{ "COMI,r0", "$vv",           "compare r0 against $vv;"              , "Compare Immediate"                                       , "COM"                         , "CC"                  , "if (r0 > $vv) CC = GT; elif (r0 < $vv) CC = LT; else CC = EQ;"             }, // $E4 COMI
-{ "COMI,r1", "$vv",           "compare r1 against $vv;"              , "Compare Immediate"                                       , "RS, COM"                     , "CC"                  , "if (r1 > $vv) CC = GT; elif (r1 < $vv) CC = LT; else CC = EQ;"             }, // $E5 COMI
-{ "COMI,r2", "$vv",           "compare r2 against $vv;"              , "Compare Immediate"                                       , "RS, COM"                     , "CC"                  , "if (r2 > $vv) CC = GT; elif (r2 < $vv) CC = LT; else CC = EQ;"             }, // $E6 COMI
-{ "COMI,r3", "$vv",           "compare r3 against $vv;"              , "Compare Immediate"                                       , "RS, COM"                     , "CC"                  , "if (r3 > $vv) CC = GT; elif (r3 < $vv) CC = LT; else CC = EQ;"             }, // $E7 COMI
-{ "COMR,r0", "$aaaa",         "compare r0 against *($aaaa);"         , "Compare Relative"                                        , "COM"                         , "CC"                  , "if (r0 > *($aaaa)) CC = GT; elif (r0 < *($aaaa)) CC = LT; else CC = EQ;"   }, // $E8 COMR
-{ "COMR,r1", "$aaaa",         "compare r1 against *($aaaa);"         , "Compare Relative"                                        , "RS, COM"                     , "CC"                  , "if (r1 > *($aaaa)) CC = GT; elif (r1 < *($aaaa)) CC = LT; else CC = EQ;"   }, // $E9 COMR
-{ "COMR,r2", "$aaaa",         "compare r2 against *($aaaa);"         , "Compare Relative"                                        , "RS, COM"                     , "CC"                  , "if (r2 > *($aaaa)) CC = GT; elif (r2 < *($aaaa)) CC = LT; else CC = EQ;"   }, // $EA COMR
-{ "COMR,r3", "$aaaa",         "compare r3 against *($aaaa);"         , "Compare Relative"                                        , "RS, COM"                     , "CC"                  , "if (r3 > *($aaaa)) CC = GT; elif (r3 < *($aaaa)) CC = LT; else CC = EQ;"   }, // $EB COMR
-{ "COMA,r0", "$aaaa",         "compare r0 against *($aaaa);"         , "Compare Absolute"                                        , "COM"                         , "CC"                  , "if (r0 > *($aaaa)) CC = GT; elif (r0 < *($aaaa)) CC = LT; else CC = EQ;"   }, // $EC COMA
-{ "COMA,r1", "$aaaa",         "compare r1 against *($aaaa);"         , "Compare Absolute"                                        , "RS, COM"                     , "CC"                  , "if (r1 > *($aaaa)) CC = GT; elif (r1 < *($aaaa)) CC = LT; else CC = EQ;"   }, // $ED COMA
-{ "COMA,r2", "$aaaa",         "compare r2 against *($aaaa);"         , "Compare Absolute"                                        , "RS, COM"                     , "CC"                  , "if (r2 > *($aaaa)) CC = GT; elif (r2 < *($aaaa)) CC = LT; else CC = EQ;"   }, // $EE COMA
-{ "COMA,r3", "$aaaa",         "compare r3 against *($aaaa);"         , "Compare Absolute"                                        , "RS, COM"                     , "CC"                  , "if (r3 > *($aaaa)) CC = GT; elif (r3 < *($aaaa)) CC = LT; else CC = EQ;"   }, // $EF COMA
-{ "WRTD,r0", "",              "IOPORT(DATA) = r0;"                   , "Write Data"                                              , "None"                        , "None"                , "Unchanged"                                                                 }, // $F0 WRTD
-{ "WRTD,r1", "",              "IOPORT(DATA) = r1;"                   , "Write Data"                                              , "RS"                          , "None"                , "Unchanged"                                                                 }, // $F1 WRTD
-{ "WRTD,r2", "",              "IOPORT(DATA) = r2;"                   , "Write Data"                                              , "RS"                          , "None"                , "Unchanged"                                                                 }, // $F2 WRTD
-{ "WRTD,r3", "",              "IOPORT(DATA) = r3;"                   , "Write Data"                                              , "RS"                          , "None"                , "Unchanged"                                                                 }, // $F3 WRTD
-{ "TMI,r0",  "$vv",           "CC = (r0 & $vv == $vv) ? EQ : LT;"    , "Test under Mask Immediate"                               , "None"                        , "CC"                  , "CC = (r0 & $vv == $vv) ? EQ : LT;"                                         }, // $F4 TMI
-{ "TMI,r1",  "$vv",           "CC = (r1 & $vv == $vv) ? EQ : LT;"    , "Test under Mask Immediate"                               , "RS"                          , "CC"                  , "CC = (r1 & $vv == $vv) ? EQ : LT;"                                         }, // $F5 TMI
-{ "TMI,r2",  "$vv",           "CC = (r2 & $vv == $vv) ? EQ : LT;"    , "Test under Mask Immediate"                               , "RS"                          , "CC"                  , "CC = (r2 & $vv == $vv) ? EQ : LT;"                                         }, // $F6 TMI
-{ "TMI,r3",  "$vv",           "CC = (r3 & $vv == $vv) ? EQ : LT;"    , "Test under Mask Immediate"                               , "RS"                          , "CC"                  , "CC = (r3 & $vv == $vv) ? EQ : LT;"                                         }, // $F7 TMI
-{ "BDRR,r0", "$aaaa",         "if (--r0 != 0) goto $aaaa;"           , "Branch on Decrementing Register, Relative"               , "None"                        , "None"                , "Unchanged"                                                                 }, // $F8 BDR
-{ "BDRR,r1", "$aaaa",         "if (--r1 != 0) goto $aaaa;"           , "Branch on Decrementing Register, Relative"               , "RS"                          , "None"                , "Unchanged"                                                                 }, // $F9 BDR
-{ "BDRR,r2", "$aaaa",         "if (--r2 != 0) goto $aaaa;"           , "Branch on Decrementing Register, Relative"               , "RS"                          , "None"                , "Unchanged"                                                                 }, // $FA BDR
-{ "BDRR,r3", "$aaaa",         "if (--r3 != 0) goto $aaaa;"           , "Branch on Decrementing Register, Relative"               , "RS"                          , "None"                , "Unchanged"                                                                 }, // $FB BDR
-{ "BDRA,r0", "$aaaa",         "if (--r0 != 0) goto $aaaa;"           , "Branch on Decrementing Register, Absolute"               , "None"                        , "None"                , "Unchanged"                                                                 }, // $FC BDR
-{ "BDRA,r1", "$aaaa",         "if (--r1 != 0) goto $aaaa;"           , "Branch on Decrementing Register, Absolute"               , "RS"                          , "None"                , "Unchanged"                                                                 }, // $FD BDR
-{ "BDRA,r2", "$aaaa",         "if (--r2 != 0) goto $aaaa;"           , "Branch on Decrementing Register, Absolute"               , "RS"                          , "None"                , "Unchanged"                                                                 }, // $FE BDR
-{ "BDRA,r3", "$aaaa",         "if (--r3 != 0) goto $aaaa;"           , "Branch on Decrementing Register, Absolute"               , "RS"                          , "None"                , "Unchanged"                                                                 }, // $FF BDR
-}, {
-// Old CALM format. We use LOGICOMP instead of L because L is also used by CALM to mean the PSL.
-{ "LOAD A,A",    ""            , ";"                                    , "Load A with A"                                    , "None"                               , "CC"                         , "if (A & $80) CC = LT; elif (A == 0) CC = EQ; else CC = GT;"         }, // $00
-{ "LOAD A,B",    ""            , "A = B;"                               , "Load A with B"                                    , "B"                                  , "CC"                         , "if (B & $80) CC = LT; elif (B == 0) CC = EQ; else CC = GT;"         }, // $01
-{ "LOAD A,C",    ""            , "A = C;"                               , "Load A with C"                                    , "B"                                  , "CC"                         , "if (C & $80) CC = LT; elif (C == 0) CC = EQ; else CC = GT;"         }, // $02
-{ "LOAD A,D",    ""            , "A = D;"                               , "Load A with D"                                    , "B"                                  , "CC"                         , "if (D & $80) CC = LT; elif (D == 0) CC = EQ; else CC = GT;"         }, // $03
-{ "LOAD A",      ",#imm"       , "A = imm;"                             , "Load A with imm"                                  , "None"                               , "CC"                         , "if (A & $80) CC = LT; elif (A == 0) CC = EQ; else CC = GT;"         }, // $04 LOAD A,#<value>
-{ "LOAD B",      ",#imm"       , "B = imm;"                             , "Load B with imm"                                  , "B"                                  , "CC"                         , "if (B & $80) CC = LT; elif (B == 0) CC = EQ; else CC = GT;"         }, // $05 LOAD B,#<value>
-{ "LOAD C",      ",#imm"       , "C = imm;"                             , "Load C with imm"                                  , "B"                                  , "CC"                         , "if (C & $80) CC = LT; elif (C == 0) CC = EQ; else CC = GT;"         }, // $06 LOAD C,#<value>
-{ "LOAD D",      ",#imm"       , "D = imm;"                             , "Load D with imm"                                  , "B"                                  , "CC"                         , "if (D & $80) CC = LT; elif (D == 0) CC = EQ; else CC = GT;"         }, // $07 LOAD D,#<value>
-{ "LOAD A",      ",.+rel"      , "A = *(rel);"                          , "Load A with *(rel)"                               , "None"                               , "CC"                         , "if (A & $80) CC = LT; elif (A == 0) CC = EQ; else CC = GT;"         }, // $08 LOAD A,<relative>
-{ "LOAD B",      ",.+rel"      , "B = *(rel);"                          , "Load B with *(rel)"                               , "B"                                  , "CC"                         , "if (B & $80) CC = LT; elif (B == 0) CC = EQ; else CC = GT;"         }, // $09 LOAD B,<relative>
-{ "LOAD C",      ",.+rel"      , "C = *(rel);"                          , "Load C with *(rel)"                               , "B"                                  , "CC"                         , "if (C & $80) CC = LT; elif (C == 0) CC = EQ; else CC = GT;"         }, // $0A LOAD C,<relative>
-{ "LOAD D",      ",.+rel"      , "D = *(rel);"                          , "Load D with *(rel)"                               , "B"                                  , "CC"                         , "if (D & $80) CC = LT; elif (D == 0) CC = EQ; else CC = GT;"         }, // $0B LOAD D,<relative>
-{ "LOAD A",      ",abs"        , "A = *(abs);"                          , "Load A with *(abs)"                               , "None"                               , "CC"                         , "if (A & $80) CC = LT; elif (A == 0) CC = EQ; else CC = GT;"         }, // $0C LOAD A,<absolute>
-{ "LOAD B",      ",abs"        , "B = *(abs);"                          , "Load B with *(abs)"                               , "B"                                  , "CC"                         , "if (B & $80) CC = LT; elif (B == 0) CC = EQ; else CC = GT;"         }, // $0D LOAD B,<absolute>
-{ "LOAD C",      ",abs"        , "C = *(abs);"                          , "Load C with *(abs)"                               , "B"                                  , "CC"                         , "if (C & $80) CC = LT; elif (C == 0) CC = EQ; else CC = GT;"         }, // $0E LOAD C,<absolute>
-{ "LOAD D",      ",abs"        , "D = *(abs);"                          , "Load D with *(abs)"                               , "B"                                  , "CC"                         , "if (D & $80) CC = LT; elif (D == 0) CC = EQ; else CC = GT;"         }, // $0F LOAD D,<absolute>
-{ "LOAD L",      ",abs"        , "L = *(abs);"                          , "Load L with *(abs)"                               , "None"                               , "CC, H, B, W, V, LOGICOMP, C", "CC = (*(abs) & $C0) >> 6;"                                          }, // $10 LOAD L,<absolute>. 2560-B only
-{ "LOAD L",      "LOAD abs,L"  , "*(abs) = L;"                          , "Load *(abs) with L"                               , "CC, H, B, W, V, LOGICOMP, C"        , "None"                       , "Undefined"                                                          }, // $11 LOAD <absolute>,L. 2560-B only
-{ "LOAD A,U",    ""            , "A = U;"                               , "Load A with U"                                    , "INPUT, OUTPUT, IOF, UF1, UF2, STACK", "CC"                         , "if (INPUT) CC = LT; elif (PSU == 0) CC = EQ; else CC = GT;"         }, // $12
-{ "LOAD A,L",    ""            , "A = L;"                               , "Load A with L"                                    , "CC, H, B, W, V, LOGICOMP, C"        , "CC"                         , "if (CC == LT || CC == UN) CC = LT; elif (PSL == 0) CC = EQ; else CC = GT;" }, // $13
-{ "RET,EQ",      ""            , "if == return;"                        , "Return if EQ true"                                , "STACK, CC"                          , "STACK"                      , "Unchanged"                                                          }, // $14
-{ "RET,GT",      ""            , "if > return;"                         , "Return if GT true"                                , "STACK, CC"                          , "STACK"                      , "Unchanged"                                                          }, // $15
-{ "RET,LT",      ""            , "if < return;"                         , "Return if LT true"                                , "STACK, CC"                          , "STACK"                      , "Unchanged"                                                          }, // $16
-{ "RET",         ""            , "return;"                              , "Return"                                           , "STACK"                              , "STACK"                      , "Unchanged"                                                          }, // $17
-{ "JUMP,EQ",     " .+rel"      , "if == goto rel;"                      , "Jump if EQ true"                                  , "CC"                                 , "None"                       , "Unchanged"                                                          }, // $18 JUMP EQ <relative>
-{ "JUMP,GT",     " .+rel"      , "if > goto rel;"                       , "Jump if GT true"                                  , "CC"                                 , "None"                       , "Unchanged"                                                          }, // $19 JUMP GT <relative>
-{ "JUMP,LT",     " .+rel"      , "if < goto rel;"                       , "Jump if LT true"                                  , "CC"                                 , "None"                       , "Unchanged"                                                          }, // $1A JUMP LT <relative>
-{ "JUMP",        " .+rel"      , "goto rel;"                            , "Jump"                                             , "None"                               , "None"                       , "Unchanged"                                                          }, // $1B JUMP <relative>
-{ "JUMP,EQ",     " abs"        , "if == goto abs;"                      , "Jump if EQ true"                                  , "CC"                                 , "None"                       , "Unchanged"                                                          }, // $1C JUMP EQ <absolute>
-{ "JUMP,GT",     " abs"        , "if > goto abs;"                       , "Jump if GT true"                                  , "CC"                                 , "None"                       , "Unchanged"                                                          }, // $1D JUMP GT <absolute>
-{ "JUMP,LT",     " abs"        , "if < goto abs;"                       , "Jump if LT true"                                  , "CC"                                 , "None"                       , "Unchanged"                                                          }, // $1E JUMP LT <absolute>
-{ "JUMP",        " abs"        , "goto abs;"                            , "Jump"                                             , "None"                               , "None"                       , "Unchanged"                                                          }, // $1F JUMP <absolute>
-{ "CLR A",       ""            , "A = 0;"                               , "Clear A"                                          , "None"                               , "CC"                         , "CC = EQ;"                                                           }, // $20
-{ "XOR A,B",     ""            , "A ^= B;"                              , "Exclusive OR A with B"                            , "B"                                  , "CC"                         , "if (B & $80) CC = LT; elif (B == 0) CC = EQ; else CC = GT;"         }, // $21
-{ "XOR A,C",     ""            , "A ^= C;"                              , "Exclusive OR A with C"                            , "B"                                  , "CC"                         , "if (C & $80) CC = LT; elif (C == 0) CC = EQ; else CC = GT;"         }, // $22
-{ "XOR A,D",     ""            , "A ^= D;"                              , "Exclusive OR A with D"                            , "B"                                  , "CC"                         , "if (D & $80) CC = LT; elif (D == 0) CC = EQ; else CC = GT;"         }, // $23
-{ "XOR A",       ",#imm"       , "A ^= imm;"                            , "Exclusive OR A with imm"                          , "None"                               , "CC"                         , "if (A & $80) CC = LT; elif (A == 0) CC = EQ; else CC = GT;"         }, // $24 XOR A,#<value>
-{ "XOR B",       ",#imm"       , "B ^= imm;"                            , "Exclusive OR B with imm"                          , "B"                                  , "CC"                         , "if (B & $80) CC = LT; elif (B == 0) CC = EQ; else CC = GT;"         }, // $25 XOR B,#<value>
-{ "XOR C",       ",#imm"       , "C ^= imm;"                            , "Exclusive OR C with imm"                          , "B"                                  , "CC"                         , "if (C & $80) CC = LT; elif (C == 0) CC = EQ; else CC = GT;"         }, // $26 XOR C,#<value>
-{ "XOR D",       ",#imm"       , "D ^= imm;"                            , "Exclusive OR D with imm"                          , "B"                                  , "CC"                         , "if (D & $80) CC = LT; elif (D == 0) CC = EQ; else CC = GT;"         }, // $27 XOR D,#<value>
-{ "XOR A",       ",.+rel"      , "A ^= *(rel);"                         , "Exclusive OR A with *(rel)"                       , "None"                               , "CC"                         , "if (A & $80) CC = LT; elif (A == 0) CC = EQ; else CC = GT;"         }, // $28 XOR A,<relative>
-{ "XOR B",       ",.+rel"      , "B ^= *(rel);"                         , "Exclusive OR B with *(rel)"                       , "B"                                  , "CC"                         , "if (B & $80) CC = LT; elif (B == 0) CC = EQ; else CC = GT;"         }, // $29 XOR B,<relative>
-{ "XOR C",       ",.+rel"      , "C ^= *(rel);"                         , "Exclusive OR C with *(rel)"                       , "B"                                  , "CC"                         , "if (C & $80) CC = LT; elif (C == 0) CC = EQ; else CC = GT;"         }, // $2A XOR C,<relative>
-{ "XOR D",       ",.+rel"      , "D ^= *(rel);"                         , "Exclusive OR D with *(rel)"                       , "B"                                  , "CC"                         , "if (D & $80) CC = LT; elif (D == 0) CC = EQ; else CC = GT;"         }, // $2B XOR D,<relative>
-{ "XOR A",       ",abs"        , "A ^= *(abs);"                         , "Exclusive OR A with *(abs)"                       , "None"                               , "CC"                         , "if (A & $80) CC = LT; elif (A == 0) CC = EQ; else CC = GT;"         }, // $2C XOR A,<absolute>
-{ "XOR B",       ",abs"        , "B ^= *(abs);"                         , "Exclusive OR B with *(abs)"                       , "B"                                  , "CC"                         , "if (B & $80) CC = LT; elif (B == 0) CC = EQ; else CC = GT;"         }, // $2D XOR B,<absolute>
-{ "XOR C",       ",abs"        , "C ^= *(abs);"                         , "Exclusive OR C with *(abs)"                       , "B"                                  , "CC"                         , "if (C & $80) CC = LT; elif (C == 0) CC = EQ; else CC = GT;"         }, // $2E XOR C,<absolute>
-{ "XOR D",       ",abs"        , "D ^= *(abs);"                         , "Exclusive OR D with *(abs)"                       , "B"                                  , "CC"                         , "if (D & $80) CC = LT; elif (D == 0) CC = EQ; else CC = GT;"         }, // $2F XOR D,<absolute>
-{ "LOAD A,$CTRL",""            , "A = IOPORT(CTRL);"                    , "Read specially decoded peripheral"                , "None"                               , "CC"                         , "if (IOPORT(CTRL) & $80) CC = LT; elif (IOPORT(CTRL) == 0) CC = EQ; else CC = GT;" }, // $30
-{ "LOAD B,$CTRL",""            , "B = IOPORT(CTRL);"                    , "Read specially decoded peripheral"                , "B"                                  , "CC"                         , "if (IOPORT(CTRL) & $80) CC = LT; elif (IOPORT(CTRL) == 0) CC = EQ; else CC = GT;" }, // $31
-{ "LOAD C,$CTRL",""            , "C = IOPORT(CTRL);"                    , "Read specially decoded peripheral"                , "B"                                  , "CC"                         , "if (IOPORT(CTRL) & $80) CC = LT; elif (IOPORT(CTRL) == 0) CC = EQ; else CC = GT;" }, // $32
-{ "LOAD D,$CTRL",""            , "D = IOPORT(CTRL);"                    , "Read specially decoded peripheral"                , "B"                                  , "CC"                         , "if (IOPORT(CTRL) & $80) CC = LT; elif (IOPORT(CTRL) == 0) CC = EQ; else CC = GT;" }, // $33
-{ "RETION,EQ",   ""            , "if == { U &= ~PSU_IOF; return; }"     , "Return and clear interrupt mask if EQ true"       , "STACK, CC"                          , "IOF, STACK"                 , "Unchanged"                                                          }, // $34
-{ "RETION,GT",   ""            , "if > { U &= ~PSU_IOF; return; }"      , "Return and clear interrupt mask if GT true"       , "STACK, CC"                          , "IOF, STACK"                 , "Unchanged"                                                          }, // $35
-{ "RETION,LT",   ""            , "if < { U &= ~PSU_IOF; return; }"      , "Return and clear interrupt mask if LT true"       , "STACK, CC"                          , "IOF, STACK"                 , "Unchanged"                                                          }, // $36
-{ "RETION",      ""            , "U &= ~PSU_IOF; return;"               , "Return and clear interrupt mask"                  , "STACK"                              , "IOF, STACK"                 , "Unchanged"                                                          }, // $37
-{ "CALL,EQ",     " .+rel"      , "if == gosub rel;"                     , "Call if EQ true"                                  , "STACK, CC"                          , "STACK"                      , "Unchanged"                                                          }, // $38 CALL EQ <relative>
-{ "CALL,GT",     " .+rel"      , "if > gosub rel;"                      , "Call if GT true"                                  , "STACK, CC"                          , "STACK"                      , "Unchanged"                                                          }, // $39 CALL GT <relative>
-{ "CALL,LT",     " .+rel"      , "if < gosub rel;"                      , "Call if LT true"                                  , "STACK, CC"                          , "STACK"                      , "Unchanged"                                                          }, // $3A CALL LT <relative>
-{ "CALL",        " .+rel"      , "gosub rel;"                           , "Call"                                             , "STACK"                              , "STACK"                      , "Unchanged"                                                          }, // $3B CALL <relative>
-{ "CALL,EQ",     " abs"        , "if == gosub abs;"                     , "Call if EQ true"                                  , "STACK, CC"                          , "STACK"                      , "Unchanged"                                                          }, // $3C CALL EQ <absolute>
-{ "CALL,GT",     " abs"        , "if > gosub abs;"                      , "Call if GT true"                                  , "STACK, CC"                          , "STACK"                      , "Unchanged"                                                          }, // $3D CALL GT <absolute>
-{ "CALL,LT",     " abs"        , "if < gosub abs;"                      , "Call if LT true"                                  , "STACK, CC"                          , "STACK"                      , "Unchanged"                                                          }, // $3E CALL LT <absolute>
-{ "CALL",        " abs"        , "gosub abs;"                           , "Call"                                             , "STACK"                              , "STACK"                      , "Unchanged"                                                          }, // $3F CALL <absolute>
-{ "WAIT",        ""            , "for (;;);"                            , "Wait for interrupt"                               , "None"                               , "None"                       , "Unchanged"                                                          }, // $40
-{ "AND A,B",     ""            , "A &= B;"                              , "Logical AND A with B"                             , "B"                                  , "CC"                         , "if (B & $80) CC = LT; elif (B == 0) CC = EQ; else CC = GT;"         }, // $41
-{ "AND A,C",     ""            , "A &= C;"                              , "Logical AND A with C"                             , "B"                                  , "CC"                         , "if (C & $80) CC = LT; elif (C == 0) CC = EQ; else CC = GT;"         }, // $42
-{ "AND A,D",     ""            , "A &= D;"                              , "Logical AND A with D"                             , "B"                                  , "CC"                         , "if (D & $80) CC = LT; elif (D == 0) CC = EQ; else CC = GT;"         }, // $43
-{ "AND A",       ",#imm"       , "A &= imm;"                            , "Logical AND A with imm"                           , "None"                               , "CC"                         , "if (A & $80) CC = LT; elif (A == 0) CC = EQ; else CC = GT;"         }, // $44 AND A,#<value>
-{ "AND B",       ",#imm"       , "B &= imm;"                            , "Logical AND B with imm"                           , "B"                                  , "CC"                         , "if (B & $80) CC = LT; elif (B == 0) CC = EQ; else CC = GT;"         }, // $45 AND B,#<value>
-{ "AND C",       ",#imm"       , "C &= imm;"                            , "Logical AND C with imm"                           , "B"                                  , "CC"                         , "if (C & $80) CC = LT; elif (C == 0) CC = EQ; else CC = GT;"         }, // $46 AND C,#<value>
-{ "AND D",       ",#imm"       , "D &= imm;"                            , "Logical AND D with imm"                           , "B"                                  , "CC"                         , "if (D & $80) CC = LT; elif (D == 0) CC = EQ; else CC = GT;"         }, // $47 AND D,#<value>
-{ "AND A",       ",.+rel"      , "A &= *(rel);"                         , "Logical AND A with *(rel)"                        , "None"                               , "CC"                         , "if (A & $80) CC = LT; elif (A == 0) CC = EQ; else CC = GT;"         }, // $48 AND A,<relative>
-{ "AND B",       ",.+rel"      , "B &= *(rel);"                         , "Logical AND B with *(rel)"                        , "B"                                  , "CC"                         , "if (B & $80) CC = LT; elif (B == 0) CC = EQ; else CC = GT;"         }, // $49 AND B,<relative>
-{ "AND C",       ",.+rel"      , "C &= *(rel);"                         , "Logical AND C with *(rel)"                        , "B"                                  , "CC"                         , "if (C & $80) CC = LT; elif (C == 0) CC = EQ; else CC = GT;"         }, // $4A AND C,<relative>
-{ "AND D",       ",.+rel"      , "D &= *(rel);"                         , "Logical AND D with *(rel)"                        , "B"                                  , "CC"                         , "if (D & $80) CC = LT; elif (D == 0) CC = EQ; else CC = GT;"         }, // $4B AND D,<relative>
-{ "AND A",       ",abs"        , "A &= *(abs);"                         , "Logical AND A with *(abs)"                        , "None"                               , "CC"                         , "if (A & $80) CC = LT; elif (A == 0) CC = EQ; else CC = GT;"         }, // $4C AND A,<absolute>
-{ "AND B",       ",abs"        , "B &= *(abs);"                         , "Logical AND B with *(abs)"                        , "B"                                  , "CC"                         , "if (B & $80) CC = LT; elif (B == 0) CC = EQ; else CC = GT;"         }, // $4D AND B,<absolute>
-{ "AND C",       ",abs"        , "C &= *(abs);"                         , "Logical AND C with *(abs)"                        , "B"                                  , "CC"                         , "if (C & $80) CC = LT; elif (C == 0) CC = EQ; else CC = GT;"         }, // $4E AND C,<absolute>
-{ "AND D",       ",abs"        , "D &= *(abs);"                         , "Logical AND D with *(abs)"                        , "B"                                  , "CC"                         , "if (D & $80) CC = LT; elif (D == 0) CC = EQ; else CC = GT;"         }, // $4F AND D,<absolute>
-{ "RR A",        ""            , "A >>= 1;"                             , "Rotate right"                                     , "W, C"                               , "CC, H, V, C"                , "if (A & $80) CC = LT; elif (A == 0) CC = EQ; else CC = GT;"         }, // $50 or RRC
-{ "RR B",        ""            , "B >>= 1;"                             , "Rotate right"                                     , "B, W, C"                            , "CC, H, V, C"                , "if (B & $80) CC = LT; elif (B == 0) CC = EQ; else CC = GT;"         }, // $51 or RRC
-{ "RR C",        ""            , "C >>= 1;"                             , "Rotate right"                                     , "B, W, C"                            , "CC, H, V, C"                , "if (C & $80) CC = LT; elif (C == 0) CC = EQ; else CC = GT;"         }, // $52 or RRC
-{ "RR D",        ""            , "D >>= 1;"                             , "Rotate right"                                     , "B, W, C"                            , "CC, H, V, C"                , "if (D & $80) CC = LT; elif (D == 0) CC = EQ; else CC = GT;"         }, // $53 or RRC
-{ "LOAD A",      ",$port"      , "A = IOPORT(port);"                    , "Read peripheral port data into A"                 , "None"                               , "CC"                         , "if (A & $80) CC = LT; elif (A == 0) CC = EQ; else CC = GT;"         }, // $54
-{ "LOAD B",      ",$port"      , "B = IOPORT(port);"                    , "Read peripheral port data into B"                 , "B"                                  , "CC"                         , "if (B & $80) CC = LT; elif (B == 0) CC = EQ; else CC = GT;"         }, // $55
-{ "LOAD C",      ",$port"      , "C = IOPORT(port);"                    , "Read peripheral port data into C"                 , "B"                                  , "CC"                         , "if (C & $80) CC = LT; elif (C == 0) CC = EQ; else CC = GT;"         }, // $56
-{ "LOAD D",      ",$port"      , "D = IOPORT(port);"                    , "Read peripheral port data into D"                 , "B"                                  , "CC"                         , "if (D & $80) CC = LT; elif (D == 0) CC = EQ; else CC = GT;"         }, // $57
-{ "JUMP,ANE",    " .+rel"      , "if (A != 0) goto rel;"                , "Jump if register A not equal to zero"             , "None"                               , "None"                       , "Unchanged"                                                          }, // $58 (relative)
-{ "JUMP,BNE",    " .+rel"      , "if (B != 0) goto rel;"                , "Jump if register B not equal to zero"             , "B"                                  , "None"                       , "Unchanged"                                                          }, // $59 (relative)
-{ "JUMP,CNE",    " .+rel"      , "if (C != 0) goto rel;"                , "Jump if register C not equal to zero"             , "B"                                  , "None"                       , "Unchanged"                                                          }, // $5A (relative)
-{ "JUMP,DNE",    " .+rel"      , "if (D != 0) goto rel;"                , "Jump if register D not equal to zero"             , "B"                                  , "None"                       , "Unchanged"                                                          }, // $5B (relative)
-{ "JUMP,ANE",    " abs"        , "if (A != 0) goto abs;"                , "Jump if register A not equal to zero"             , "None"                               , "None"                       , "Unchanged"                                                          }, // $5C (absolute)
-{ "JUMP,BNE",    " abs"        , "if (B != 0) goto abs;"                , "Jump if register B not equal to zero"             , "B"                                  , "None"                       , "Unchanged"                                                          }, // $5D (absolute)
-{ "JUMP,CNE",    " abs"        , "if (C != 0) goto abs;"                , "Jump if register C not equal to zero"             , "B"                                  , "None"                       , "Unchanged"                                                          }, // $5E (absolute)
-{ "JUMP,DNE",    " abs"        , "if (D != 0) goto abs;"                , "Jump if register D not equal to zero"             , "B"                                  , "None"                       , "Unchanged"                                                          }, // $5F (absolute)
-{ "OR A,A",      ""            , "A |= A;"                              , "Logical OR A with A"                              , "None"                               , "CC"                         , "if (A & $80) CC = LT; elif (A == 0) CC = EQ; else CC = GT;"         }, // $60
-{ "OR A,B",      ""            , "A |= B;"                              , "Logical OR A with B"                              , "B"                                  , "CC"                         , "if (B & $80) CC = LT; elif (B == 0) CC = EQ; else CC = GT;"         }, // $61
-{ "OR A,C",      ""            , "A |= C;"                              , "Logical OR A with C"                              , "B"                                  , "CC"                         , "if (C & $80) CC = LT; elif (C == 0) CC = EQ; else CC = GT;"         }, // $62
-{ "OR A,D",      ""            , "A |= D;"                              , "Logical OR A with D"                              , "B"                                  , "CC"                         , "if (D & $80) CC = LT; elif (D == 0) CC = EQ; else CC = GT;"         }, // $63
-{ "OR A",        ",#imm"       , "A |= imm;"                            , "Logical OR A with imm"                            , "None"                               , "CC"                         , "if (A & $80) CC = LT; elif (A == 0) CC = EQ; else CC = GT;"         }, // $64 OR A,#<value>
-{ "OR B",        ",#imm"       , "B |= imm;"                            , "Logical OR B with imm"                            , "B"                                  , "CC"                         , "if (B & $80) CC = LT; elif (B == 0) CC = EQ; else CC = GT;"         }, // $65 OR B,#<value>
-{ "OR C",        ",#imm"       , "C |= imm;"                            , "Logical OR C with imm"                            , "B"                                  , "CC"                         , "if (C & $80) CC = LT; elif (C == 0) CC = EQ; else CC = GT;"         }, // $66 OR C,#<value>
-{ "OR D",        ",#imm"       , "D |= imm;"                            , "Logical OR D with imm"                            , "B"                                  , "CC"                         , "if (D & $80) CC = LT; elif (D == 0) CC = EQ; else CC = GT;"         }, // $67 OR D,#<value>
-{ "OR A",        ",.+rel"      , "A |= *(rel);"                         , "Logical OR A with *(rel)"                         , "None"                               , "CC"                         , "if (A & $80) CC = LT; elif (A == 0) CC = EQ; else CC = GT;"         }, // $68 OR A,<relative>
-{ "OR B",        ", +rel"      , "B |= *(rel);"                         , "Logical OR B with *(rel)"                         , "B"                                  , "CC"                         , "if (B & $80) CC = LT; elif (B == 0) CC = EQ; else CC = GT;"         }, // $69 OR B,<relative>
-{ "OR C",        ",.+rel"      , "C |= *(rel);"                         , "Logical OR C with *(rel)"                         , "B"                                  , "CC"                         , "if (C & $80) CC = LT; elif (C == 0) CC = EQ; else CC = GT;"         }, // $6A OR C,<relative>
-{ "OR D",        ",.+rel"      , "D |= *(rel);"                         , "Logical OR D with *(rel)"                         , "B"                                  , "CC"                         , "if (D & $80) CC = LT; elif (D == 0) CC = EQ; else CC = GT;"         }, // $6B OR D,<relative>
-{ "OR A",        ",abs"        , "A |= *(abs);"                         , "Logical OR A with *(abs)"                         , "None"                               , "CC"                         , "if (A & $80) CC = LT; elif (A == 0) CC = EQ; else CC = GT;"         }, // $6C OR A,<absolute>
-{ "OR B",        ",abs"        , "B |= *(abs);"                         , "Logical OR B with *(abs)"                         , "B"                                  , "CC"                         , "if (B & $80) CC = LT; elif (B == 0) CC = EQ; else CC = GT;"         }, // $6D OR B,<absolute>
-{ "OR C",        ",abs"        , "C |= *(abs);"                         , "Logical OR C with *(abs)"                         , "B"                                  , "CC"                         , "if (C & $80) CC = LT; elif (C == 0) CC = EQ; else CC = GT;"         }, // $6E OR C,<absolute>
-{ "OR D",        ",abs"        , "D |= *(abs);"                         , "Logical OR D with *(abs)"                         , "B"                                  , "CC"                         , "if (D & $80) CC = LT; elif (D == 0) CC = EQ; else CC = GT;"         }, // $6F OR D,<absolute>
-{ "LOAD A,$DATA",""            , "A = IOPORT(DATA);"                    , "Read specially decoded peripheral"                , "None"                               , "CC"                         , "if (A & $80) CC = LT; elif (A == 0) CC = EQ; else CC = GT;"         }, // $70
-{ "LOAD B,$DATA",""            , "B = IOPORT(DATA);"                    , "Read specially decoded peripheral"                , "B"                                  , "CC"                         , "if (B & $80) CC = LT; elif (B == 0) CC = EQ; else CC = GT;"         }, // $71
-{ "LOAD C,$DATA",""            , "C = IOPORT(DATA);"                    , "Read specially decoded peripheral"                , "B"                                  , "CC"                         , "if (C & $80) CC = LT; elif (C == 0) CC = EQ; else CC = GT;"         }, // $72
-{ "LOAD D,$DATA",""            , "D = IOPORT(DATA);"                    , "Read specially decoded peripheral"                , "B"                                  , "CC"                         , "if (D & $80) CC = LT; elif (D == 0) CC = EQ; else CC = GT;"         }, // $73
-{ "BIC U",       ",#imm"       , "U &= ~(imm & %01100111);"             , "Bit clear"                                        , "None"                               , "OUTPUT, IOF, UF1, UF2, STACK","Unchanged"                                                          }, // $74 BIC U,#<value> (or CLR IOF, etc.)
-{ "BIC L",       ",#imm"       , "L &= ~(imm);"                         , "Bit clear"                                        , "None"                               , "CC, H, B, W, V, LOGICOMP, C", "CC &= ~((imm & $C0) >> 6);"                                         }, // $75 BIC L,#<value> (or CLR CARRY, etc.)
-{ "OR U",        ",#imm"       , "U |= imm & %01100111;"                , "Bit set"                                          , "None"                               , "OUTPUT, IOF, UF1, UF2, STACK","Unchanged"                                                          }, // $76 OR  U,#<value> (or SET IOF, etc.)
-{ "OR L",        ",#imm"       , "L |= imm;"                            , "Bit set"                                          , "None"                               , "CC, H, B, W, V, LOGICOMP, C", "CC |= (imm & $C0) >> 6;"                                            }, // $77 OR  L,#<value> (or SET CARRY, etc.)
-{ "CALL,ANE",    " .+rel"      , "if (A != 0) gosub rel;"               , "Call if register A not equal to zero"             , "STACK"                              , "STACK"                      , "Unchanged"                                                          }, // $78 (relative)
-{ "CALL,BNE",    " .+rel"      , "if (B != 0) gosub rel;"               , "Call if register B not equal to zero"             , "STACK, B"                           , "STACK"                      , "Unchanged"                                                          }, // $79 (relative)
-{ "CALL,CNE",    " .+rel"      , "if (C != 0) gosub rel;"               , "Call if register C not equal to zero"             , "STACK, B"                           , "STACK"                      , "Unchanged"                                                          }, // $7A (relative)
-{ "CALL,DNE",    " .+rel"      , "if (D != 0) gosub rel;"               , "Call if register D not equal to zero"             , "STACK, B"                           , "STACK"                      , "Unchanged"                                                          }, // $7B (relative)
-{ "CALL,ANE",    " abs"        , "if (A != 0) gosub abs;"               , "Call if register A not equal to zero"             , "STACK"                              , "STACK"                      , "Unchanged"                                                          }, // $7C (absolute)
-{ "CALL,BNE",    " abs"        , "if (B != 0) gosub abs;"               , "Call if register B not equal to zero"             , "STACK, B"                           , "STACK"                      , "Unchanged"                                                          }, // $7D (absolute)
-{ "CALL,CNE",    " abs"        , "if (C != 0) gosub abs;"               , "Call if register C not equal to zero"             , "STACK, B"                           , "STACK"                      , "Unchanged"                                                          }, // $7E (absolute)
-{ "CALL,DNE",    " abs"        , "if (D != 0) gosub abs;"               , "Call if register D not equal to zero"             , "STACK, B"                           , "STACK"                      , "Unchanged"                                                          }, // $7F (absolute)
-{ "ADD A,A",     ""            , "A *= 2;"                              , "Add A and A, result in A"                         , "W, C"                               , "CC, H, V, C"                , "if (A & $80) CC = LT; elif (A == 0) CC = EQ; else CC = GT;"         }, // $80 (all ADD could also be ADDC). Or "A += A;"
-{ "ADD A,B",     ""            , "A += B;"                              , "Add A and B, result in A"                         , "B, W, C"                            , "CC, H, V, C"                , "if (B & $80) CC = LT; elif (B == 0) CC = EQ; else CC = GT;"         }, // $81
-{ "ADD A,C",     ""            , "A += C;"                              , "Add A and C, result in A"                         , "B, W, C"                            , "CC, H, V, C"                , "if (C & $80) CC = LT; elif (C == 0) CC = EQ; else CC = GT;"         }, // $82
-{ "ADD A,D",     ""            , "A += D;"                              , "Add A and D, result in A"                         , "B, W, C"                            , "CC, H, V, C"                , "if (D & $80) CC = LT; elif (D == 0) CC = EQ; else CC = GT;"         }, // $83
-{ "ADD A",       ",#imm"       , "A += imm;"                            , "Add A and imm, result in A"                       , "W, C"                               , "CC, H, V, C"                , "if (A & $80) CC = LT; elif (A == 0) CC = EQ; else CC = GT;"         }, // $84 ADD A,#<value>
-{ "ADD B",       ",#imm"       , "B += imm;"                            , "Add B and imm, result in B"                       , "B, W, C"                            , "CC, H, V, C"                , "if (B & $80) CC = LT; elif (B == 0) CC = EQ; else CC = GT;"         }, // $85 ADD B,#<value>
-{ "ADD C",       ",#imm"       , "C += imm;"                            , "Add C and imm, result in C"                       , "B, W, C"                            , "CC, H, V, C"                , "if (C & $80) CC = LT; elif (C == 0) CC = EQ; else CC = GT;"         }, // $86 ADD C,#<value>
-{ "ADD D",       ",#imm"       , "D += imm;"                            , "Add D and imm, result in D"                       , "B, W, C"                            , "CC, H, V, C"                , "if (D & $80) CC = LT; elif (D == 0) CC = EQ; else CC = GT;"         }, // $87 ADD D,#<value>
-{ "ADD A",       ",.+rel"      , "A += *(rel);"                         , "Add A and *(rel), result in A"                    , "W, C"                               , "CC, H, V, C"                , "if (A & $80) CC = LT; elif (A == 0) CC = EQ; else CC = GT;"         }, // $88 ADD A,<relative>
-{ "ADD B",       ",.+rel"      , "B += *(rel);"                         , "Add B and *(rel), result in B"                    , "B, W, C"                            , "CC, H, V, C"                , "if (B & $80) CC = LT; elif (B == 0) CC = EQ; else CC = GT;"         }, // $89 ADD B,<relative>
-{ "ADD C",       ",.+rel"      , "C += *(rel);"                         , "Add C and *(rel), result in C"                    , "B, W, C"                            , "CC, H, V, C"                , "if (C & $80) CC = LT; elif (C == 0) CC = EQ; else CC = GT;"         }, // $8A ADD C,<relative>
-{ "ADD D",       ",.+rel"      , "D += *(rel);"                         , "Add D and *(rel), result in D"                    , "B, W, C"                            , "CC, H, V, C"                , "if (D & $80) CC = LT; elif (D == 0) CC = EQ; else CC = GT;"         }, // $8B ADD D,<relative>
-{ "ADD A",       ",abs"        , "A += *(abs);"                         , "Add A and *(abs), result in A"                    , "W, C"                               , "CC, H, V, C"                , "if (A & $80) CC = LT; elif (A == 0) CC = EQ; else CC = GT;"         }, // $8C ADD A,<absolute>
-{ "ADD B",       ",abs"        , "B += *(abs);"                         , "Add B and *(abs), result in B"                    , "B, W, C"                            , "CC, H, V, C"                , "if (B & $80) CC = LT; elif (B == 0) CC = EQ; else CC = GT;"         }, // $8D ADD B,<absolute>
-{ "ADD C",       ",abs"        , "C += *(abs);"                         , "Add C and *(abs), result in C"                    , "B, W, C"                            , "CC, H, V, C"                , "if (C & $80) CC = LT; elif (C == 0) CC = EQ; else CC = GT;"         }, // $8E ADD C,<absolute>
-{ "ADD D",       ",abs"        , "D += *(abs);"                         , "Add D and *(abs), result in D"                    , "B, W, C"                            , "CC, H, V, C"                , "if (D & $80) CC = LT; elif (D == 0) CC = EQ; else CC = GT;"         }, // $8F ADD D,<absolute>
-{ "--------",    ""            , "?"                                    , "-"                                                , "None"                               , "None"                       , "Undefined"                                                          }, // $90
-{ "--------",    ""            , "?"                                    , "-"                                                , "None"                               , "None"                       , "Undefined"                                                          }, // $91
-{ "LOAD U,A",    ""            , "U &= %10000000; U |= (A & %01100111);", "Load U with A"                                    , "None"                               , "OUTPUT, IOF, UF1, UF2, STACK","Unchanged"                                                          }, // $92
-{ "LOAD L,A",    ""            , "L = A;"                               , "Load L with A"                                    , "None"                               , "CC, H, B, W, V, LOGICOMP, C", "CC = (imm & $C0) >> 6;"                                             }, // $93
-{ "DA A",        ""            , "A = BCD(A);"                          , "Decimal adjust"                                   , "H, C"                               , "CC"                         , "Meaningless"                                                        }, // $94
-{ "DA B",        ""            , "B = BCD(B);"                          , "Decimal adjust"                                   , "H, B, C"                            , "CC"                         , "Meaningless"                                                        }, // $95
-{ "DA C",        ""            , "C = BCD(C);"                          , "Decimal adjust"                                   , "H, B, C"                            , "CC"                         , "Meaningless"                                                        }, // $96
-{ "DA D",        ""            , "D = BCD(D);"                          , "Decimal adjust"                                   , "H, B, C"                            , "CC"                         , "Meaningless"                                                        }, // $97
-{ "JUMP,NE",     " .+rel"      , "if != goto rel;"                      , "Jump if not equal"                                , "CC"                                 , "None"                       , "Unchanged"                                                          }, // $98 (relative)
-{ "JUMP,LE",     " .+rel"      , "if <= goto rel;"                      , "Jump if less than or equal"                       , "CC"                                 , "None"                       , "Unchanged"                                                          }, // $99 (relative)
-{ "JUMP,GE",     " .+rel"      , "if >= goto rel;"                      , "Jump if greater than or equal"                    , "CC"                                 , "None"                       , "Unchanged"                                                          }, // $9A (relative)
-{ "JUMP",        " 0+zero"     , "goto zero;"                           , "Jump always"                                      , "None"                               , "None"                       , "Unchanged"                                                          }, // $9B (zero-page)
-{ "JUMP,NE",     " abs"        , "if != goto abs;"                      , "Jump if not equal"                                , "CC"                                 , "None"                       , "Unchanged"                                                          }, // $9C (absolute)
-{ "JUMP,LE",     " abs"        , "if <= goto abs;"                      , "Jump if less than or equal"                       , "CC"                                 , "None"                       , "Unchanged"                                                          }, // $9D (absolute)
-{ "JUMP,GE",     " abs"        , "if >= goto abs;"                      , "Jump if greater than or equal"                    , "CC"                                 , "None"                       , "Unchanged"                                                          }, // $9E (absolute)
-{ "JUMP (D)+",   "abs"         , "goto abs + D;"                        , "Jump always"                                      , "B"                                  , "None"                       , "Unchanged"                                                          }, // $9F (indexed)
-{ "SUB A,A",     ""            , "A -= A;"                              , "Subtract A from A, result in A"                   , "W, C"                               , "CC, H, V, C"                , "if (A & $80) CC = LT; elif (A == 0) CC = EQ; else CC = GT;"         }, // $A0 (all SUB could also be SUBB)
-{ "SUB A,B",     ""            , "A -= B;"                              , "Subtract B from A, result in A"                   , "B, W, C"                            , "CC, H, V, C"                , "if (B & $80) CC = LT; elif (B == 0) CC = EQ; else CC = GT;"         }, // $A1
-{ "SUB A,C",     ""            , "A -= C;"                              , "Subtract C from A, result in A"                   , "B, W, C"                            , "CC, H, V, C"                , "if (C & $80) CC = LT; elif (C == 0) CC = EQ; else CC = GT;"         }, // $A2
-{ "SUB A,D",     ""            , "A -= D;"                              , "Subtract D from A, result in A"                   , "B, W, C"                            , "CC, H, V, C"                , "if (D & $80) CC = LT; elif (D == 0) CC = EQ; else CC = GT;"         }, // $A3
-{ "SUB A",       ",#imm"       , "A -= imm;"                            , "Subtract imm from A, result in A"                 , "W, C"                               , "CC, H, V, C"                , "if (A & $80) CC = LT; elif (A == 0) CC = EQ; else CC = GT;"         }, // $A4 SUB A,#<value>
-{ "SUB B",       ",#imm"       , "B -= imm;"                            , "Subtract imm from B, result in B"                 , "B, W, C"                            , "CC, H, V, C"                , "if (B & $80) CC = LT; elif (B == 0) CC = EQ; else CC = GT;"         }, // $A5 SUB B,#<value>
-{ "SUB C",       ",#imm"       , "C -= imm;"                            , "Subtract imm from C, result in C"                 , "B, W, C"                            , "CC, H, V, C"                , "if (C & $80) CC = LT; elif (C == 0) CC = EQ; else CC = GT;"         }, // $A6 SUB C,#<value>
-{ "SUB D",       ",#imm"       , "D -= imm;"                            , "Subtract imm from D, result in D"                 , "B, W, C"                            , "CC, H, V, C"                , "if (D & $80) CC = LT; elif (D == 0) CC = EQ; else CC = GT;"         }, // $A7 SUB D,#<value>
-{ "SUB A",       ",.+rel"      , "A -= *(rel);"                         , "Subtract *(rel) from A, result in A"              , "W, C"                               , "CC, H, V, C"                , "if (A & $80) CC = LT; elif (A == 0) CC = EQ; else CC = GT;"         }, // $A8 SUB A,<relative>
-{ "SUB B",       ",.+rel"      , "B -= *(rel);"                         , "Subtract *(rel) from B, result in B"              , "B, W, C"                            , "CC, H, V, C"                , "if (B & $80) CC = LT; elif (B == 0) CC = EQ; else CC = GT;"         }, // $A9 SUB B,<relative>
-{ "SUB C",       ",.+rel"      , "C -= *(rel);"                         , "Subtract *(rel) from C, result in C"              , "B, W, C"                            , "CC, H, V, C"                , "if (C & $80) CC = LT; elif (C == 0) CC = EQ; else CC = GT;"         }, // $AA SUB C,<relative>
-{ "SUB D",       ",.+rel"      , "D -= *(rel);"                         , "Subtract *(rel) from D, result in D"              , "B, W, C"                            , "CC, H, V, C"                , "if (D & $80) CC = LT; elif (D == 0) CC = EQ; else CC = GT;"         }, // $AB SUB D,<relative>
-{ "SUB A",       ",abs"        , "A -= *(abs);"                         , "Subtract *(abs) from A, result in A"              , "W, C"                               , "CC, H, V, C"                , "if (A & $80) CC = LT; elif (A == 0) CC = EQ; else CC = GT;"         }, // $AC SUB A,<absolute>
-{ "SUB B",       ",abs"        , "B -= *(abs);"                         , "Subtract *(abs) from B, result in B"              , "B, W, C"                            , "CC, H, V, C"                , "if (B & $80) CC = LT; elif (B == 0) CC = EQ; else CC = GT;"         }, // $AD SUB B,<absolute>
-{ "SUB C",       ",abs"        , "C -= *(abs);"                         , "Subtract *(abs) from C, result in C"              , "B, W, C"                            , "CC, H, V, C"                , "if (C & $80) CC = LT; elif (C == 0) CC = EQ; else CC = GT;"         }, // $AE SUB C,<absolute>
-{ "SUB D",       ",abs"        , "D -= *(abs);"                         , "Subtract *(abs) from D, result in D"              , "B, W, C"                            , "CC, H, V, C"                , "if (D & $80) CC = LT; elif (D == 0) CC = EQ; else CC = GT;"         }, // $AF SUB D,<absolute>
-{ "LOAD $CTRL,A",""            , "IOPORT(CTRL) = A;"                    , "Write to specially decoded peripheral"            , "None"                               , "None"                       , "Unchanged"                                                          }, // $B0
-{ "LOAD $CTRL,B",""            , "IOPORT(CTRL) = B;"                    , "Write to specially decoded peripheral"            , "B"                                  , "None"                       , "Unchanged"                                                          }, // $B1
-{ "LOAD $CTRL,C",""            , "IOPORT(CTRL) = C;"                    , "Write to specially decoded peripheral"            , "B"                                  , "None"                       , "Unchanged"                                                          }, // $B2
-{ "LOAD $CTRL,D",""            , "IOPORT(CTRL) = D;"                    , "Write to specially decoded peripheral"            , "B"                                  , "None"                       , "Unchanged"                                                          }, // $B3
-{ "TEST U",      ",#imm"       , "compare (U & imm) against imm;"       , "Test bits"                                        , "INPUT, OUTPUT, IOF, UF1, UF2, STACK", "CC"                         , "CC = (PSU & imm == imm) ? EQ : LT;"                                 }, // $B4 TEST U,#<value> (or TEST IOF, etc.)
-{ "TEST L",      ",#imm"       , "compare (L & imm) against imm;"       , "Test bits"                                        , "CC, H, B, W, V, LOGICOMP, C"        , "CC"                         , "CC = (PSL & imm == imm) ? EQ : LT;"                                 }, // $B5 TEST L,#<value> (or TEST CARRY, etc.)
-{ "--------",    ""            , "?"                                    , "-"                                                , "None"                               , "None"                       , "Undefined"                                                          }, // $B6
-{ "--------",    ""            , "?"                                    , "-"                                                , "None"                               , "None"                       , "Undefined"                                                          }, // $B7
-{ "CALL,NE",     " .+rel"      , "if != gosub rel;"                     , "Call if not equal"                                , "STACK, CC"                          , "STACK"                      , "Unchanged"                                                          }, // $B8 (relative)
-{ "CALL,LE",     " .+rel"      , "if <= gosub rel;"                     , "Call if less than or equal"                       , "STACK, CC"                          , "STACK"                      , "Unchanged"                                                          }, // $B9 (relative)
-{ "CALL,GE",     " .+rel"      , "if >= gosub rel;"                     , "Call if greater than or equal"                    , "STACK, CC"                          , "STACK"                      , "Unchanged"                                                          }, // $BA (relative)
-{ "CALL",        " 0+zero"     , "gosub zero;"                          , "Call always"                                      , "STACK"                              , "STACK"                      , "Unchanged"                                                          }, // $BB (zero-page)
-{ "CALL,NE",     " abs"        , "if != gosub abs;"                     , "Call if not equal"                                , "STACK, CC"                          , "STACK"                      , "Unchanged"                                                          }, // $BC (absolute)
-{ "CALL,LE",     " abs"        , "if <= gosub abs;"                     , "Call if less than or equal"                       , "STACK, CC"                          , "STACK"                      , "Unchanged"                                                          }, // $BD (absolute)
-{ "CALL,GE",     " abs"        , "if >= gosub abs;"                     , "Call if greater than or equal"                    , "STACK, CC"                          , "STACK"                      , "Unchanged"                                                          }, // $BE (absolute)
-{ "CALL (D)+",   "abs"         , "gosub abs + D;"                       , "Call always"                                      , "STACK, B"                           , "STACK"                      , "Unchanged"                                                          }, // $BF (indexed)
-{ "NOP",         ""            , ";"                                    , "No operation"                                     , "None"                               , "None"                       , "Unchanged"                                                          }, // $C0
-{ "LOAD B,A",    ""            , "B = A;"                               , "Load B with A"                                    , "B"                                  , "CC"                         , "if (A & $80) CC = LT; elif (A == 0) CC = EQ; else CC = GT;"         }, // $C1
-{ "LOAD C,A",    ""            , "C = A;"                               , "Load C with A"                                    , "B"                                  , "CC"                         , "if (A & $80) CC = LT; elif (A == 0) CC = EQ; else CC = GT;"         }, // $C2
-{ "LOAD D,A",    ""            , "D = A;"                               , "Load D with A"                                    , "B"                                  , "CC"                         , "if (A & $80) CC = LT; elif (A == 0) CC = EQ; else CC = GT;"         }, // $C3
-{ "--------",    ""            , "?"                                    , "-"                                                , "None"                               , "None"                       , "Undefined"                                                          }, // $C4
-{ "--------",    ""            , "?"                                    , "-"                                                , "None"                               , "None"                       , "Undefined"                                                          }, // $C5
-{ "--------",    ""            , "?"                                    , "-"                                                , "None"                               , "None"                       , "Undefined"                                                          }, // $C6
-{ "--------",    ""            , "?"                                    , "-"                                                , "None"                               , "None"                       , "Undefined"                                                          }, // $C7
-{ "LOAD A",      "LOAD .+rel,A", "*(rel) = A;"                          , "Load *(rel) with A"                               , "None"                               , "None"                       , "Unchanged"                                                          }, // $C8 LOAD <relative>,A
-{ "LOAD B",      "LOAD .+rel,B", "*(rel) = B;"                          , "Load *(rel) with B"                               , "B"                                  , "None"                       , "Unchanged"                                                          }, // $C9 LOAD <relative>,B
-{ "LOAD C",      "LOAD .+rel,C", "*(rel) = C;"                          , "Load *(rel) with C"                               , "B"                                  , "None"                       , "Unchanged"                                                          }, // $CA LOAD <relative>,C
-{ "LOAD D",      "LOAD .+rel,D", "*(rel) = D;"                          , "Load *(rel) with D"                               , "B"                                  , "None"                       , "Unchanged"                                                          }, // $CB LOAD <relative>,D
-{ "LOAD A",      "LOAD abs,A"  , "*(abs) = A;"                          , "Load *(abs) with A"                               , "None"                               , "None"                       , "Unchanged"                                                          }, // $CC LOAD <absolute>,A
-{ "LOAD B",      "LOAD abs,B"  , "*(abs) = B;"                          , "Load *(abs) with B"                               , "B"                                  , "None"                       , "Unchanged"                                                          }, // $CD LOAD <absolute>,B
-{ "LOAD C",      "LOAD abs,C"  , "*(abs) = C;"                          , "Load *(abs) with C"                               , "B"                                  , "None"                       , "Unchanged"                                                          }, // $CE LOAD <absolute>,C
-{ "LOAD D",      "LOAD abs,D"  , "*(abs) = D;"                          , "Load *(abs) with D"                               , "B"                                  , "None"                       , "Unchanged"                                                          }, // $CF LOAD <absolute>,D
-{ "RL A",        ""            , "A <<= 1;"                             , "Rotate left"                                      , "W, C"                               , "H, V, C"                    , "if (A & $80) CC = LT; elif (A == 0) CC = EQ; else CC = GT;"         }, // $D0 or RLC
-{ "RL B",        ""            , "B <<= 1;"                             , "Rotate left"                                      , "B, W, C"                            , "H, V, C"                    , "if (B & $80) CC = LT; elif (B == 0) CC = EQ; else CC = GT;"         }, // $D1 or RLC
-{ "RL C",        ""            , "C <<= 1;"                             , "Rotate left"                                      , "B, W, C"                            , "H, V, C"                    , "if (C & $80) CC = LT; elif (C == 0) CC = EQ; else CC = GT;"         }, // $D2 or RLC
-{ "RL D",        ""            , "D <<= 1;"                             , "Rotate left"                                      , "B, W, C"                            , "H, V, C"                    , "if (D & $80) CC = LT; elif (D == 0) CC = EQ; else CC = GT;"         }, // $D3 or RLC
-{ "LOAD A",      "LOAD $port,A", "IOPORT(port) = A;"                    , "Write peripheral port data from A"                , "None"                               , "None"                       , "Unchanged"                                                          }, // $D4 LOAD $<port>,A
-{ "LOAD B",      "LOAD $port,B", "IOPORT(port) = B;"                    , "Write peripheral port data from B"                , "B"                                  , "None"                       , "Unchanged"                                                          }, // $D5 LOAD $<port>,B
-{ "LOAD C",      "LOAD $port,C", "IOPORT(port) = C;"                    , "Write peripheral port data from C"                , "B"                                  , "None"                       , "Unchanged"                                                          }, // $D6 LOAD $<port>,C
-{ "LOAD D",      "LOAD $port,D", "IOPORT(port) = D;"                    , "Write peripheral port data from D"                , "B"                                  , "None"                       , "Unchanged"                                                          }, // $D7 LOAD $<port>,D
-{ "INCJ,NE A",   ",.+rel"      , "if (++A != 0) goto rel;"              , "Increment A and jump if not equal to zero"        , "None"                               , "None"                       , "Unchanged"                                                          }, // $D8 (relative) (or INC A)
-{ "INCJ,NE B",   ",.+rel"      , "if (++B != 0) goto rel;"              , "Increment B and jump if not equal to zero"        , "B"                                  , "None"                       , "Unchanged"                                                          }, // $D9 (relative) (or INC B)
-{ "INCJ,NE C",   ",.+rel"      , "if (++C != 0) goto rel;"              , "Increment C and jump if not equal to zero"        , "B"                                  , "None"                       , "Unchanged"                                                          }, // $DA (relative) (or INC C)
-{ "INCJ,NE D",   ",.+rel"      , "if (++D != 0) goto rel;"              , "Increment D and jump if not equal to zero"        , "B"                                  , "None"                       , "Unchanged"                                                          }, // $DB (relative) (or INC D)
-{ "INCJ,NE A",   ",abs"        , "if (++A != 0) goto abs;"              , "Increment A and jump if not equal to zero"        , "None"                               , "None"                       , "Unchanged"                                                          }, // $DC (absolute) (or INC A)
-{ "INCJ,NE B",   ",abs"        , "if (++B != 0) goto abs;"              , "Increment B and jump if not equal to zero"        , "B"                                  , "None"                       , "Unchanged"                                                          }, // $DD (absolute) (or INC B)
-{ "INCJ,NE C",   ",abs"        , "if (++C != 0) goto abs;"              , "Increment C and jump if not equal to zero"        , "B"                                  , "None"                       , "Unchanged"                                                          }, // $DE (absolute) (or INC C)
-{ "INCJ,NE D",   ",abs"        , "if (++D != 0) goto abs;"              , "Increment D and jump if not equal to zero"        , "B"                                  , "None"                       , "Unchanged"                                                          }, // $DF (absolute) (or INC D)
-{ "COMP A,A",    ""            , "CC = EQ;"                             , "Compare A against A"                              , "LOGICOMP"                           , "CC"                         , "CC = EQ;"                                                           }, // $E0
-{ "COMP A,B",    ""            , "compare A against B;"                 , "Compare A against B"                              , "B, LOGICOMP"                        , "CC"                         , "if (A > B) CC = GT; elif (A < B) CC = LT; else CC = EQ;"            }, // $E1
-{ "COMP A,C",    ""            , "compare A against C;"                 , "Compare A against C"                              , "B, LOGICOMP"                        , "CC"                         , "if (A > C) CC = GT; elif (A < C) CC = LT; else CC = EQ;"            }, // $E2
-{ "COMP A,D",    ""            , "compare A against D;"                 , "Compare A against D"                              , "B, LOGICOMP"                        , "CC"                         , "if (A > D) CC = GT; elif (A < D) CC = LT; else CC = EQ;"            }, // $E3
-{ "COMP A",      ",#imm"       , "compare A against imm;"               , "Compare A against imm"                            , "LOGICOMP"                           , "CC"                         , "if (A > imm) CC = GT; elif (A < imm) CC = LT; else CC = EQ;"        }, // $E4 COMP A,#<value>
-{ "COMP B",      ",#imm"       , "compare B against imm;"               , "Compare B against imm"                            , "B, LOGICOMP"                        , "CC"                         , "if (B > imm) CC = GT; elif (B < imm) CC = LT; else CC = EQ;"        }, // $E5 COMP B,#<value>
-{ "COMP C",      ",#imm"       , "compare C against imm;"               , "Compare C against imm"                            , "B, LOGICOMP"                        , "CC"                         , "if (C > imm) CC = GT; elif (C < imm) CC = LT; else CC = EQ;"        }, // $E6 COMP C,#<value>
-{ "COMP D",      ",#imm"       , "compare D against imm;"               , "Compare D against imm"                            , "B, LOGICOMP"                        , "CC"                         , "if (D > imm) CC = GT; elif (D < imm) CC = LT; else CC = EQ;"        }, // $E7 COMP D,#<value>
-{ "COMP A",      ",.+rel"      , "compare A against *(rel);"            , "Compare A against *(rel)"                         , "LOGICOMP"                           , "CC"                         , "if (A > *(rel)) CC = GT; elif (A < *(rel)) CC = LT; else CC = EQ;"  }, // $E8 COMP A,<relative>
-{ "COMP B",      ",.+rel"      , "compare B against *(rel);"            , "Compare B against *(rel)"                         , "B, LOGICOMP"                        , "CC"                         , "if (B > *(rel)) CC = GT; elif (B < *(rel)) CC = LT; else CC = EQ;"  }, // $E9 COMP B,<relative>
-{ "COMP C",      ",.+rel"      , "compare C against *(rel);"            , "Compare C against *(rel)"                         , "B, LOGICOMP"                        , "CC"                         , "if (C > *(rel)) CC = GT; elif (C < *(rel)) CC = LT; else CC = EQ;"  }, // $EA COMP C,<relative>
-{ "COMP D",      ",.+rel"      , "compare D against *(rel);"            , "Compare D against *(rel)"                         , "B, LOGICOMP"                        , "CC"                         , "if (D > *(rel)) CC = GT; elif (D < *(rel)) CC = LT; else CC = EQ;"  }, // $EB COMP D,<relative>
-{ "COMP A",      ",abs"        , "compare A against *(abs);"            , "Compare A against *(abs)"                         , "LOGICOMP"                           , "CC"                         , "if (A > *(abs)) CC = GT; elif (A < *(abs)) CC = LT; else CC = EQ;"  }, // $EC COMP A,<absolute>
-{ "COMP B",      ",abs"        , "compare B against *(abs);"            , "Compare B against *(abs)"                         , "B, LOGICOMP"                        , "CC"                         , "if (B > *(abs)) CC = GT; elif (B < *(abs)) CC = LT; else CC = EQ;"  }, // $ED COMP B,<absolute>
-{ "COMP C",      ",abs"        , "compare C against *(abs);"            , "Compare C against *(abs)"                         , "B, LOGICOMP"                        , "CC"                         , "if (C > *(abs)) CC = GT; elif (C < *(abs)) CC = LT; else CC = EQ;"  }, // $EE COMP C,<absolute>
-{ "COMP D",      ",abs"        , "compare D against *(abs);"            , "Compare D against *(abs)"                         , "B, LOGICOMP"                        , "CC"                         , "if (D > *(abs)) CC = GT; elif (D < *(abs)) CC = LT; else CC = EQ;"  }, // $EF COMP D,<absolute>
-{ "LOAD $DATA,A",""            , "IOPORT(DATA) = A;"                    , "Write to specially decoded peripheral"            , "None"                               , "None"                       , "Unchanged"                                                          }, // $F0
-{ "LOAD $DATA,B",""            , "IOPORT(DATA) = B;"                    , "Write to specially decoded peripheral"            , "B"                                  , "None"                       , "Unchanged"                                                          }, // $F1
-{ "LOAD $DATA,C",""            , "IOPORT(DATA) = C;"                    , "Write to specially decoded peripheral"            , "B"                                  , "None"                       , "Unchanged"                                                          }, // $F2
-{ "LOAD $DATA,D",""            , "IOPORT(DATA) = D;"                    , "Write to specially decoded peripheral"            , "B"                                  , "None"                       , "Unchanged"                                                          }, // $F3
-{ "TEST A",      ",#imm"       , "CC = (A & imm == imm) ? EQ : LT;"     , "Test bits imm of A"                               , "None"                               , "CC"                         , "CC = (A & imm == imm) ? EQ : LT;"                                   }, // $F4 TEST A,#<value>
-{ "TEST B",      ",#imm"       , "CC = (B & imm == imm) ? EQ : LT;"     , "Test bits imm of B"                               , "B"                                  , "CC"                         , "CC = (B & imm == imm) ? EQ : LT;"                                   }, // $F5 TEST B,#<value>
-{ "TEST C",      ",#imm"       , "CC = (C & imm == imm) ? EQ : LT;"     , "Test bits imm of C"                               , "B"                                  , "CC"                         , "CC = (C & imm == imm) ? EQ : LT;"                                   }, // $F6 TEST C,#<value>
-{ "TEST D",      ",#imm"       , "CC = (D & imm == imm) ? EQ : LT;"     , "Test bits imm of D"                               , "B"                                  , "CC"                         , "CC = (D & imm == imm) ? EQ : LT;"                                   }, // $F7 TEST D,#<value>
-{ "DECJ,NE A",   ",.+rel"      , "if (--A != 0) goto rel;"              , "Decrement A and jump if not equal to zero"        , "None"                               , "None"                       , "Unchanged"                                                          }, // $F8 (relative) (or DEC A)
-{ "DECJ,NE B",   ",.+rel"      , "if (--B != 0) goto rel;"              , "Decrement B and jump if not equal to zero"        , "B"                                  , "None"                       , "Unchanged"                                                          }, // $F9 (relative) (or DEC B)
-{ "DECJ,NE C",   ",.+rel"      , "if (--C != 0) goto rel;"              , "Decrement C and jump if not equal to zero"        , "B"                                  , "None"                       , "Unchanged"                                                          }, // $FA (relative) (or DEC C)
-{ "DECJ,NE D",   ",.+rel"      , "if (--D != 0) goto rel;"              , "Decrement D and jump if not equal to zero"        , "B"                                  , "None"                       , "Unchanged"                                                          }, // $FB (relative) (or DEC D)
-{ "DECJ,NE A",   ",abs"        , "if (--A != 0) goto abs;"              , "Decrement A and jump if not equal to zero"        , "None"                               , "None"                       , "Unchanged"                                                          }, // $FC (absolute) (or DEC A)
-{ "DECJ,NE B",   ",abs"        , "if (--B != 0) goto abs;"              , "Decrement B and jump if not equal to zero"        , "B"                                  , "None"                       , "Unchanged"                                                          }, // $FD (absolute) (or DEC B)
-{ "DECJ,NE C",   ",abs"        , "if (--C != 0) goto abs;"              , "Decrement C and jump if not equal to zero"        , "B"                                  , "None"                       , "Unchanged"                                                          }, // $FE (absolute) (or DEC C)
-{ "DECJ,NE D",   ",abs"        , "if (--D != 0) goto abs;"              , "Decrement D and jump if not equal to zero"        , "B"                                  , "None"                       , "Unchanged"                                                          }, // $FF (absolute) (or DEC D)
-}, {
-// New CALM format
-{ "MOVE r0,r0"     , "", ";"                                    , "Move R0 into R0"                                  , "None"                               , "CC"                         , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"       }, // $00
-{ "MOVE r1,r0"     , "", "r0 = r1;"                             , "Move R1 into R0"                                  , "B"                                  , "CC"                         , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"       }, // $01
-{ "MOVE r2,r0"     , "", "r0 = r2;"                             , "Move R2 into R0"                                  , "B"                                  , "CC"                         , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"       }, // $02
-{ "MOVE r3,r0"     , "", "r0 = r3;"                             , "Move R3 into R0"                                  , "B"                                  , "CC"                         , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"       }, // $03
-{ "MOVE #imm,r0"   , "", "r0 = imm;"                            , "Move imm into R0"                                 , "None"                               , "CC"                         , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"       }, // $04
-{ "MOVE #imm,r1"   , "", "r1 = imm;"                            , "Move imm into R1"                                 , "B"                                  , "CC"                         , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"       }, // $05
-{ "MOVE #imm,r2"   , "", "r2 = imm;"                            , "Move imm into R2"                                 , "B"                                  , "CC"                         , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"       }, // $06
-{ "MOVE #imm,r3"   , "", "r3 = imm;"                            , "Move imm into R3"                                 , "B"                                  , "CC"                         , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"       }, // $07
-{ "MOVE R^rel,r0"  , "", "r0 = *(rel);"                         , "Move *rel into R0"                                , "None"                               , "CC"                         , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"       }, // $08
-{ "MOVE R^rel,r1"  , "", "r1 = *(rel);"                         , "Move *rel into R1"                                , "B"                                  , "CC"                         , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"       }, // $09
-{ "MOVE R^rel,r2"  , "", "r2 = *(rel);"                         , "Move *rel into R2"                                , "B"                                  , "CC"                         , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"       }, // $0A
-{ "MOVE R^rel,r3"  , "", "r3 = *(rel);"                         , "Move *rel into R3"                                , "B"                                  , "CC"                         , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"       }, // $0B
-{ "MOVE U^abs,r0"  , "", "r0 = *(abs);"                         , "Move *abs into R0"                                , "None"                               , "CC"                         , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"       }, // $0C
-{ "MOVE U^abs,r1"  , "", "r1 = *(abs);"                         , "Move *abs into R1"                                , "B"                                  , "CC"                         , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"       }, // $0D
-{ "MOVE U^abs,r2"  , "", "r2 = *(abs);"                         , "Move *abs into R2"                                , "B"                                  , "CC"                         , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"       }, // $0E
-{ "MOVE U^abs,r3"  , "", "r3 = *(abs);"                         , "Move *abs into R3"                                , "B"                                  , "CC"                         , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"       }, // $0F
-{ "MOVE U^abs,PSL" , "", "PSL = *(abs);"                        , "Move *abs into PSL"                               , "None"                               , "CC, H, B, W, V, LOGICOMP, C", "CC = (*(abs) & $C0) >> 6;"                                          }, // $10 2560-B only
-{ "MOVE PSL,U^abs" , "", "*(abs) = PSL;"                        , "Move PSL into *abs"                               , "CC, H, B, W, V, LOGICOMP, C"        , "None"                       , "Undefined"                                                          }, // $11 2560-B only
-{ "MOVE PSU,r0"    , "", "r0 = PSU;"                            , "Move PSU into R0"                                 , "INPUT, OUTPUT, IOF, UF1, UF2, SP"   , "CC"                         , "if (INPUT) CC = LT; elif (PSU == 0) CC = EQ; else CC = GT;"         }, // $12
-{ "MOVE PSL,r0"    , "", "r0 = PSL;"                            , "Move PSL into R0"                                 , "CC, H, B, W, V, LOGICOMP, C"        , "CC"                         , "if (CC == LT || CC == UN) CC = LT; elif (PSL == 0) CC = EQ; else CC = GT;" }, // $13
-{ "RET,EQ"         , "", "if == return;"                        , "Return if EQ true"                                , "SP, CC"                             , "SP"                         , "Unchanged"                                                          }, // $14
-{ "RET,GT"         , "", "if > return;"                         , "Return if GT true"                                , "SP, CC"                             , "SP"                         , "Unchanged"                                                          }, // $15
-{ "RET,LT"         , "", "if < return;"                         , "Return if LT true"                                , "SP, CC"                             , "SP"                         , "Unchanged"                                                          }, // $16
-{ "RET"            , "", "return;"                              , "Return"                                           , "SP"                                 , "SP"                         , "Unchanged"                                                          }, // $17
-{ "JUMP,EQ R^rel"  , "", "if == goto rel;"                      , "Jump if EQ true"                                  , "CC"                                 , "None"                       , "Unchanged"                                                          }, // $18
-{ "JUMP,GT R^rel"  , "", "if > goto rel;"                       , "Jump if GT true"                                  , "CC"                                 , "None"                       , "Unchanged"                                                          }, // $19
-{ "JUMP,LT R^rel"  , "", "if < goto rel;"                       , "Jump if LT true"                                  , "CC"                                 , "None"                       , "Unchanged"                                                          }, // $1A
-{ "JUMP R^rel"     , "", "goto rel;"                            , "Jump"                                             , "None"                               , "None"                       , "Unchanged"                                                          }, // $1B
-{ "JUMP,EQ U^abs"  , "", "if == goto abs;"                      , "Jump if EQ true"                                  , "CC"                                 , "None"                       , "Unchanged"                                                          }, // $1C
-{ "JUMP,GT U^abs"  , "", "if > goto abs;"                       , "Jump if GT true"                                  , "CC"                                 , "None"                       , "Unchanged"                                                          }, // $1D
-{ "JUMP,LT U^abs"  , "", "if < goto abs;"                       , "Jump if LT true"                                  , "CC"                                 , "None"                       , "Unchanged"                                                          }, // $1E
-{ "JUMP U^abs"     , "", "goto abs;"                            , "Jump"                                             , "None"                               , "None"                       , "Unchanged"                                                          }, // $1F
-{ "CLR r0"         , "", "r0 = 0;"                              , "Clear R0"                                         , "None"                               , "CC"                         , "CC = EQ;"                                                           }, // $20
-{ "XOR r1,r0"      , "", "r0 ^= r1;"                            , "Exclusive OR R1 with R0"                          , "B"                                  , "CC"                         , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"       }, // $21
-{ "XOR r2,r0"      , "", "r0 ^= r2;"                            , "Exclusive OR R2 with R0"                          , "B"                                  , "CC"                         , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"       }, // $22
-{ "XOR r3,r0"      , "", "r0 ^= r3;"                            , "Exclusive OR R3 with R0"                          , "B"                                  , "CC"                         , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"       }, // $23
-{ "XOR #imm,r0"    , "", "r0 ^= imm;"                           , "Exclusive OR imm with R0"                         , "None"                               , "CC"                         , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"       }, // $24
-{ "XOR #imm,r1"    , "", "r1 ^= imm;"                           , "Exclusive OR imm with R0"                         , "B"                                  , "CC"                         , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"       }, // $25
-{ "XOR #imm,r2"    , "", "r2 ^= imm;"                           , "Exclusive OR imm with R0"                         , "B"                                  , "CC"                         , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"       }, // $26
-{ "XOR #imm,r3"    , "", "r3 ^= imm;"                           , "Exclusive OR imm with R0"                         , "B"                                  , "CC"                         , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"       }, // $27
-{ "XOR R^rel,r0"   , "", "r0 ^= *(rel);"                        , "Exclusive OR r0 with *rel"                        , "None"                               , "CC"                         , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"       }, // $28
-{ "XOR R^rel,r1"   , "", "r1 ^= *(rel);"                        , "Exclusive OR r1 with *rel"                        , "B"                                  , "CC"                         , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"       }, // $29
-{ "XOR R^rel,r2"   , "", "r2 ^= *(rel);"                        , "Exclusive OR r2 with *rel"                        , "B"                                  , "CC"                         , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"       }, // $2A
-{ "XOR R^rel,r3"   , "", "r3 ^= *(rel);"                        , "Exclusive OR r3 with *rel"                        , "B"                                  , "CC"                         , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"       }, // $2B
-{ "XOR r0^abs,r0"  , "", "r0 ^= *(abs);"                        , "Exclusive OR r0 with *abs"                        , "None"                               , "CC"                         , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"       }, // $2C
-{ "XOR r1^abs,r1"  , "", "r1 ^= *(abs);"                        , "Exclusive OR r1 with *abs"                        , "B"                                  , "CC"                         , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"       }, // $2D
-{ "XOR r2^abs,r2"  , "", "r2 ^= *(abs);"                        , "Exclusive OR r2 with *abs"                        , "B"                                  , "CC"                         , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"       }, // $2E
-{ "XOR r3^abs,r3"  , "", "r3 ^= *(abs);"                        , "Exclusive OR r3 with *abs"                        , "B"                                  , "CC"                         , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"       }, // $2F
-{ "MOVE $CTRL,r0"  , "", "r0 = IOPORT(CTRL);"                   , "Move from control port into R0"                   , "None"                               , "CC"                         , "if (IOPORT(CTRL) & $80) CC = LT; elif (IOPORT(CTRL) == 0) CC = EQ; else CC = GT;" }, // $30
-{ "MOVE $CTRL,r1"  , "", "r1 = IOPORT(CTRL);"                   , "Move from control port into R1"                   , "B"                                  , "CC"                         , "if (IOPORT(CTRL) & $80) CC = LT; elif (IOPORT(CTRL) == 0) CC = EQ; else CC = GT;" }, // $31
-{ "MOVE $CTRL,r2"  , "", "r2 = IOPORT(CTRL);"                   , "Move from control port into R2"                   , "B"                                  , "CC"                         , "if (IOPORT(CTRL) & $80) CC = LT; elif (IOPORT(CTRL) == 0) CC = EQ; else CC = GT;" }, // $32
-{ "MOVE $CTRL,r3"  , "", "r3 = IOPORT(CTRL);"                   , "Move from control port into R3"                   , "B"                                  , "CC"                         , "if (IOPORT(CTRL) & $80) CC = LT; elif (IOPORT(CTRL) == 0) CC = EQ; else CC = GT;" }, // $33
-{ "RETI,EQ"        , "", "if == { PSU &= ~PSU_IOF; return; }"   , "Return and clear interrupt mask if EQ true"       , "SP, CC"                             , "IOF, SP"                    , "Unchanged"                                                          }, // $34
-{ "RETI,GT"        , "", "if > { PSU &= ~PSU_IOF; return; }"    , "Return and clear interrupt mask if GT true"       , "SP, CC"                             , "IOF, SP"                    , "Unchanged"                                                          }, // $35
-{ "RETI,LT"        , "", "if < { PSU &= ~PSU_IOF; return; }"    , "Return and clear interrupt mask if LT true"       , "SP, CC"                             , "IOF, SP"                    , "Unchanged"                                                          }, // $36
-{ "RETI"           , "", "PSU &= ~PSU_IOF; return;"             , "Return and clear interrupt mask"                  , "SP"                                 , "IOF, SP"                    , "Unchanged"                                                          }, // $37
-{ "CALL,EQ R^rel"  , "", "if == gosub rel;"                     , "Call if EQ true"                                  , "SP, CC"                             , "SP"                         , "Unchanged"                                                          }, // $38
-{ "CALL,GT R^rel"  , "", "if > gosub rel;"                      , "Call if GT true"                                  , "SP, CC"                             , "SP"                         , "Unchanged"                                                          }, // $39
-{ "CALL,LT R^rel"  , "", "if < gosub rel;"                      , "Call if LT true"                                  , "SP, CC"                             , "SP"                         , "Unchanged"                                                          }, // $3A
-{ "CALL R^rel"     , "", "gosub rel;"                           , "Call"                                             , "SP"                                 , "SP"                         , "Unchanged"                                                          }, // $3B
-{ "CALL,EQ U^abs"  , "", "if == gosub abs;"                     , "Call if EQ true"                                  , "SP, CC"                             , "SP"                         , "Unchanged"                                                          }, // $3C
-{ "CALL,GT U^abs"  , "", "if > gosub abs;"                      , "Call if GT true"                                  , "SP, CC"                             , "SP"                         , "Unchanged"                                                          }, // $3D
-{ "CALL,LT U^abs"  , "", "if < gosub abs;"                      , "Call if LT true"                                  , "SP, CC"                             , "SP"                         , "Unchanged"                                                          }, // $3E
-{ "CALL U^abs"     , "", "gosub abs;"                           , "Call"                                             , "SP"                                 , "SP"                         , "Unchanged"                                                          }, // $3F
-{ "HALT"           , "", "for (;;);"                            , "Halt"                                             , "None"                               , "None"                       , "Unchanged"                                                          }, // $40 (could also be WAIT)
-{ "AND r1,r0"      , "", "r0 &= r1;"                            , "Logical AND r1 with r0"                           , "B"                                  , "CC"                         , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"       }, // $41
-{ "AND r2,r0"      , "", "r0 &= r2;"                            , "Logical AND r2 with r0"                           , "B"                                  , "CC"                         , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"       }, // $42
-{ "AND r3,r0"      , "", "r0 &= r3;"                            , "Logical AND r3 with r0"                           , "B"                                  , "CC"                         , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"       }, // $43
-{ "AND #imm,r0"    , "", "r0 &= imm;"                           , "Logical AND imm with r0"                          , "None"                               , "CC"                         , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"       }, // $44
-{ "AND #imm,r1"    , "", "r1 &= imm;"                           , "Logical AND imm with r1"                          , "B"                                  , "CC"                         , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"       }, // $45
-{ "AND #imm,r2"    , "", "r2 &= imm;"                           , "Logical AND imm with r2"                          , "B"                                  , "CC"                         , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"       }, // $46
-{ "AND #imm,r3"    , "", "r3 &= imm;"                           , "Logical AND imm with r3"                          , "B"                                  , "CC"                         , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"       }, // $47
-{ "AND R^rel,r0"   , "", "r0 &= *(rel);"                        , "Logical AND *rel with r0"                         , "None"                               , "CC"                         , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"       }, // $48
-{ "AND R^rel,r1"   , "", "r1 &= *(rel);"                        , "Logical AND *rel with r1"                         , "B"                                  , "CC"                         , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"       }, // $49
-{ "AND R^rel,r2"   , "", "r2 &= *(rel);"                        , "Logical AND *rel with r2"                         , "B"                                  , "CC"                         , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"       }, // $4A
-{ "AND R^rel,r3"   , "", "r3 &= *(rel);"                        , "Logical AND *rel with r3"                         , "B"                                  , "CC"                         , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"       }, // $4B
-{ "AND U^abs,r0"   , "", "r0 &= *(abs);"                        , "Logical AND *abs with r0"                         , "None"                               , "CC"                         , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"       }, // $4C
-{ "AND U^abs,r1"   , "", "r1 &= *(abs);"                        , "Logical AND *abs with r1"                         , "B"                                  , "CC"                         , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"       }, // $4D
-{ "AND U^abs,r2"   , "", "r2 &= *(abs);"                        , "Logical AND *abs with r2"                         , "B"                                  , "CC"                         , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"       }, // $4E
-{ "AND U^abs,r3"   , "", "r3 &= *(abs);"                        , "Logical AND *abs with r3"                         , "B"                                  , "CC"                         , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"       }, // $4F
-{ "RR r0"          , "", "r0 >>= 1;"                            , "Rotate right"                                     , "W, C"                               , "CC, H, V, C"                , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"       }, // $50 or RRC
-{ "RR r1"          , "", "r1 >>= 1;"                            , "Rotate right"                                     , "B, W, C"                            , "CC, H, V, C"                , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"       }, // $51 or RRC
-{ "RR r2"          , "", "r2 >>= 1;"                            , "Rotate right"                                     , "B, W, C"                            , "CC, H, V, C"                , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"       }, // $52 or RRC
-{ "RR r3"          , "", "r3 >>= 1;"                            , "Rotate right"                                     , "B, W, C"                            , "CC, H, V, C"                , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"       }, // $53 or RRC
-{ "MOVE $port,r0"  , "", "r0 = IOPORT(port);"                   , "Move from extended I/O port into r0"              , "None"                               , "CC"                         , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"       }, // $54
-{ "MOVE $port,r1"  , "", "r1 = IOPORT(port);"                   , "Move from extended I/O port into r1"              , "B"                                  , "CC"                         , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"       }, // $55
-{ "MOVE $port,r2"  , "", "r2 = IOPORT(port);"                   , "Move from extended I/O port into r2"              , "B"                                  , "CC"                         , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"       }, // $56
-{ "MOVE $port,r3"  , "", "r3 = IOPORT(port);"                   , "Move from extended I/O port into r3"              , "B"                                  , "CC"                         , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"       }, // $57
-{ "JUMP,NE r0,R^rel","", "if (r0 != 0) goto rel;"               , "Jump if register r0 not equal to zero"            , "None"                               , "None"                       , "Unchanged"                                                          }, // $58
-{ "JUMP,NE r0,R^rel","", "if (r1 != 0) goto rel;"               , "Jump if register r1 not equal to zero"            , "B"                                  , "None"                       , "Unchanged"                                                          }, // $59
-{ "JUMP,NE r0,R^rel","", "if (r2 != 0) goto rel;"               , "Jump if register r2 not equal to zero"            , "B"                                  , "None"                       , "Unchanged"                                                          }, // $5A
-{ "JUMP,NE r0,R^rel","", "if (r3 != 0) goto rel;"               , "Jump if register r3 not equal to zero"            , "B"                                  , "None"                       , "Unchanged"                                                          }, // $5B
-{ "JUMP,NE r0,U^abs","", "if (r0 != 0) goto abs;"               , "Jump if register r0 not equal to zero"            , "None"                               , "None"                       , "Unchanged"                                                          }, // $5C
-{ "JUMP,NE r0,U^abs","", "if (r1 != 0) goto abs;"               , "Jump if register r1 not equal to zero"            , "B"                                  , "None"                       , "Unchanged"                                                          }, // $5D
-{ "JUMP,NE r0,U^abs","", "if (r2 != 0) goto abs;"               , "Jump if register r2 not equal to zero"            , "B"                                  , "None"                       , "Unchanged"                                                          }, // $5E
-{ "JUMP,NE r0,U^abs","", "if (r3 != 0) goto abs;"               , "Jump if register r3 not equal to zero"            , "B"                                  , "None"                       , "Unchanged"                                                          }, // $5F
-{ "OR r0,r0"       , "", "r0 |= r0;"                            , "Logical OR r0 with r0"                            , "None"                               , "CC"                         , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"       }, // $60
-{ "OR r1,r0"       , "", "r0 |= r1;"                            , "Logical OR r1 with r0"                            , "B"                                  , "CC"                         , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"       }, // $61
-{ "OR r2,r0"       , "", "r0 |= r2;"                            , "Logical OR r2 with r0"                            , "B"                                  , "CC"                         , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"       }, // $62
-{ "OR r3,r0"       , "", "r0 |= r3;"                            , "Logical OR r3 with r0"                            , "B"                                  , "CC"                         , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"       }, // $63
-{ "OR #imm,r0"     , "", "r0 |= imm;"                           , "Logical OR imm with r0"                           , "None"                               , "CC"                         , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"       }, // $64
-{ "OR #imm,r1"     , "", "r1 |= imm;"                           , "Logical OR imm with r1"                           , "B"                                  , "CC"                         , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"       }, // $65
-{ "OR #imm,r2"     , "", "r2 |= imm;"                           , "Logical OR imm with r2"                           , "B"                                  , "CC"                         , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"       }, // $66
-{ "OR #imm,r3"     , "", "r3 |= imm;"                           , "Logical OR imm with r3"                           , "B"                                  , "CC"                         , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"       }, // $67
-{ "OR R^rel,r0"    , "", "r0 |= *(rel);"                        , "Logical OR *rel with r0"                          , "None"                               , "CC"                         , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"       }, // $68
-{ "OR R^rel,r1"    , "", "r1 |= *(rel);"                        , "Logical OR *rel with r1"                          , "B"                                  , "CC"                         , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"       }, // $69
-{ "OR R^rel,r2"    , "", "r2 |= *(rel);"                        , "Logical OR *rel with r2"                          , "B"                                  , "CC"                         , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"       }, // $6A
-{ "OR R^rel,r3"    , "", "r3 |= *(rel);"                        , "Logical OR *rel with r3"                          , "B"                                  , "CC"                         , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"       }, // $6B
-{ "OR U^abs,r0"    , "", "r0 |= *(abs);"                        , "Logical OR *abs with r0"                          , "None"                               , "CC"                         , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"       }, // $6C
-{ "OR U^abs,r1"    , "", "r1 |= *(abs);"                        , "Logical OR *abs with r1"                          , "B"                                  , "CC"                         , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"       }, // $6D
-{ "OR U^abs,r2"    , "", "r2 |= *(abs);"                        , "Logical OR *abs with r2"                          , "B"                                  , "CC"                         , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"       }, // $6E
-{ "OR U^abs,r3"    , "", "r3 |= *(abs);"                        , "Logical OR *abs with r3"                          , "B"                                  , "CC"                         , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"       }, // $6F
-{ "MOVE $DATA,r0"  , "", "r0 = IOPORT(DATA);"                   , "Move from data port into r0"                      , "None"                               , "CC"                         , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"       }, // $70
-{ "MOVE $DATA,r1"  , "", "r1 = IOPORT(DATA);"                   , "Move from data port into r1"                      , "B"                                  , "CC"                         , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"       }, // $71
-{ "MOVE $DATA,r2"  , "", "r2 = IOPORT(DATA);"                   , "Move from data port into r2"                      , "B"                                  , "CC"                         , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"       }, // $72
-{ "MOVE $DATA,r3"  , "", "r3 = IOPORT(DATA);"                   , "Move from data port into r3"                      , "B"                                  , "CC"                         , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"       }, // $73
-{ "BIC #imm,PSU"   , "", "PSU &= ~(imm & %01100111);"           , "Bit clear"                                        , "None"                               , "OUTPUT, IOF, UF1, UF2, SP"  , "Unchanged"                                                          }, // $74 or CLR IOF, etc.
-{ "BIC #imm,PSL"   , "", "PSL &= ~(imm);"                       , "Bit clear"                                        , "None"                               , "CC, H, B, W, V, LOGICOMP, C", "CC &= ~((imm & $C0) >> 6);"                                         }, // $75 or CLR CARRY, etc.
-{ "OR #imm,PSU"    , "", "PSU |= imm & %01100111;"              , "Bit set"                                          , "None"                               , "OUTPUT, IOF, UF1, UF2, SP"  , "Unchanged"                                                          }, // $76 or SET IOF, etc.
-{ "OR #imm,PSL"    , "", "PSL |= imm;"                          , "Bit set"                                          , "None"                               , "CC, H, B, W, V, LOGICOMP, C", "CC |= (imm & $C0) >> 6;"                                            }, // $77 or SET CARRY, etc.
-{ "CALL,NE r0,R^rel","", "if (r0 != 0) gosub rel;"              , "Call if register r0 not equal to zero"            , "SP"                                 , "SP"                         , "Unchanged"                                                          }, // $78
-{ "CALL,NE r1,R^rel","", "if (r1 != 0) gosub rel;"              , "Call if register r1 not equal to zero"            , "SP, B"                              , "SP"                         , "Unchanged"                                                          }, // $79
-{ "CALL,NE r2,R^rel","", "if (r2 != 0) gosub rel;"              , "Call if register r2 not equal to zero"            , "SP, B"                              , "SP"                         , "Unchanged"                                                          }, // $7A
-{ "CALL,NE r3,R^rel","", "if (r3 != 0) gosub rel;"              , "Call if register r3 not equal to zero"            , "SP, B"                              , "SP"                         , "Unchanged"                                                          }, // $7B
-{ "CALL,NE r0,U^abs","", "if (r0 != 0) gosub abs;"              , "Call if register r0 not equal to zero"            , "SP"                                 , "SP"                         , "Unchanged"                                                          }, // $7C
-{ "CALL,NE r1,U^abs","", "if (r1 != 0) gosub abs;"              , "Call if register r1 not equal to zero"            , "SP, B"                              , "SP"                         , "Unchanged"                                                          }, // $7D
-{ "CALL,NE r2,U^abs","", "if (r2 != 0) gosub abs;"              , "Call if register r2 not equal to zero"            , "SP, B"                              , "SP"                         , "Unchanged"                                                          }, // $7E
-{ "CALL,NE r3,U^abs","", "if (r3 != 0) gosub abs;"              , "Call if register r3 not equal to zero"            , "SP, B"                              , "SP"                         , "Unchanged"                                                          }, // $7F
-{ "ADD r0,r0"      , "", "r0 *= 2;"                             , "Add r0 to r0"                                     , "W, C"                               , "CC, H, V, C"                , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"       }, // $80 (all ADD could also be ADDC). Or "r0 += r0;"
-{ "ADD r1,r0"      , "", "r0 += r1;"                            , "Add r1 to r0"                                     , "B, W, C2"                           , "CC, H, V, C"                , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"       }, // $81
-{ "ADD r2,r0"      , "", "r0 += r2;"                            , "Add r2 to r0"                                     , "B, W, C2"                           , "CC, H, V, C"                , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"       }, // $82
-{ "ADD r3,r0"      , "", "r0 += r3;"                            , "Add r3 to r0"                                     , "B, W, C2"                           , "CC, H, V, C"                , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"       }, // $83
-{ "ADD #imm,r0"    , "", "r0 += imm;"                           , "Add imm to r0"                                    , "W, C"                               , "CC, H, V, C"                , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"       }, // $84
-{ "ADD #imm,r1"    , "", "r1 += imm;"                           , "Add imm to r1"                                    , "B, W, C2"                           , "CC, H, V, C"                , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"       }, // $85
-{ "ADD #imm,r2"    , "", "r2 += imm;"                           , "Add imm to r2"                                    , "B, W, C2"                           , "CC, H, V, C"                , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"       }, // $86
-{ "ADD #imm,r3"    , "", "r3 += imm;"                           , "Add imm to r3"                                    , "B, W, C2"                           , "CC, H, V, C"                , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"       }, // $87
-{ "ADD R^rel,r0"   , "", "r0 += *(rel);"                        , "Add *rel to r0"                                   , "W, C"                               , "CC, H, V, C"                , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"       }, // $88
-{ "ADD R^rel,r1"   , "", "r1 += *(rel);"                        , "Add *rel to r1"                                   , "B, W, C2"                           , "CC, H, V, C"                , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"       }, // $89
-{ "ADD R^rel,r2"   , "", "r2 += *(rel);"                        , "Add *rel to r2"                                   , "B, W, C2"                           , "CC, H, V, C"                , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"       }, // $8A
-{ "ADD R^rel,r3"   , "", "r3 += *(rel);"                        , "Add *rel to r3"                                   , "B, W, C2"                           , "CC, H, V, C"                , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"       }, // $8B
-{ "ADD U^abs,r0"   , "", "r0 += *(abs);"                        , "Add *abs to r0"                                   , "W, C"                               , "CC, H, V, C"                , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"       }, // $8C
-{ "ADD U^abs,r1"   , "", "r1 += *(abs);"                        , "Add *abs to r1"                                   , "B, W, C2"                           , "CC, H, V, C"                , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"       }, // $8D
-{ "ADD U^abs,r2"   , "", "r2 += *(abs);"                        , "Add *abs to r2"                                   , "B, W, C2"                           , "CC, H, V, C"                , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"       }, // $8E
-{ "ADD U^abs,r3"   , "", "r3 += *(abs);"                        , "Add *abs to r3"                                   , "B, W, C2"                           , "CC, H, V, C"                , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"       }, // $8F
-{ "--------"       , "", "?"                                    , "-"                                                , "None"                               , "None"                       , "Undefined"                                                          }, // $90
-{ "--------"       , "", "?"                                    , "-"                                                , "None"                               , "None"                       , "Undefined"                                                          }, // $91
-{ "MOVE r0,PSU"    , "", "PSU &= %10000000; PSU |= (r0 & %01100111);","Move r0 into PSU"                             , "None"                               , "OUTPUT, IOF, UF1, UF2, SP"  , "Unchanged"                                                          }, // $92
-{ "MOVE r0,PSL"    , "", "PSL = r0;"                            , "Move r0 into PSL"                                 , "None"                               , "CC, H, B, W, V, LOGICOMP, C", "CC = (imm & $C0) >> 6;"                                             }, // $93
-{ "DAA r0"         , "", "r0 = BCD(r0);"                        , "Decimal adjust"                                   , "H, C"                               , "CC"                         , "Meaningless"                                                        }, // $94
-{ "DAA r1"         , "", "r1 = BCD(r1);"                        , "Decimal adjust"                                   , "H, B, C"                            , "CC"                         , "Meaningless"                                                        }, // $95
-{ "DAA r2"         , "", "r2 = BCD(r2);"                        , "Decimal adjust"                                   , "H, B, C"                            , "CC"                         , "Meaningless"                                                        }, // $96
-{ "DAA r3"         , "", "r3 = BCD(r3);"                        , "Decimal adjust"                                   , "H, B, C"                            , "CC"                         , "Meaningless"                                                        }, // $97
-{ "JUMP,NE R^rel"  , "", "if != goto rel;"                      , "Jump if not equal"                                , "CC"                                 , "None"                       , "Unchanged"                                                          }, // $98
-{ "JUMP,LE R^rel"  , "", "if <= goto rel;"                      , "Jump if less than or equal"                       , "CC"                                 , "None"                       , "Unchanged"                                                          }, // $99
-{ "JUMP,GE R^rel"  , "", "if >= goto rel;"                      , "Jump if greater than or equal"                    , "CC"                                 , "None"                       , "Unchanged"                                                          }, // $9A
-{ "JUMP 0+zero"    , "", "goto zero;"                           , "Jump always"                                      , "None"                               , "None"                       , "Unchanged"                                                          }, // $9B
-{ "JUMP,NE U^abs"  , "", "if != goto abs;"                      , "Jump if not equal"                                , "CC"                                 , "None"                       , "Unchanged"                                                          }, // $9C
-{ "JUMP,LE U^abs"  , "", "if <= goto abs;"                      , "Jump if less than or equal"                       , "CC"                                 , "None"                       , "Unchanged"                                                          }, // $9D
-{ "JUMP,GE U^abs"  , "", "if >= goto abs;"                      , "Jump if greater than or equal"                    , "CC"                                 , "None"                       , "Unchanged"                                                          }, // $9E
-{ "JUMP U^{r3}+abs", "", "goto abs + r3;"                       , "Jump always"                                      , "B"                                  , "None"                       , "Unchanged"                                                          }, // $9F
-{ "SUB r0,r0"      , "", "r0 -= r0;"                            , "Subtract r0 from r0"                              , "W, C"                               , "CC, H, V, C"                , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"       }, // $A0 (all SUB could also be SUBC)
-{ "SUB r1,r0"      , "", "r0 -= r1;"                            , "Subtract r1 from r0"                              , "B, W, C"                            , "CC, H, V, C"                , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"       }, // $A1
-{ "SUB r2,r0"      , "", "r0 -= r2;"                            , "Subtract r2 from r0"                              , "B, W, C"                            , "CC, H, V, C"                , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"       }, // $A2
-{ "SUB r3,r0"      , "", "r0 -= r3;"                            , "Subtract r3 from r0"                              , "B, W, C"                            , "CC, H, V, C"                , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"       }, // $A3
-{ "SUB #imm,r0"    , "", "r0 -= imm;"                           , "Subtract imm from r0"                             , "W, C"                               , "CC, H, V, C"                , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"       }, // $A4
-{ "SUB #imm,r1"    , "", "r1 -= imm;"                           , "Subtract imm from r1"                             , "B, W, C"                            , "CC, H, V, C"                , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"       }, // $A5
-{ "SUB #imm,r2"    , "", "r2 -= imm;"                           , "Subtract imm from r2"                             , "B, W, C"                            , "CC, H, V, C"                , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"       }, // $A6
-{ "SUB #imm,r3"    , "", "r3 -= imm;"                           , "Subtract imm from r3"                             , "B, W, C"                            , "CC, H, V, C"                , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"       }, // $A7
-{ "SUB R^rel,r0"   , "", "r0 -= *(rel);"                        , "Subtract *rel from r0"                            , "W, C"                               , "CC, H, V, C"                , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"       }, // $A8
-{ "SUB R^rel,r1"   , "", "r1 -= *(rel);"                        , "Subtract *rel from r1"                            , "B, W, C"                            , "CC, H, V, C"                , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"       }, // $A9
-{ "SUB R^rel,r2"   , "", "r2 -= *(rel);"                        , "Subtract *rel from r2"                            , "B, W, C"                            , "CC, H, V, C"                , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"       }, // $AA
-{ "SUB R^rel,r3"   , "", "r3 -= *(rel);"                        , "Subtract *rel from r3"                            , "B, W, C"                            , "CC, H, V, C"                , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"       }, // $AB
-{ "SUB U^abs,r0"   , "", "r0 -= *(abs);"                        , "Subtract *abs from r0"                            , "W, C"                               , "CC, H, V, C"                , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"       }, // $AC
-{ "SUB U^abs,r1"   , "", "r1 -= *(abs);"                        , "Subtract *abs from r1"                            , "B, W, C"                            , "CC, H, V, C"                , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"       }, // $AD
-{ "SUB U^abs,r2"   , "", "r2 -= *(abs);"                        , "Subtract *abs from r2"                            , "B, W, C"                            , "CC, H, V, C"                , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"       }, // $AE
-{ "SUB U^abs,r3"   , "", "r3 -= *(abs);"                        , "Subtract *abs from r3"                            , "B, W, C"                            , "CC, H, V, C"                , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"       }, // $AF
-{ "MOVE r0,$CTRL"  , "", "IOPORT(CTRL) = r0;"                   , "Move from control port to r0"                     , "None"                               , "None"                       , "Unchanged"                                                          }, // $B0
-{ "MOVE r1,$CTRL"  , "", "IOPORT(CTRL) = r1;"                   , "Move from control port to r1"                     , "B"                                  , "None"                       , "Unchanged"                                                          }, // $B1
-{ "MOVE r2,$CTRL"  , "", "IOPORT(CTRL) = r2;"                   , "Move from control port to r2"                     , "B"                                  , "None"                       , "Unchanged"                                                          }, // $B2
-{ "MOVE r3,$CTRL"  , "", "IOPORT(CTRL) = r3;"                   , "Move from control port to r3"                     , "B"                                  , "None"                       , "Unchanged"                                                          }, // $B3
-{ "TEST PSU:#imm"  , "", "compare (PSU & imm) against imm;"     , "Test PSU's imm bits"                              , "INPUT, OUTPUT, IOF, UF1, UF2, SP"   , "CC"                         , "CC = (PSU & imm == imm) ? EQ : LT;"                                 }, // $B4
-{ "TEST PSL:#imm"  , "", "compare (PSL & imm) against imm;"     , "Test PSL's imm bits"                              , "CC, H, B, W, V, LOGICOMP, C"        , "CC"                         , "CC = (PSL & imm == imm) ? EQ : LT;"                                 }, // $B5
-{ "--------"       , "", "?"                                    , "-"                                                , "None"                               , "None"                       , "Undefined"                                                          }, // $B6
-{ "--------"       , "", "?"                                    , "-"                                                , "None"                               , "None"                       , "Undefined"                                                          }, // $B7
-{ "CALL,NE R^rel"  , "", "if != gosub rel;"                     , "Call if not equal"                                , "SP, CC"                             , "SP"                         , "Unchanged"                                                          }, // $B8
-{ "CALL,LE R^rel"  , "", "if <= gosub rel;"                     , "Call if less than or equal"                       , "SP, CC"                             , "SP"                         , "Unchanged"                                                          }, // $B9
-{ "CALL,GE R^rel"  , "", "if >= gosub rel;"                     , "Call if greater than or equal"                    , "SP, CC"                             , "SP"                         , "Unchanged"                                                          }, // $BA
-{ "CALL 0+zero"    , "", "gosub zero;"                          , "Call always"                                      , "SP"                                 , "SP"                         , "Unchanged"                                                          }, // $BB
-{ "CALL,NE U^abs"  , "", "if != gosub abs;"                     , "Call if not equal"                                , "SP, CC"                             , "SP"                         , "Unchanged"                                                          }, // $BC
-{ "CALL,LE U^abs"  , "", "if <= gosub abs;"                     , "Call if less than or equal"                       , "SP, CC"                             , "SP"                         , "Unchanged"                                                          }, // $BD
-{ "CALL,GE U^abs"  , "", "if >= gosub abs;"                     , "Call if greater than or equal"                    , "SP, CC"                             , "SP"                         , "Unchanged"                                                          }, // $BE
-{ "CALL U^{r3}+abs", "", "gosub abs + r3;"                      , "Call always"                                      , "SP, B"                              , "SP"                         , "Unchanged"                                                          }, // $BF
-{ "NOP"            , "", ";"                                    , "No operation"                                     , "None"                               , "None"                       , "Unchanged"                                                          }, // $C0
-{ "MOVE r0,r1"     , "", "r0 = r1;"                             , "Move r1 into r0"                                  , "B"                                  , "CC"                         , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"       }, // $C1
-{ "MOVE r0,r2"     , "", "r0 = r2;"                             , "Move r2 into r0"                                  , "B"                                  , "CC"                         , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"       }, // $C2
-{ "MOVE r0,r3"     , "", "r0 = r3;"                             , "Move r3 into r0"                                  , "B"                                  , "CC"                         , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"       }, // $C3
-{ "--------"       , "", "?"                                    , "-"                                                , "None"                               , "None"                       , "Undefined"                                                          }, // $C4
-{ "--------"       , "", "?"                                    , "-"                                                , "None"                               , "None"                       , "Undefined"                                                          }, // $C5
-{ "--------"       , "", "?"                                    , "-"                                                , "None"                               , "None"                       , "Undefined"                                                          }, // $C6
-{ "--------"       , "", "?"                                    , "-"                                                , "None"                               , "None"                       , "Undefined"                                                          }, // $C7
-{ "MOVE r0,R^rel"  , "", "*(rel) = r0;"                         , "Move r0 into *rel"                                , "None"                               , "None"                       , "Unchanged"                                                          }, // $C8
-{ "MOVE r1,R^rel"  , "", "*(rel) = r1;"                         , "Move r1 into *rel"                                , "B"                                  , "None"                       , "Unchanged"                                                          }, // $C9
-{ "MOVE r2,R^rel"  , "", "*(rel) = r2;"                         , "Move r2 into *rel"                                , "B"                                  , "None"                       , "Unchanged"                                                          }, // $CA
-{ "MOVE r3,R^rel"  , "", "*(rel) = r3;"                         , "Move r3 into *rel"                                , "B"                                  , "None"                       , "Unchanged"                                                          }, // $CB
-{ "MOVE r0,U^abs"  , "", "*(abs) = r0;"                         , "Move r0 into *abs"                                , "None"                               , "None"                       , "Unchanged"                                                          }, // $CC
-{ "MOVE r1,U^abs"  , "", "*(abs) = r1;"                         , "Move r1 into *abs"                                , "B"                                  , "None"                       , "Unchanged"                                                          }, // $CD
-{ "MOVE r2,U^abs"  , "", "*(abs) = r2;"                         , "Move r2 into *abs"                                , "B"                                  , "None"                       , "Unchanged"                                                          }, // $CE
-{ "MOVE r3,U^abs"  , "", "*(abs) = r3;"                         , "Move r3 into *abs"                                , "B"                                  , "None"                       , "Unchanged"                                                          }, // $CF
-{ "RL r0"          , "", "r0 <<= 1;"                            , "Rotate left"                                      , "W, C"                               , "H, V, C"                    , "if (r0 & $80) CC = LT; elif (r0 == 0) CC = EQ; else CC = GT;"       }, // $D0 or RLC
-{ "RL r1"          , "", "r1 <<= 1;"                            , "Rotate left"                                      , "B, W, C"                            , "H, V, C"                    , "if (r1 & $80) CC = LT; elif (r1 == 0) CC = EQ; else CC = GT;"       }, // $D1 or RLC
-{ "RL r2"          , "", "r2 <<= 1;"                            , "Rotate left"                                      , "B, W, C"                            , "H, V, C"                    , "if (r2 & $80) CC = LT; elif (r2 == 0) CC = EQ; else CC = GT;"       }, // $D2 or RLC
-{ "RL r3"          , "", "r3 <<= 1;"                            , "Rotate left"                                      , "B, W, C"                            , "H, V, C"                    , "if (r3 & $80) CC = LT; elif (r3 == 0) CC = EQ; else CC = GT;"       }, // $D3 or RLC
-{ "MOVE r0,$port"  , "", "IOPORT(port) = r0;"                   , "Move from r0 into extended I/O port"              , "None"                               , "None"                       , "Unchanged"                                                          }, // $D4
-{ "MOVE r1,$port"  , "", "IOPORT(port) = r1;"                   , "Move from r1 into extended I/O port"              , "B"                                  , "None"                       , "Unchanged"                                                          }, // $D5
-{ "MOVE r2,$port"  , "", "IOPORT(port) = r2;"                   , "Move from r2 into extended I/O port"              , "B"                                  , "None"                       , "Unchanged"                                                          }, // $D6
-{ "MOVE r3,$port"  , "", "IOPORT(port) = r3;"                   , "Move from r3 into extended I/O port"              , "B"                                  , "None"                       , "Unchanged"                                                          }, // $D7
-{ "IJ,NE r0,R^rel" , "", "if (++r0 != 0) goto rel;"             , "Increment r0 and jump if not equal to zero"       , "None"                               , "None"                       , "Unchanged"                                                          }, // $D8 or INC r0
-{ "IJ,NE r1,R^rel" , "", "if (++r1 != 0) goto rel;"             , "Increment r1 and jump if not equal to zero"       , "B"                                  , "None"                       , "Unchanged"                                                          }, // $D9 or INC r1
-{ "IJ,NE r2,R^rel" , "", "if (++r2 != 0) goto rel;"             , "Increment r2 and jump if not equal to zero"       , "B"                                  , "None"                       , "Unchanged"                                                          }, // $DA or INC r2
-{ "IJ,NE r3,R^rel" , "", "if (++r3 != 0) goto rel;"             , "Increment r3 and jump if not equal to zero"       , "B"                                  , "None"                       , "Unchanged"                                                          }, // $DB or INC r3
-{ "IJ,NE r0,U^abs" , "", "if (++r0 != 0) goto abs;"             , "Increment r0 and jump if not equal to zero"       , "None"                               , "None"                       , "Unchanged"                                                          }, // $DC or INC r0
-{ "IJ,NE r1,U^abs" , "", "if (++r1 != 0) goto abs;"             , "Increment r1 and jump if not equal to zero"       , "B"                                  , "None"                       , "Unchanged"                                                          }, // $DD or INC r1
-{ "IJ,NE r2,U^abs" , "", "if (++r2 != 0) goto abs;"             , "Increment r2 and jump if not equal to zero"       , "B"                                  , "None"                       , "Unchanged"                                                          }, // $DE or INC r2
-{ "IJ,NE r3,U^abs" , "", "if (++r3 != 0) goto abs;"             , "Increment r3 and jump if not equal to zero"       , "B"                                  , "None"                       , "Unchanged"                                                          }, // $DF or INC r3
-{ "COMP r0,r0"     , "", "CC = EQ;"                             , "Compare r0 against r0"                            , "LOGICOMP"                           , "CC"                         , "CC = EQ;"                                                           }, // $E0
-{ "COMP r1,r0"     , "", "compare r0 against r1;"               , "Compare r1 against r0"                            , "B, LOGICOMP"                        , "CC"                         , "if (r0 > r1) CC = GT; elif (r0 < r1) CC = LT; else CC = EQ;"        }, // $E1
-{ "COMP r2,r0"     , "", "compare r1 against r2;"               , "Compare r2 against r0"                            , "B, LOGICOMP"                        , "CC"                         , "if (r0 > r2) CC = GT; elif (r0 < r2) CC = LT; else CC = EQ;"        }, // $E2
-{ "COMP r3,r0"     , "", "compare r2 against r3;"               , "Compare r3 against r0"                            , "B, LOGICOMP"                        , "CC"                         , "if (r0 > r3) CC = GT; elif (r0 < r3) CC = LT; else CC = EQ;"        }, // $E3
-{ "COMP #imm,r0"   , "", "compare imm against r0;"              , "Compare r0 against imm"                           , "LOGICOMP"                           , "CC"                         , "if (r0 > imm) CC = GT; elif (r0 < imm) CC = LT; else CC = EQ;"      }, // $E4
-{ "COMP #imm,r1"   , "", "compare imm against r1;"              , "Compare r1 against imm"                           , "B, LOGICOMP"                        , "CC"                         , "if (r1 > imm) CC = GT; elif (r1 < imm) CC = LT; else CC = EQ;"      }, // $E5
-{ "COMP #imm,r2"   , "", "compare imm against r2;"              , "Compare r2 against imm"                           , "B, LOGICOMP"                        , "CC"                         , "if (r2 > imm) CC = GT; elif (r2 < imm) CC = LT; else CC = EQ;"      }, // $E6
-{ "COMP #imm,r3"   , "", "compare imm against r3;"              , "Compare r3 against imm"                           , "B, LOGICOMP"                        , "CC"                         , "if (r3 > imm) CC = GT; elif (r3 < imm) CC = LT; else CC = EQ;"      }, // $E7
-{ "COMP R^rel,r0"  , "", "compare *rel against r0;"             , "Compare r0 against *(rel)"                        , "LOGICOMP"                           , "CC"                         , "if (r0 > *(rel)) CC = GT; elif (r0 < *(rel)) CC = LT; else CC = EQ;"}, // $E8
-{ "COMP R^rel,r1"  , "", "compare *rel against r1;"             , "Compare r1 against *(rel)"                        , "B, LOGICOMP"                        , "CC"                         , "if (r1 > *(rel)) CC = GT; elif (r1 < *(rel)) CC = LT; else CC = EQ;"}, // $E9
-{ "COMP R^rel,r2"  , "", "compare *rel against r2;"             , "Compare r2 against *(rel)"                        , "B, LOGICOMP"                        , "CC"                         , "if (r2 > *(rel)) CC = GT; elif (r2 < *(rel)) CC = LT; else CC = EQ;"}, // $EA
-{ "COMP R^rel,r3"  , "", "compare *rel against r3;"             , "Compare r3 against *(rel)"                        , "B, LOGICOMP"                        , "CC"                         , "if (r3 > *(rel)) CC = GT; elif (r3 < *(rel)) CC = LT; else CC = EQ;"}, // $EB
-{ "COMP U^abs,r0"  , "", "compare *abs against r0;"             , "Compare r0 against *(abs)"                        , "LOGICOMP"                           , "CC"                         , "if (r0 > *(abs)) CC = GT; elif (r0 < *(abs)) CC = LT; else CC = EQ;"}, // $EC
-{ "COMP U^abs,r1"  , "", "compare *abs against r1;"             , "Compare r1 against *(abs)"                        , "B, LOGICOMP"                        , "CC"                         , "if (r1 > *(abs)) CC = GT; elif (r1 < *(abs)) CC = LT; else CC = EQ;"}, // $ED
-{ "COMP U^abs,r2"  , "", "compare *abs against r2;"             , "Compare r2 against *(abs)"                        , "B, LOGICOMP"                        , "CC"                         , "if (r2 > *(abs)) CC = GT; elif (r2 < *(abs)) CC = LT; else CC = EQ;"}, // $EE
-{ "COMP U^abs,r3"  , "", "compare *abs against r3;"             , "Compare r3 against *(abs)"                        , "B, LOGICOMP"                        , "CC"                         , "if (r3 > *(abs)) CC = GT; elif (r3 < *(abs)) CC = LT; else CC = EQ;"}, // $EF
-{ "MOVE r0,$DATA"  , "", "IOPORT(DATA) = r0;"                   , "Move from r0 into data port"                      , "None"                               , "None"                       , "Unchanged"                                                          }, // $F0
-{ "MOVE r1,$DATA"  , "", "IOPORT(DATA) = r1;"                   , "Move from r1 into data port"                      , "B"                                  , "None"                       , "Unchanged"                                                          }, // $F1
-{ "MOVE r2,$DATA"  , "", "IOPORT(DATA) = r2;"                   , "Move from r2 into data port"                      , "B"                                  , "None"                       , "Unchanged"                                                          }, // $F2
-{ "MOVE r3,$DATA"  , "", "IOPORT(DATA) = r3;"                   , "Move from r3 into data port"                      , "B"                                  , "None"                       , "Unchanged"                                                          }, // $F3
-{ "TEST r0:#imm"   , "", "CC = (r0 & imm == imm) ? EQ : LT;"    , "Test r0's imm bits"                               , "None"                               , "CC"                         , "CC = (r0 & imm == imm) ? EQ : LT;"                                  }, // $F4
-{ "TEST r1:#imm"   , "", "CC = (r1 & imm == imm) ? EQ : LT;"    , "Test r1's imm bits"                               , "B"                                  , "CC"                         , "CC = (r1 & imm == imm) ? EQ : LT;"                                  }, // $F5
-{ "TEST r2:#imm"   , "", "CC = (r2 & imm == imm) ? EQ : LT;"    , "Test r2's imm bits"                               , "B"                                  , "CC"                         , "CC = (r2 & imm == imm) ? EQ : LT;"                                  }, // $F6
-{ "TEST r3:#imm"   , "", "CC = (r3 & imm == imm) ? EQ : LT;"    , "Test r3's imm bits"                               , "B"                                  , "CC"                         , "CC = (r3 & imm == imm) ? EQ : LT;"                                  }, // $F7
-{ "DJ,NE r0,R^rel" , "", "if (--r0 != 0) goto rel;"             , "Decrement r0 and jump if not equal to zero"       , "None"                               , "None"                       , "Unchanged"                                                          }, // $F8 or DEC r0
-{ "DJ,NE r1,R^rel" , "", "if (--r1 != 0) goto rel;"             , "Decrement r1 and jump if not equal to zero"       , "B"                                  , "None"                       , "Unchanged"                                                          }, // $F9 or DEC r1
-{ "DJ,NE r2,R^rel" , "", "if (--r2 != 0) goto rel;"             , "Decrement r2 and jump if not equal to zero"       , "B"                                  , "None"                       , "Unchanged"                                                          }, // $FA or DEC r2
-{ "DJ,NE r3,R^rel" , "", "if (--r3 != 0) goto rel;"             , "Decrement r3 and jump if not equal to zero"       , "B"                                  , "None"                       , "Unchanged"                                                          }, // $FB or DEC r3
-{ "DJ,NE r0,U^abs" , "", "if (--r0 != 0) goto abs;"             , "Decrement r0 and jump if not equal to zero"       , "None"                               , "None"                       , "Unchanged"                                                          }, // $FC or DEC r0
-{ "DJ,NE r1,U^abs" , "", "if (--r1 != 0) goto abs;"             , "Decrement r1 and jump if not equal to zero"       , "B"                                  , "None"                       , "Unchanged"                                                          }, // $FD or DEC r1
-{ "DJ,NE r2,U^abs" , "", "if (--r2 != 0) goto abs;"             , "Decrement r2 and jump if not equal to zero"       , "B"                                  , "None"                       , "Unchanged"                                                          }, // $FE or DEC r2
-{ "DJ,NE r3,U^abs" , "", "if (--r3 != 0) goto abs;"             , "Decrement r3 and jump if not equal to zero"       , "B"                                  , "None"                       , "Unchanged"                                                          }, // $FF or DEC r3
-}, {
-// IEEE-694 format
-{ "MOV .0,.0",   "",             ";"                                    , "Move .0 into .0"                                  , "None"                               , "CC"                         , "if (.0 & $80) .CC = LT; elif (.0 == 0) .CC = EQ; else .CC = GT;"    }, // $00
-{ "MOV .0,.1",   "",             ".0 = .1;"                             , "Move .1 into .0"                                  , "B"                                  , "CC"                         , "if (.1 & $80) .CC = LT; elif (.1 == 0) .CC = EQ; else .CC = GT;"    }, // $01
-{ "MOV .0,.2",   "",             ".0 = .2;"                             , "Move .2 into .0"                                  , "B"                                  , "CC"                         , "if (.2 & $80) .CC = LT; elif (.2 == 0) .CC = EQ; else .CC = GT;"    }, // $02
-{ "MOV .0,.3",   "",             ".0 = .3;"                             , "Move .3 into .0"                                  , "B"                                  , "CC"                         , "if (.3 & $80) .CC = LT; elif (.3 == 0) .CC = EQ; else .CC = GT;"    }, // $03
-{ "LD .0",       ",#imm",        ".0 = imm;"                            , "Load .0 with imm"                                 , "None"                               , "CC"                         , "if (.0 & $80) .CC = LT; elif (.0 == 0) .CC = EQ; else .CC = GT;"    }, // $04
-{ "LD .1",       ",#imm",        ".1 = imm;"                            , "Load .1 with imm"                                 , "B"                                  , "CC"                         , "if (.1 & $80) .CC = LT; elif (.1 == 0) .CC = EQ; else .CC = GT;"    }, // $05
-{ "LD .2",       ",#imm",        ".2 = imm;"                            , "Load .2 with imm"                                 , "B"                                  , "CC"                         , "if (.2 & $80) .CC = LT; elif (.2 == 0) .CC = EQ; else .CC = GT;"    }, // $06
-{ "LD .3",       ",#imm",        ".3 = imm;"                            , "Load .3 with imm"                                 , "B"                                  , "CC"                         , "if (.3 & $80) .CC = LT; elif (.3 == 0) .CC = EQ; else .CC = GT;"    }, // $07
-{ "LD .0",       ",$rel",        ".0 = *(rel);"                         , "Load .0 with *(rel)"                              , "None"                               , "CC"                         , "if (.0 & $80) .CC = LT; elif (.0 == 0) .CC = EQ; else .CC = GT;"    }, // $08
-{ "LD .1",       ",$rel",        ".1 = *(rel);"                         , "Load .1 with *(rel)"                              , "B"                                  , "CC"                         , "if (.1 & $80) .CC = LT; elif (.1 == 0) .CC = EQ; else .CC = GT;"    }, // $09
-{ "LD .2",       ",$rel",        ".2 = *(rel);"                         , "Load .2 with *(rel)"                              , "B"                                  , "CC"                         , "if (.2 & $80) .CC = LT; elif (.2 == 0) .CC = EQ; else .CC = GT;"    }, // $0A
-{ "LD .3",       ",$rel",        ".3 = *(rel);"                         , "Load .3 with *(rel)"                              , "B"                                  , "CC"                         , "if (.3 & $80) .CC = LT; elif (.3 == 0) .CC = EQ; else .CC = GT;"    }, // $0B
-{ "LD .0",       ",/abs",        ".0 = *(abs);"                         , "Load .0 with *(abs)"                              , "None"                               , "CC"                         , "if (.0 & $80) .CC = LT; elif (.0 == 0) .CC = EQ; else .CC = GT;"    }, // $0C
-{ "LD .1",       ",/abs",        ".1 = *(abs);"                         , "Load .1 with *(abs)"                              , "B"                                  , "CC"                         , "if (.1 & $80) .CC = LT; elif (.1 == 0) .CC = EQ; else .CC = GT;"    }, // $0D
-{ "LD .2",       ",/abs",        ".2 = *(abs);"                         , "Load .2 with *(abs)"                              , "B"                                  , "CC"                         , "if (.2 & $80) .CC = LT; elif (.2 == 0) .CC = EQ; else .CC = GT;"    }, // $0E
-{ "LD .3",       ",/abs",        ".3 = *(abs);"                         , "Load .3 with *(abs)"                              , "B"                                  , "CC"                         , "if (.3 & $80) .CC = LT; elif (.3 == 0) .CC = EQ; else .CC = GT;"    }, // $0F
-{ "LD .L",       ",/abs",        ".L = *(abs);"                         , "Load .L with *(abs)"                              , "None"                               , "CC, H, B, W, V, LOGICOMP, C", ".CC = (*(abs) & $C0) >> 6;"                                         }, // $10 LOAD L,<absolute>. 2560-B only
-{ "ST .L",       ",/abs",        "*(abs) = .L;"                         , "Store .L in *(abs)"                               , "CC, H, B, W, V, LOGICOMP, C"        , "None"                       , "Undefined"                                                          }, // $11 LOAD <absolute>,L. 2560-B only
-{ "MOV .0,.U",   "",             ".0 = .U;"                             , "Move .U into .0"                                  , "INPUT, OUTPUT, IOF, UF1, UF2, STACK", "CC"                         , "if (.S) .CC = LT; elif (.U == 0) .CC = EQ; else .CC = GT;"          }, // $12
-{ "MOV .0,.L",   "",             ".0 = .L;"                             , "Move .U into .0"                                  , "CC, H, B, W, V, LOGICOMP, C"        , "CC"                         , "if (.CC == LT || .CC == UN) .CC = LT; elif (.L == 0) .CC = EQ; else .CC = GT;" }, // $13
-{ "RETEQ",       "",             "if == return;"                        , "Return if EQ true"                                , "STACK, CC"                          , "STACK"                      , "Unchanged"                                                          }, // $14
-{ "RETGT",       "",             "if > return;"                         , "Return if GT true"                                , "STACK, CC"                          , "STACK"                      , "Unchanged"                                                          }, // $15
-{ "RETLT",       "",             "if < return;"                         , "Return if LT true"                                , "STACK, CC"                          , "STACK"                      , "Unchanged"                                                          }, // $16
-{ "RET",         "",             "return;"                              , "Return"                                           , "STACK"                              , "STACK"                      , "Unchanged"                                                          }, // $17
-{ "BEQ",         " $rel",        "if == goto rel;"                      , "Jump if EQ true"                                  , "CC"                                 , "None"                       , "Unchanged"                                                          }, // $18
-{ "BGT",         " $rel",        "if > goto rel;"                       , "Jump if GT true"                                  , "CC"                                 , "None"                       , "Unchanged"                                                          }, // $19
-{ "BLT",         " $rel",        "if < goto rel;"                       , "Jump if LT true"                                  , "CC"                                 , "None"                       , "Unchanged"                                                          }, // $1A
-{ "BR",          " $rel",        "goto rel;"                            , "Jump"                                             , "None"                               , "None"                       , "Unchanged"                                                          }, // $1B
-{ "BEQ",         " /abs",        "if == goto abs;"                      , "Jump if EQ true"                                  , "CC"                                 , "None"                       , "Unchanged"                                                          }, // $1C
-{ "BGT",         " /abs",        "if > goto abs;"                       , "Jump if GT true"                                  , "CC"                                 , "None"                       , "Unchanged"                                                          }, // $1D
-{ "BLT",         " /abs",        "if < goto abs;"                       , "Jump if LT true"                                  , "CC"                                 , "None"                       , "Unchanged"                                                          }, // $1E
-{ "BR",          " /abs",        "goto abs;"                            , "Jump"                                             , "None"                               , "None"                       , "Unchanged"                                                          }, // $1F
-{ "CLR .0",      "",             ".0 = 0;"                              , "Clear .0"                                         , "None"                               , "CC"                         , ".CC = EQ;"                                                          }, // $20
-{ "XOR .0,.1",   "",             ".0 ^= .1;"                            , "Exclusive OR .0 with .1"                          , "B"                                  , "CC"                         , "if (.1 & $80) .CC = LT; elif (.1 == 0) .CC = EQ; else .CC = GT;"    }, // $21
-{ "XOR .0,.2",   "",             ".0 ^= .2;"                            , "Exclusive OR .0 with .2"                          , "B"                                  , "CC"                         , "if (.2 & $80) .CC = LT; elif (.2 == 0) .CC = EQ; else .CC = GT;"    }, // $22
-{ "XOR .0,.3",   "",             ".0 ^= .3;"                            , "Exclusive OR .0 with .3"                          , "B"                                  , "CC"                         , "if (.3 & $80) .CC = LT; elif (.3 == 0) .CC = EQ; else .CC = GT;"    }, // $23
-{ "XOR .0",      ",#imm",        ".0 ^= imm;"                           , "Exclusive OR .0 with imm"                         , "None"                               , "CC"                         , "if (.0 & $80) .CC = LT; elif (.0 == 0) .CC = EQ; else .CC = GT;"    }, // $24
-{ "XOR .1",      ",#imm",        ".1 ^= imm;"                           , "Exclusive OR .1 with imm"                         , "B"                                  , "CC"                         , "if (.1 & $80) .CC = LT; elif (.1 == 0) .CC = EQ; else .CC = GT;"    }, // $25
-{ "XOR .2",      ",#imm",        ".2 ^= imm;"                           , "Exclusive OR .2 with imm"                         , "B"                                  , "CC"                         , "if (.2 & $80) .CC = LT; elif (.2 == 0) .CC = EQ; else .CC = GT;"    }, // $26
-{ "XOR .3",      ",#imm",        ".3 ^= imm;"                           , "Exclusive OR .3 with imm"                         , "B"                                  , "CC"                         , "if (.3 & $80) .CC = LT; elif (.3 == 0) .CC = EQ; else .CC = GT;"    }, // $27
-{ "XOR .0",      ",$rel",        ".0 ^= *(rel);"                        , "Exclusive OR .0 with *(rel)"                      , "None"                               , "CC"                         , "if (.0 & $80) .CC = LT; elif (.0 == 0) .CC = EQ; else .CC = GT;"    }, // $28
-{ "XOR .1",      ",$rel",        ".1 ^= *(rel);"                        , "Exclusive OR .1 with *(rel)"                      , "B"                                  , "CC"                         , "if (.1 & $80) .CC = LT; elif (.1 == 0) .CC = EQ; else .CC = GT;"    }, // $29
-{ "XOR .2",      ",$rel",        ".2 ^= *(rel);"                        , "Exclusive OR .2 with *(rel)"                      , "B"                                  , "CC"                         , "if (.2 & $80) .CC = LT; elif (.2 == 0) .CC = EQ; else .CC = GT;"    }, // $2A
-{ "XOR .3",      ",$rel",        ".3 ^= *(rel);"                        , "Exclusive OR .3 with *(rel)"                      , "B"                                  , "CC"                         , "if (.3 & $80) .CC = LT; elif (.3 == 0) .CC = EQ; else .CC = GT;"    }, // $2B
-{ "XOR .0",      ",/abs",        ".0 ^= *(abs);"                        , "Exclusive OR .0 with *(abs)"                      , "None"                               , "CC"                         , "if (.0 & $80) .CC = LT; elif (.0 == 0) .CC = EQ; else .CC = GT;"    }, // $2C
-{ "XOR .1",      ",/abs",        ".1 ^= *(abs);"                        , "Exclusive OR .1 with *(abs)"                      , "B"                                  , "CC"                         , "if (.1 & $80) .CC = LT; elif (.1 == 0) .CC = EQ; else .CC = GT;"    }, // $2D
-{ "XOR .2",      ",/abs",        ".2 ^= *(abs);"                        , "Exclusive OR .2 with *(abs)"                      , "B"                                  , "CC"                         , "if (.2 & $80) .CC = LT; elif (.2 == 0) .CC = EQ; else .CC = GT;"    }, // $2E
-{ "XOR .3",      ",/abs",        ".3 ^= *(abs);"                        , "Exclusive OR .3 with *(abs)"                      , "B"                                  , "CC"                         , "if (.3 & $80) .CC = LT; elif (.3 == 0) .CC = EQ; else .CC = GT;"    }, // $2F
-{ "IN .0,CTRL",  "",             ".0 = IOPORT(CTRL);"                   , "Read specially decoded peripheral into .0"        , "None"                               , "CC"                         , "if (IOPORT(CTRL) & $80) .CC = LT; elif (IOPORT(CTRL) == 0) .CC = EQ; else .CC = GT;" }, // $30
-{ "IN .1,CTRL",  "",             ".1 = IOPORT(CTRL);"                   , "Read specially decoded peripheral into .1"        , "B"                                  , "CC"                         , "if (IOPORT(CTRL) & $80) .CC = LT; elif (IOPORT(CTRL) == 0) .CC = EQ; else .CC = GT;" }, // $31
-{ "IN .2,CTRL",  "",             ".2 = IOPORT(CTRL);"                   , "Read specially decoded peripheral into .2"        , "B"                                  , "CC"                         , "if (IOPORT(CTRL) & $80) .CC = LT; elif (IOPORT(CTRL) == 0) .CC = EQ; else .CC = GT;" }, // $32
-{ "IN .3,CTRL",  "",             ".3 = IOPORT(CTRL);"                   , "Read specially decoded peripheral into .3"        , "B"                                  , "CC"                         , "if (IOPORT(CTRL) & $80) .CC = LT; elif (IOPORT(CTRL) == 0) .CC = EQ; else .CC = GT;" }, // $33
-{ "RETIEQ",      "",             "if == { .U &= ~..U_II; return; }"     , "Return and clear interrupt mask if EQ true"       , "STACK, CC"                          , "IOF, STACK"                 , "Unchanged"                                                          }, // $34
-{ "RETIGT",      "",             "if > { .U &= ~.U_II; return; }"       , "Return and clear interrupt mask if GT true"       , "STACK, CC"                          , "IOF, STACK"                 , "Unchanged"                                                          }, // $35
-{ "RETILT",      "",             "if < { .U &= ~.U_II; return; }"       , "Return and clear interrupt mask if LT true"       , "STACK, CC"                          , "IOF, STACK"                 , "Unchanged"                                                          }, // $36
-{ "RETI",        "",             ".U &= ~.U_II; return;"                , "Return and clear interrupt mask"                  , "STACK"                              , "IOF, STACK"                 , "Unchanged"                                                          }, // $37
-{ "CALLEQ",      " $rel",        "if == gosub rel;"                     , "Call if EQ true"                                  , "STACK, CC"                          , "STACK"                      , "Unchanged"                                                          }, // $38 CALL EQ <relative>
-{ "CALLGT",      " $rel",        "if > gosub rel;"                      , "Call if GT true"                                  , "STACK, CC"                          , "STACK"                      , "Unchanged"                                                          }, // $39 CALL GT <relative>
-{ "CALLLT",      " $rel",        "if < gosub rel;"                      , "Call if LT true"                                  , "STACK, CC"                          , "STACK"                      , "Unchanged"                                                          }, // $3A CALL LT <relative>
-{ "CALL",        " $rel",        "gosub rel;"                           , "Call"                                             , "STACK"                              , "STACK"                      , "Unchanged"                                                          }, // $3B CALL <relative>
-{ "CALLEQ",      " /abs",        "if == gosub abs;"                     , "Call if EQ true"                                  , "STACK, CC"                          , "STACK"                      , "Unchanged"                                                          }, // $3C CALL EQ <absolute>
-{ "CALLGT",      " /abs",        "if > gosub abs;"                      , "Call if GT true"                                  , "STACK, CC"                          , "STACK"                      , "Unchanged"                                                          }, // $3D CALL GT <absolute>
-{ "CALLLT",      " /abs",        "if < gosub abs;"                      , "Call if LT true"                                  , "STACK, CC"                          , "STACK"                      , "Unchanged"                                                          }, // $3E CALL LT <absolute>
-{ "CALL",        " /abs",        "gosub abs;"                           , "Call"                                             , "STACK"                              , "STACK"                      , "Unchanged"                                                          }, // $3F CALL <absolute>
-{ "HALT",        "",             "for (;;);"                            , "Wait for interrupt"                               , "None"                               , "None"                       , "Unchanged"                                                          }, // $40
-{ "AND .0,.1",   "",             ".0 &= .1;"                            , "Logical AND .0 with .1"                           , "B"                                  , "CC"                         , "if (.1 & $80) .CC = LT; elif (.1 == 0) .CC = EQ; else .CC = GT;"    }, // $41
-{ "AND .0,.2",   "",             ".0 &= .2;"                            , "Logical AND .0 with .2"                           , "B"                                  , "CC"                         , "if (.2 & $80) .CC = LT; elif (.2 == 0) .CC = EQ; else .CC = GT;"    }, // $42
-{ "AND .0,.3",   "",             ".0 &= .3;"                            , "Logical AND .0 with .3"                           , "B"                                  , "CC"                         , "if (.3 & $80) .CC = LT; elif (.3 == 0) .CC = EQ; else .CC = GT;"    }, // $43
-{ "AND .0",      ",#imm",        ".0 &= imm;"                           , "Logical AND .0 with imm"                          , "None"                               , "CC"                         , "if (.0 & $80) .CC = LT; elif (.0 == 0) .CC = EQ; else .CC = GT;"    }, // $44
-{ "AND .1",      ",#imm",        ".1 &= imm;"                           , "Logical AND .1 with imm"                          , "B"                                  , "CC"                         , "if (.1 & $80) .CC = LT; elif (.1 == 0) .CC = EQ; else .CC = GT;"    }, // $45
-{ "AND .2",      ",#imm",        ".2 &= imm;"                           , "Logical AND .2 with imm"                          , "B"                                  , "CC"                         , "if (.2 & $80) .CC = LT; elif (.2 == 0) .CC = EQ; else .CC = GT;"    }, // $46
-{ "AND .3",      ",#imm",        ".3 &= imm;"                           , "Logical AND .3 with imm"                          , "B"                                  , "CC"                         , "if (.3 & $80) .CC = LT; elif (.3 == 0) .CC = EQ; else .CC = GT;"    }, // $47
-{ "AND .0",      ",$rel",        ".0 &= *(rel);"                        , "Logical AND .0 with *(rel)"                       , "None"                               , "CC"                         , "if (.0 & $80) .CC = LT; elif (.0 == 0) .CC = EQ; else .CC = GT;"    }, // $48
-{ "AND .1",      ",$rel",        ".1 &= *(rel);"                        , "Logical AND .1 with *(rel)"                       , "B"                                  , "CC"                         , "if (.1 & $80) .CC = LT; elif (.1 == 0) .CC = EQ; else .CC = GT;"    }, // $49
-{ "AND .2",      ",$rel",        ".2 &= *(rel);"                        , "Logical AND .2 with *(rel)"                       , "B"                                  , "CC"                         , "if (.2 & $80) .CC = LT; elif (.2 == 0) .CC = EQ; else .CC = GT;"    }, // $4A
-{ "AND .3",      ",$rel",        ".3 &= *(rel);"                        , "Logical AND .3 with *(rel)"                       , "B"                                  , "CC"                         , "if (.3 & $80) .CC = LT; elif (.3 == 0) .CC = EQ; else .CC = GT;"    }, // $4B
-{ "AND .0",      ",/abs",        ".0 &= *(abs);"                        , "Logical AND .0 with *(abs)"                       , "None"                               , "CC"                         , "if (.0 & $80) .CC = LT; elif (.0 == 0) .CC = EQ; else .CC = GT;"    }, // $4C
-{ "AND .1",      ",/abs",        ".1 &= *(abs);"                        , "Logical AND .1 with *(abs)"                       , "B"                                  , "CC"                         , "if (.1 & $80) .CC = LT; elif (.1 == 0) .CC = EQ; else .CC = GT;"    }, // $4D
-{ "AND .2",      ",/abs",        ".2 &= *(abs);"                        , "Logical AND .2 with *(abs)"                       , "B"                                  , "CC"                         , "if (.2 & $80) .CC = LT; elif (.2 == 0) .CC = EQ; else .CC = GT;"    }, // $4E
-{ "AND .3",      ",/abs",        ".3 &= *(abs);"                        , "Logical AND .3 with *(abs)"                       , "B"                                  , "CC"                         , "if (.3 & $80) .CC = LT; elif (.3 == 0) .CC = EQ; else .CC = GT;"    }, // $4F
-{ "ROR .0",      "",             ".0 >>= 1;"                            , "Rotate .0 right"                                  , "W, C"                               , "CC, H, V, C"                , "if (.0 & $80) .CC = LT; elif (.0 == 0) .CC = EQ; else .CC = GT;"    }, // $50
-{ "ROR .1",      "",             ".1 >>= 1;"                            , "Rotate .1 right"                                  , "B, W, C"                            , "CC, H, V, C"                , "if (.1 & $80) .CC = LT; elif (.1 == 0) .CC = EQ; else .CC = GT;"    }, // $51
-{ "ROR .2",      "",             ".2 >>= 1;"                            , "Rotate .2 right"                                  , "B, W, C"                            , "CC, H, V, C"                , "if (.2 & $80) .CC = LT; elif (.2 == 0) .CC = EQ; else .CC = GT;"    }, // $52
-{ "ROR .3",      "",             ".3 >>= 1;"                            , "Rotate .3 right"                                  , "B, W, C"                            , "CC, H, V, C"                , "if (.3 & $80) .CC = LT; elif (.3 == 0) .CC = EQ; else .CC = GT;"    }, // $53
-{ "LD .0",       ",port",        ".0 = IOPORT(port);"                   , "Read peripheral port data into .0"                , "None"                               , "CC"                         , "if (.0 & $80) .CC = LT; elif (.0 == 0) .CC = EQ; else .CC = GT;"    }, // $54
-{ "LD .1",       ",port",        ".1 = IOPORT(port);"                   , "Read peripheral port data into .1"                , "B"                                  , "CC"                         , "if (.1 & $80) .CC = LT; elif (.1 == 0) .CC = EQ; else .CC = GT;"    }, // $55
-{ "LD .2",       ",port",        ".2 = IOPORT(port);"                   , "Read peripheral port data into .2"                , "B"                                  , "CC"                         , "if (.2 & $80) .CC = LT; elif (.2 == 0) .CC = EQ; else .CC = GT;"    }, // $56
-{ "LD .3",       ",port",        ".3 = IOPORT(port);"                   , "Read peripheral port data into .3"                , "B"                                  , "CC"                         , "if (.3 & $80) .CC = LT; elif (.3 == 0) .CC = EQ; else .CC = GT;"    }, // $57
-{ "BNZ",         ".0,$rel",      "if (.0 != 0) goto rel;"               , "Jump if register .0 not equal to zero"            , "None"                               , "None"                       , "Unchanged"                                                          }, // $58 (relative)
-{ "BNZ",         ".1,$rel",      "if (.1 != 0) goto rel;"               , "Jump if register .1 not equal to zero"            , "B"                                  , "None"                       , "Unchanged"                                                          }, // $59 (relative)
-{ "BNZ",         ".2,$rel",      "if (.2 != 0) goto rel;"               , "Jump if register .2 not equal to zero"            , "B"                                  , "None"                       , "Unchanged"                                                          }, // $5A (relative)
-{ "BNZ",         ".3,$rel",      "if (.3 != 0) goto rel;"               , "Jump if register .3 not equal to zero"            , "B"                                  , "None"                       , "Unchanged"                                                          }, // $5B (relative)
-{ "BNZ",         ".0,/abs",      "if (.0 != 0) goto abs;"               , "Jump if register .0 not equal to zero"            , "None"                               , "None"                       , "Unchanged"                                                          }, // $5C (absolute)
-{ "BNZ",         ".1,/abs",      "if (.1 != 0) goto abs;"               , "Jump if register .1 not equal to zero"            , "B"                                  , "None"                       , "Unchanged"                                                          }, // $5D (absolute)
-{ "BNZ",         ".2,/abs",      "if (.2 != 0) goto abs;"               , "Jump if register .2 not equal to zero"            , "B"                                  , "None"                       , "Unchanged"                                                          }, // $5E (absolute)
-{ "BNZ",         ".3,/abs",      "if (.3 != 0) goto abs;"               , "Jump if register .3 not equal to zero"            , "B"                                  , "None"                       , "Unchanged"                                                          }, // $5F (absolute)
-{ "OR .0,.0",    "",             ".0 |= .0;"                            , "Logical OR .0 with .0"                            , "None"                               , "CC"                         , "if (.0 & $80) .CC = LT; elif (.0 == 0) .CC = EQ; else .CC = GT;"    }, // $60
-{ "OR .0,.1",    "",             ".0 |= .1;"                            , "Logical OR .0 with .1"                            , "B"                                  , "CC"                         , "if (.1 & $80) .CC = LT; elif (.1 == 0) .CC = EQ; else .CC = GT;"    }, // $61
-{ "OR .0,.2",    "",             ".0 |= .2;"                            , "Logical OR .0 with .2"                            , "B"                                  , "CC"                         , "if (.2 & $80) .CC = LT; elif (.2 == 0) .CC = EQ; else .CC = GT;"    }, // $62
-{ "OR .0,.3",    "",             ".0 |= .3;"                            , "Logical OR .0 with .3"                            , "B"                                  , "CC"                         , "if (.3 & $80) .CC = LT; elif (.3 == 0) .CC = EQ; else .CC = GT;"    }, // $63
-{ "OR .0",       ",#imm",        ".0 |= imm;"                           , "Logical OR .0 with imm"                           , "None"                               , "CC"                         , "if (.0 & $80) .CC = LT; elif (.0 == 0) .CC = EQ; else .CC = GT;"    }, // $64 OR .0,#<value>
-{ "OR .1",       ",#imm",        ".1 |= imm;"                           , "Logical OR .1 with imm"                           , "B"                                  , "CC"                         , "if (.1 & $80) .CC = LT; elif (.1 == 0) .CC = EQ; else .CC = GT;"    }, // $65 OR .1,#<value>
-{ "OR .2",       ",#imm",        ".2 |= imm;"                           , "Logical OR .2 with imm"                           , "B"                                  , "CC"                         , "if (.2 & $80) .CC = LT; elif (.2 == 0) .CC = EQ; else .CC = GT;"    }, // $66 OR C,#<value>
-{ "OR .3",       ",#imm",        ".3 |= imm;"                           , "Logical OR .3 with imm"                           , "B"                                  , "CC"                         , "if (.3 & $80) .CC = LT; elif (.3 == 0) .CC = EQ; else .CC = GT;"    }, // $67 OR D,#<value>
-{ "OR .0",       ",$rel",        ".0 |= *(rel);"                        , "Logical OR .0 with *(rel)"                        , "None"                               , "CC"                         , "if (.0 & $80) .CC = LT; elif (.0 == 0) .CC = EQ; else .CC = GT;"    }, // $68 OR .0,<relative>
-{ "OR .1",       ",$rel",        ".1 |= *(rel);"                        , "Logical OR .1 with *(rel)"                        , "B"                                  , "CC"                         , "if (.1 & $80) .CC = LT; elif (.1 == 0) .CC = EQ; else .CC = GT;"    }, // $69 OR B,<relative>
-{ "OR .2",       ",$rel",        ".2 |= *(rel);"                        , "Logical OR .2 with *(rel)"                        , "B"                                  , "CC"                         , "if (.2 & $80) .CC = LT; elif (.2 == 0) .CC = EQ; else .CC = GT;"    }, // $6A OR C,<relative>
-{ "OR .3",       ",$rel",        ".3 |= *(rel);"                        , "Logical OR .3 with *(rel)"                        , "B"                                  , "CC"                         , "if (.3 & $80) .CC = LT; elif (.3 == 0) .CC = EQ; else .CC = GT;"    }, // $6B OR D,<relative>
-{ "OR .0",       ",/abs",        ".0 |= *(abs);"                        , "Logical OR .0 with *(abs)"                        , "None"                               , "CC"                         , "if (.0 & $80) .CC = LT; elif (.0 == 0) .CC = EQ; else .CC = GT;"    }, // $6C OR .0,<absolute>
-{ "OR .1",       ",/abs",        ".1 |= *(abs);"                        , "Logical OR .1 with *(abs)"                        , "B"                                  , "CC"                         , "if (.1 & $80) .CC = LT; elif (.1 == 0) .CC = EQ; else .CC = GT;"    }, // $6D OR B,<absolute>
-{ "OR .2",       ",/abs",        ".2 |= *(abs);"                        , "Logical OR .2 with *(abs)"                        , "B"                                  , "CC"                         , "if (.2 & $80) .CC = LT; elif (.2 == 0) .CC = EQ; else .CC = GT;"    }, // $6E OR C,<absolute>
-{ "OR .3",       ",/abs",        ".3 |= *(abs);"                        , "Logical OR .3 with *(abs)"                        , "B"                                  , "CC"                         , "if (.3 & $80) .CC = LT; elif (.3 == 0) .CC = EQ; else .CC = GT;"    }, // $6F OR D,<absolute>
-{ "IN .0,DATA",  "",             ".0 = IOPORT(DATA);"                   , "Read specially decoded peripheral into .0"        , "None"                               , "CC"                         , "if (.0 & $80) .CC = LT; elif (.0 == 0) .CC = EQ; else .CC = GT;"    }, // $70
-{ "IN .1,DATA",  "",             ".1 = IOPORT(DATA);"                   , "Read specially decoded peripheral into .1"        , "B"                                  , "CC"                         , "if (.1 & $80) .CC = LT; elif (.1 == 0) .CC = EQ; else .CC = GT;"    }, // $71
-{ "IN .2,DATA",  "",             ".2 = IOPORT(DATA);"                   , "Read specially decoded peripheral into .2"        , "B"                                  , "CC"                         , "if (.2 & $80) .CC = LT; elif (.2 == 0) .CC = EQ; else .CC = GT;"    }, // $72
-{ "IN .3,DATA",  "",             ".3 = IOPORT(DATA);"                   , "Read specially decoded peripheral into .3"        , "B"                                  , "CC"                         , "if (.3 & $80) .CC = LT; elif (.3 == 0) .CC = EQ; else .CC = GT;"    }, // $73
-{ "AND .U",      ",#~imm",       ".U &= ~(imm & %01100111);"            , "Bit clear"                                        , "None"                               , "OUTPUT, IOF, UF1, UF2, STACK","Unchanged"                                                          }, // $74
-{ "AND .L",      ",#~imm",       ".L &= ~(imm);"                        , "Bit clear"                                        , "None"                               , "CC, H, B, W, V, LOGICOMP, C", ".CC &= ~((imm & $C0) >> 6);"                                        }, // $75
-{ "OR .U",       ",#imm",        ".U |= imm & %01100111;"               , "Bit set"                                          , "None"                               , "OUTPUT, IOF, UF1, UF2, STACK","Unchanged"                                                          }, // $76
-{ "OR .L",       ",#imm",        ".L |= imm;"                           , "Bit set"                                          , "None"                               , "CC, H, B, W, V, LOGICOMP, C", ".CC |= (imm & $C0) >> 6;"                                           }, // $77
-{ "CALLNZ .0",   ",$rel",        "if (.0 != 0) gosub rel;"              , "Call if register .0 not equal to zero"            , "STACK"                              , "STACK"                      , "Unchanged"                                                          }, // $78
-{ "CALLNZ .1",   ",$rel",        "if (.1 != 0) gosub rel;"              , "Call if register .1 not equal to zero"            , "STACK, B"                           , "STACK"                      , "Unchanged"                                                          }, // $79
-{ "CALLNZ .2",   ",$rel",        "if (.2 != 0) gosub rel;"              , "Call if register .2 not equal to zero"            , "STACK, B"                           , "STACK"                      , "Unchanged"                                                          }, // $7A
-{ "CALLNZ .3",   ",$rel",        "if (.3 != 0) gosub rel;"              , "Call if register .3 not equal to zero"            , "STACK, B"                           , "STACK"                      , "Unchanged"                                                          }, // $7B
-{ "CALLNZ .0",   ",/abs",        "if (.0 != 0) gosub abs;"              , "Call if register .0 not equal to zero"            , "STACK"                              , "STACK"                      , "Unchanged"                                                          }, // $7C
-{ "CALLNZ .1",   ",/abs",        "if (.1 != 0) gosub abs;"              , "Call if register .1 not equal to zero"            , "STACK, B"                           , "STACK"                      , "Unchanged"                                                          }, // $7D
-{ "CALLNZ .2",   ",/abs",        "if (.2 != 0) gosub abs;"              , "Call if register .2 not equal to zero"            , "STACK, B"                           , "STACK"                      , "Unchanged"                                                          }, // $7E
-{ "CALLNZ .3",   ",/abs",        "if (.3 != 0) gosub abs;"              , "Call if register .3 not equal to zero"            , "STACK, B"                           , "STACK"                      , "Unchanged"                                                          }, // $7F
-{ "ADD .0,.0",   "",             ".0 *= 2;"                             , "Add .0 and .0, result in .0"                      , "W, C"                               , "CC, H, V, C"                , "if (.0 & $80) .CC = LT; elif (.0 == 0) .CC = EQ; else .CC = GT;"    }, // $80 (all ADD could also be ADDC). Or ".0 += .0;"
-{ "ADD .0,.1",   "",             ".0 += .1;"                            , "Add .0 and .1, result in .0"                      , "B, W, C"                            , "CC, H, V, C"                , "if (.1 & $80) .CC = LT; elif (.1 == 0) .CC = EQ; else .CC = GT;"    }, // $81
-{ "ADD .0,.2",   "",             ".0 += .2;"                            , "Add .0 and .2, result in .0"                      , "B, W, C"                            , "CC, H, V, C"                , "if (.2 & $80) .CC = LT; elif (.2 == 0) .CC = EQ; else .CC = GT;"    }, // $82
-{ "ADD .0,.3",   "",             ".0 += .3;"                            , "Add .0 and .3, result in .0"                      , "B, W, C"                            , "CC, H, V, C"                , "if (.3 & $80) .CC = LT; elif (.3 == 0) .CC = EQ; else .CC = GT;"    }, // $83
-{ "ADD .0",      ",#imm",        ".0 += imm;"                           , "Add .0 and imm, result in .0"                     , "W, C"                               , "CC, H, V, C"                , "if (.0 & $80) .CC = LT; elif (.0 == 0) .CC = EQ; else .CC = GT;"    }, // $84
-{ "ADD .1",      ",#imm",        ".1 += imm;"                           , "Add .1 and imm, result in .1"                     , "B, W, C"                            , "CC, H, V, C"                , "if (.1 & $80) .CC = LT; elif (.1 == 0) .CC = EQ; else .CC = GT;"    }, // $85
-{ "ADD .2",      ",#imm",        ".2 += imm;"                           , "Add .2 and imm, result in .2"                     , "B, W, C"                            , "CC, H, V, C"                , "if (.2 & $80) .CC = LT; elif (.2 == 0) .CC = EQ; else .CC = GT;"    }, // $86
-{ "ADD .3",      ",#imm",        ".3 += imm;"                           , "Add .3 and imm, result in .3"                     , "B, W, C"                            , "CC, H, V, C"                , "if (.3 & $80) .CC = LT; elif (.3 == 0) .CC = EQ; else .CC = GT;"    }, // $87
-{ "ADD .0",      ",$rel",        ".0 += *(rel);"                        , "Add .0 and *(rel), result in .0"                  , "W, C"                               , "CC, H, V, C"                , "if (.0 & $80) .CC = LT; elif (.0 == 0) .CC = EQ; else .CC = GT;"    }, // $88
-{ "ADD .1",      ",$rel",        ".1 += *(rel);"                        , "Add .1 and *(rel), result in .1"                  , "B, W, C"                            , "CC, H, V, C"                , "if (.1 & $80) .CC = LT; elif (.1 == 0) .CC = EQ; else .CC = GT;"    }, // $89
-{ "ADD .2",      ",$rel",        ".2 += *(rel);"                        , "Add .2 and *(rel), result in .2"                  , "B, W, C"                            , "CC, H, V, C"                , "if (.2 & $80) .CC = LT; elif (.2 == 0) .CC = EQ; else .CC = GT;"    }, // $8A
-{ "ADD .3",      ",$rel",        ".3 += *(rel);"                        , "Add .3 and *(rel), result in .3"                  , "B, W, C"                            , "CC, H, V, C"                , "if (.3 & $80) .CC = LT; elif (.3 == 0) .CC = EQ; else .CC = GT;"    }, // $8B
-{ "ADD .0",      ",/abs",        ".0 += *(abs);"                        , "Add .0 and *(abs), result in .0"                  , "W, C"                               , "CC, H, V, C"                , "if (.0 & $80) .CC = LT; elif (.0 == 0) .CC = EQ; else .CC = GT;"    }, // $8C
-{ "ADD .1",      ",/abs",        ".1 += *(abs);"                        , "Add .1 and *(abs), result in .1"                  , "B, W, C"                            , "CC, H, V, C"                , "if (.1 & $80) .CC = LT; elif (.1 == 0) .CC = EQ; else .CC = GT;"    }, // $8D
-{ "ADD .2",      ",/abs",        ".2 += *(abs);"                        , "Add .2 and *(abs), result in .2"                  , "B, W, C"                            , "CC, H, V, C"                , "if (.2 & $80) .CC = LT; elif (.2 == 0) .CC = EQ; else .CC = GT;"    }, // $8E
-{ "ADD .3",      ",/abs",        ".3 += *(abs);"                        , "Add .3 and *(abs), result in .3"                  , "B, W, C"                            , "CC, H, V, C"                , "if (.3 & $80) .CC = LT; elif (.3 == 0) .CC = EQ; else .CC = GT;"    }, // $8F
-{ "--------",    "",             "?"                                    , "-"                                                , "None"                               , "None"                       , "Undefined"                                                          }, // $90
-{ "--------",    "",             "?"                                    , "-"                                                , "None"                               , "None"                       , "Undefined"                                                          }, // $91
-{ "MOV .U,.0",   "",             ".U &= %10000000; .U |= (.0 & %01100111);","Load .U with .0"                                , "None"                               , "OUTPUT, IOF, UF1, UF2, STACK","Unchanged"                                                          }, // $92
-{ "MOV .L,.0",   "",             ".L = .0;"                             , "Load .L with .0"                                  , "None"                               , "CC, H, B, W, V, LOGICOMP, C", ".CC = (imm & $C0) >> 6;"                                         }, // $93
-{ "ADJ .0",      "",             ".0 = BCD(.0);"                        , "Decimal adjust .0"                                , "H, C"                               , "CC"                         , "Meaningless"                                                        }, // $94
-{ "ADJ .1",      "",             ".1 = BCD(.1);"                        , "Decimal adjust .1"                                , "H, B, C"                            , "CC"                         , "Meaningless"                                                        }, // $95
-{ "ADJ .2",      "",             ".2 = BCD(.2);"                        , "Decimal adjust .2"                                , "H, B, C"                            , "CC"                         , "Meaningless"                                                        }, // $96
-{ "ADJ .3",      "",             ".3 = BCD(.3);"                        , "Decimal adjust .3"                                , "H, B, C"                            , "CC"                         , "Meaningless"                                                        }, // $97
-{ "BNE",         " $rel",        "if != goto rel;"                      , "Jump if not equal"                                , "CC"                                 , "None"                       , "Unchanged"                                                          }, // $98 (relative)
-{ "BLE",         " $rel",        "if <= goto rel;"                      , "Jump if less than or equal"                       , "CC"                                 , "None"                       , "Unchanged"                                                          }, // $99 (relative)
-{ "BGE",         " $rel",        "if >= goto rel;"                      , "Jump if greater than or equal"                    , "CC"                                 , "None"                       , "Unchanged"                                                          }, // $9A (relative)
-{ "BR",          " !zero",       "goto zero;"                           , "Jump always"                                      , "None"                               , "None"                       , "Unchanged"                                                          }, // $9B (zero-page)
-{ "BNE",         " /abs",        "if != goto abs;"                      , "Jump if not equal"                                , "CC"                                 , "None"                       , "Unchanged"                                                          }, // $9C (absolute)
-{ "BLE",         " /abs",        "if <= goto abs;"                      , "Jump if less than or equal"                       , "CC"                                 , "None"                       , "Unchanged"                                                          }, // $9D (absolute)
-{ "BGE",         " /abs",        "if >= goto abs;"                      , "Jump if greater than or equal"                    , "CC"                                 , "None"                       , "Unchanged"                                                          }, // $9E (absolute)
-{ "BR",          " /abs(.3)",    "goto abs + .3;"                       , "Jump always"                                      , "B"                                  , "None"                       , "Unchanged"                                                          }, // $9F (indexed)
-{ "SUB .0,.0",   "",             ".0 -= .0;"                            , "Subtract .0 from .0, result in .0"                , "W, C"                               , "CC, H, V, C"                , "if (.0 & $80) .CC = LT; elif (.0 == 0) .CC = EQ; else .CC = GT;"    }, // $A0 (all SUB could also be SUBB)
-{ "SUB .0,.1",   "",             ".0 -= .1;"                            , "Subtract .1 from .0, result in .0"                , "B, W, C"                            , "CC, H, V, C"                , "if (.1 & $80) .CC = LT; elif (.1 == 0) .CC = EQ; else .CC = GT;"    }, // $A1
-{ "SUB .0,.2",   "",             ".0 -= .2;"                            , "Subtract .2 from .0, result in .0"                , "B, W, C"                            , "CC, H, V, C"                , "if (.2 & $80) .CC = LT; elif (.2 == 0) .CC = EQ; else .CC = GT;"    }, // $A2
-{ "SUB .0,.3",   "",             ".0 -= .3;"                            , "Subtract .3 from .0, result in .0"                , "B, W, C"                            , "CC, H, V, C"                , "if (.3 & $80) .CC = LT; elif (.3 == 0) .CC = EQ; else .CC = GT;"    }, // $A3
-{ "SUB .0",      ",#imm",        ".0 -= imm;"                           , "Subtract imm from .0, result in .0"               , "W, C"                               , "CC, H, V, C"                , "if (.0 & $80) .CC = LT; elif (.0 == 0) .CC = EQ; else .CC = GT;"    }, // $A4
-{ "SUB .1",      ",#imm",        ".1 -= imm;"                           , "Subtract imm from .1, result in .1"               , "B, W, C"                            , "CC, H, V, C"                , "if (.1 & $80) .CC = LT; elif (.1 == 0) .CC = EQ; else .CC = GT;"    }, // $A5
-{ "SUB .2",      ",#imm",        ".2 -= imm;"                           , "Subtract imm from .2, result in .2"               , "B, W, C"                            , "CC, H, V, C"                , "if (.2 & $80) .CC = LT; elif (.2 == 0) .CC = EQ; else .CC = GT;"    }, // $A6
-{ "SUB .3",      ",#imm",        ".3 -= imm;"                           , "Subtract imm from .3, result in .3"               , "B, W, C"                            , "CC, H, V, C"                , "if (.3 & $80) .CC = LT; elif (.3 == 0) .CC = EQ; else .CC = GT;"    }, // $A7
-{ "SUB .0",      ",$rel",        ".0 -= *(rel);"                        , "Subtract *(rel) from .0, result in .0"            , "W, C"                               , "CC, H, V, C"                , "if (.0 & $80) .CC = LT; elif (.0 == 0) .CC = EQ; else .CC = GT;"    }, // $A8
-{ "SUB .1",      ",$rel",        ".1 -= *(rel);"                        , "Subtract *(rel) from .1, result in..1"            , "B, W, C"                            , "CC, H, V, C"                , "if (.1 & $80) .CC = LT; elif (.1 == 0) .CC = EQ; else .CC = GT;"    }, // $A9
-{ "SUB .2",      ",$rel",        ".2 -= *(rel);"                        , "Subtract *(rel) from .2, result in .2"            , "B, W, C"                            , "CC, H, V, C"                , "if (.2 & $80) .CC = LT; elif (.2 == 0) .CC = EQ; else .CC = GT;"    }, // $AA
-{ "SUB .3",      ",$rel",        ".3 -= *(rel);"                        , "Subtract *(rel) from .3, result in .3"            , "B, W, C"                            , "CC, H, V, C"                , "if (.3 & $80) .CC = LT; elif (.3 == 0) .CC = EQ; else .CC = GT;"    }, // $AB
-{ "SUB .0",      ",/abs",        ".0 -= *(abs);"                        , "Subtract *(abs) from .0, result in .0"            , "W, C"                               , "CC, H, V, C"                , "if (.0 & $80) .CC = LT; elif (.0 == 0) .CC = EQ; else .CC = GT;"    }, // $AC
-{ "SUB .1",      ",/abs",        ".1 -= *(abs);"                        , "Subtract *(abs) from .1, result in .1"            , "B, W, C"                            , "CC, H, V, C"                , "if (.1 & $80) .CC = LT; elif (.1 == 0) .CC = EQ; else .CC = GT;"    }, // $AD
-{ "SUB .2",      ",/abs",        ".2 -= *(abs);"                        , "Subtract *(abs) from .2, result in .2"            , "B, W, C"                            , "CC, H, V, C"                , "if (.2 & $80) .CC = LT; elif (.2 == 0) .CC = EQ; else .CC = GT;"    }, // $AE
-{ "SUB .3",      ",/abs",        ".3 -= *(abs);"                        , "Subtract *(abs) from .3, result in .3"            , "B, W, C"                            , "CC, H, V, C"                , "if (.3 & $80) .CC = LT; elif (.3 == 0) .CC = EQ; else .CC = GT;"    }, // $AF
-{ "OUT .0,CTRL", "",             "IOPORT(CTRL) = .0;"                   , "Write .0 to specially decoded peripheral"         , "None"                               , "None"                       , "Unchanged"                                                          }, // $B0
-{ "OUT .1,CTRL", "",             "IOPORT(CTRL) = .1;"                   , "Write .1 to specially decoded peripheral"         , "B"                                  , "None"                       , "Unchanged"                                                          }, // $B1
-{ "OUT .2,CTRL", "",             "IOPORT(CTRL) = .2;"                   , "Write .2 to specially decoded peripheral"         , "B"                                  , "None"                       , "Unchanged"                                                          }, // $B2
-{ "OUT .3,CTRL", "",             "IOPORT(CTRL) = .3;"                   , "Write .3 to specially decoded peripheral"         , "B"                                  , "None"                       , "Unchanged"                                                          }, // $B3
-{ "TEST .U",     ",#imm",        "compare (.U & imm) against imm;"      , "Test bits of .U"                                  , "INPUT, OUTPUT, IOF, UF1, UF2, STACK", "CC"                         , ".CC = (.U & imm == imm) ? EQ : LT;"                                 }, // $B4
-{ "TEST .L",     ",#imm",        "compare (.L & imm) against imm;"      , "Test bits of .L"                                  , "CC, H, B, W, V, LOGICOMP, C"        , "CC"                         , ".CC = (.L & imm == imm) ? EQ : LT;"                                 }, // $B5
-{ "--------",    "",             "?"                                    , "-"                                                , "None"                               , "None"                       , "Undefined"                                                          }, // $B6
-{ "--------",    "",             "?"                                    , "-"                                                , "None"                               , "None"                       , "Undefined"                                                          }, // $B7
-{ "CALLNE",      " $rel",        "if != gosub rel;"                     , "Call if not equal"                                , "STACK, CC"                          , "STACK"                      , "Unchanged"                                                          }, // $B8 (relative)
-{ "CALLLE",      " $rel",        "if <= gosub rel;"                     , "Call if less than or equal"                       , "STACK, CC"                          , "STACK"                      , "Unchanged"                                                          }, // $B9 (relative)
-{ "CALLGE",      " $rel",        "if >= gosub rel;"                     , "Call if greater than or equal"                    , "STACK, CC"                          , "STACK"                      , "Unchanged"                                                          }, // $BA (relative)
-{ "CALL",        " !zero",       "gosub zero;"                          , "Call always"                                      , "STACK"                              , "STACK"                      , "Unchanged"                                                          }, // $BB (zero-page)
-{ "CALLNE",      " /abs",        "if != gosub abs;"                     , "Call if not equal"                                , "STACK, CC"                          , "STACK"                      , "Unchanged"                                                          }, // $BC (absolute)
-{ "CALLLE",      " /abs",        "if <= gosub abs;"                     , "Call if less than or equal"                       , "STACK, CC"                          , "STACK"                      , "Unchanged"                                                          }, // $BD (absolute)
-{ "CALLGE",      " /abs",        "if >= gosub abs;"                     , "Call if greater than or equal"                    , "STACK, CC"                          , "STACK"                      , "Unchanged"                                                          }, // $BE (absolute)
-{ "CALL"         " /abs(.3)",    "gosub abs + .3;"                      , "Call always"                                      , "STACK, B"                           , "STACK"                      , "Unchanged"                                                          }, // $BF (indexed)
-{ "NOP",         "",             ";"                                    , "No operation"                                     , "None"                               , "None"                       , "Unchanged"                                                          }, // $C0
-{ "MOV .1,.0",   "",             ".1 = .0;"                             , "Move .0 into .1"                                  , "B"                                  , "CC"                         , "if (.0 & $80) .CC = LT; elif (.0 == 0) .CC = EQ; else .CC = GT;"    }, // $C1
-{ "MOV .2,.0",   "",             ".2 = .0;"                             , "Move .0 into .2"                                  , "B"                                  , "CC"                         , "if (.0 & $80) .CC = LT; elif (.0 == 0) .CC = EQ; else .CC = GT;"    }, // $C2
-{ "MOV .3,.0",   "",             ".3 = .0;"                             , "Move .0 into .3"                                  , "B"                                  , "CC"                         , "if (.0 & $80) .CC = LT; elif (.0 == 0) .CC = EQ; else .CC = GT;"    }, // $C3
-{ "--------",    "",             "?"                                    , "-"                                                , "None"                               , "None"                       , "Undefined"                                                          }, // $C4
-{ "--------",    "",             "?"                                    , "-"                                                , "None"                               , "None"                       , "Undefined"                                                          }, // $C5
-{ "--------",    "",             "?"                                    , "-"                                                , "None"                               , "None"                       , "Undefined"                                                          }, // $C6
-{ "--------",    "",             "?"                                    , "-"                                                , "None"                               , "None"                       , "Undefined"                                                          }, // $C7
-{ "ST .0",       ",$rel",        "*(rel) = .0;"                         , "Store .0 in *(rel)"                               , "None"                               , "None"                       , "Unchanged"                                                          }, // $C8
-{ "ST .1",       ",$rel",        "*(rel) = .1;"                         , "Store .1 in *(rel)"                               , "B"                                  , "None"                       , "Unchanged"                                                          }, // $C9
-{ "ST .2",       ",$rel",        "*(rel) = .2;"                         , "Store .2 in *(rel)"                               , "B"                                  , "None"                       , "Unchanged"                                                          }, // $CA
-{ "ST .3",       ",$rel",        "*(rel) = .3;"                         , "Store .3 in *(rel)"                               , "B"                                  , "None"                       , "Unchanged"                                                          }, // $CB
-{ "ST .0",       ",/abs",        "*(abs) = .0;"                         , "Store .0 in *(abs)"                               , "None"                               , "None"                       , "Unchanged"                                                          }, // $CC
-{ "ST .1",       ",/abs",        "*(abs) = .1;"                         , "Store .1 in *(abs)"                               , "B"                                  , "None"                       , "Unchanged"                                                          }, // $CD
-{ "ST .2",       ",/abs",        "*(abs) = .2;"                         , "Store .2 in *(abs)"                               , "B"                                  , "None"                       , "Unchanged"                                                          }, // $CE
-{ "ST .3",       ",/abs",        "*(abs) = .3;"                         , "Store .3 in *(abs)"                               , "B"                                  , "None"                       , "Unchanged"                                                          }, // $CF
-{ "ROL .0",      "",             ".0 <<= 1;"                            , "Rotate .0 left"                                   , "W, C"                               , "H, V, C"                    , "if (.0 & $80) .CC = LT; elif (.0 == 0) .CC = EQ; else .CC = GT;"    }, // $D0 or RLC
-{ "ROL .1",      "",             ".1 <<= 1;"                            , "Rotate .1 left"                                   , "B, W, C"                            , "H, V, C"                    , "if (.1 & $80) .CC = LT; elif (.1 == 0) .CC = EQ; else .CC = GT;"    }, // $D1 or RLC
-{ "ROL .2",      "",             ".2 <<= 1;"                            , "Rotate .2 left"                                   , "B, W, C"                            , "H, V, C"                    , "if (.2 & $80) .CC = LT; elif (.2 == 0) .CC = EQ; else .CC = GT;"    }, // $D2 or RLC
-{ "ROL .3",      "",             ".3 <<= 1;"                            , "Rotate .3 left"                                   , "B, W, C"                            , "H, V, C"                    , "if (.3 & $80) .CC = LT; elif (.3 == 0) .CC = EQ; else .CC = GT;"    }, // $D3 or RLC
-{ "OUT .0",      ",port",        "IOPORT(port) = .0;"                   , "Write peripheral port data from .0"               , "None"                               , "None"                       , "Unchanged"                                                          }, // $D4
-{ "OUT .1",      ",port",        "IOPORT(port) = .1;"                   , "Write peripheral port data from .1"               , "B"                                  , "None"                       , "Unchanged"                                                          }, // $D5
-{ "OUT .2",      ",port",        "IOPORT(port) = .2;"                   , "Write peripheral port data from .2"               , "B"                                  , "None"                       , "Unchanged"                                                          }, // $D6
-{ "OUT .3",      ",port",        "IOPORT(port) = .3;"                   , "Write peripheral port data from .3"               , "B"                                  , "None"                       , "Unchanged"                                                          }, // $D7
-{ "IBNZ .0",     ",$rel",        "if (++.0 != 0) goto rel;"             , "Increment .0 and jump if not equal to zero"       , "None"                               , "None"                       , "Unchanged"                                                          }, // $D8 or INC .0)
-{ "IBNZ .1",     ",$rel",        "if (++.1 != 0) goto rel;"             , "Increment .1 and jump if not equal to zero"       , "B"                                  , "None"                       , "Unchanged"                                                          }, // $D9 or INC .1)
-{ "IBNZ .2",     ",$rel",        "if (++.2 != 0) goto rel;"             , "Increment .2 and jump if not equal to zero"       , "B"                                  , "None"                       , "Unchanged"                                                          }, // $DA or INC .2)
-{ "IBNZ .3",     ",$rel",        "if (++.3 != 0) goto rel;"             , "Increment .3 and jump if not equal to zero"       , "B"                                  , "None"                       , "Unchanged"                                                          }, // $DB or INC .3)
-{ "IBNZ .0",     ",/abs",        "if (++.0 != 0) goto abs;"             , "Increment .0 and jump if not equal to zero"       , "None"                               , "None"                       , "Unchanged"                                                          }, // $DC or INC .0)
-{ "IBNZ .1",     ",/abs",        "if (++.1 != 0) goto abs;"             , "Increment .1 and jump if not equal to zero"       , "B"                                  , "None"                       , "Unchanged"                                                          }, // $DD or INC .1)
-{ "IBNZ .2",     ",/abs",        "if (++.2 != 0) goto abs;"             , "Increment .2 and jump if not equal to zero"       , "B"                                  , "None"                       , "Unchanged"                                                          }, // $DE or INC .2)
-{ "IBNZ .3",     ",/abs",        "if (++.3 != 0) goto abs;"             , "Increment .3 and jump if not equal to zero"       , "B"                                  , "None"                       , "Unchanged"                                                          }, // $DF or INC .3)
-{ "COMP .0,.0",  "",             ".CC = EQ;"                            , "Compare .0 against .0"                            , "LOGICOMP"                           , "CC"                         , ".CC = EQ;"                                                          }, // $E0
-{ "COMP .0,.1",  "",             "compare .0 against .1;"               , "Compare .0 against .1"                            , "B, LOGICOMP"                        , "CC"                         , "if (.0 > .1) .CC = GT; elif (.0 < .1) .CC = LT; else .CC = EQ;"     }, // $E1
-{ "COMP .0,.2",  "",             "compare .0 against .2;"               , "Compare .0 against .2"                            , "B, LOGICOMP"                        , "CC"                         , "if (.0 > .2) .CC = GT; elif (.0 < .2) .CC = LT; else .CC = EQ;"     }, // $E2
-{ "COMP .0,.3",  "",             "compare .0 against .3;"               , "Compare .0 against .3"                            , "B, LOGICOMP"                        , "CC"                         , "if (.0 > .3) .CC = GT; elif (.0 < .3) .CC = LT; else .CC = EQ;"     }, // $E3
-{ "COMP .0",     ",#imm",        "compare .0 against imm;"              , "Compare .0 against imm"                           , "LOGICOMP"                           , "CC"                         , "if (.0 > imm) .CC = GT; elif (.0 < imm) .CC = LT; else .CC = EQ;"   }, // $E4
-{ "COMP .1",     ",#imm",        "compare .1 against imm;"              , "Compare .1 against imm"                           , "B, LOGICOMP"                        , "CC"                         , "if (.1 > imm) .CC = GT; elif (.1 < imm) .CC = LT; else .CC = EQ;"   }, // $E5
-{ "COMP .2",     ",#imm",        "compare .2 against imm;"              , "Compare .2 against imm"                           , "B, LOGICOMP"                        , "CC"                         , "if (.2 > imm) .CC = GT; elif (.2 < imm) .CC = LT; else .CC = EQ;"   }, // $E6
-{ "COMP .3",     ",#imm",        "compare .3 against imm;"              , "Compare .3 against imm"                           , "B, LOGICOMP"                        , "CC"                         , "if (.3 > imm) .CC = GT; elif (.3 < imm) .CC = LT; else .CC = EQ;"   }, // $E7
-{ "COMP .0",     ",$rel",        "compare .0 against *(rel);"           , "Compare .0 against *(rel)"                        , "LOGICOMP"                           , "CC"                         , "if (.0 > *(rel)) .CC = GT; elif (.0 < *(rel)) .CC = LT; else .CC = EQ;" }, // $E8
-{ "COMP .1",     ",$rel",        "compare .1 against *(rel);"           , "Compare .1 against *(rel)"                        , "B, LOGICOMP"                        , "CC"                         , "if (.1 > *(rel)) .CC = GT; elif (.1 < *(rel)) .CC = LT; else .CC = EQ;" }, // $E9
-{ "COMP .2",     ",$rel",        "compare .2 against *(rel);"           , "Compare .2 against *(rel)"                        , "B, LOGICOMP"                        , "CC"                         , "if (.2 > *(rel)) .CC = GT; elif (.2 < *(rel)) .CC = LT; else .CC = EQ;" }, // $EA
-{ "COMP .3",     ",$rel",        "compare .3 against *(rel);"           , "Compare .3 against *(rel)"                        , "B, LOGICOMP"                        , "CC"                         , "if (.3 > *(rel)) .CC = GT; elif (.3 < *(rel)) .CC = LT; else .CC = EQ;" }, // $EB
-{ "COMP .0",     ",/abs",        "compare .0 against *(abs);"           , "Compare .0 against *(abs)"                        , "LOGICOMP"                           , "CC"                         , "if (.0 > *(abs)) .CC = GT; elif (.0 < *(abs)) .CC = LT; else .CC = EQ;" }, // $EC
-{ "COMP .1",     ",/abs",        "compare .1 against *(abs);"           , "Compare .1 against *(abs)"                        , "B, LOGICOMP"                        , "CC"                         , "if (.1 > *(abs)) .CC = GT; elif (.1 < *(abs)) .CC = LT; else .CC = EQ;" }, // $ED
-{ "COMP .2",     ",/abs",        "compare .2 against *(abs);"           , "Compare .2 against *(abs)"                        , "B, LOGICOMP"                        , "CC"                         , "if (.2 > *(abs)) .CC = GT; elif (.2 < *(abs)) .CC = LT; else .CC = EQ;" }, // $EE
-{ "COMP .3",     ",/abs",        "compare .3 against *(abs);"           , "Compare .3 against *(abs)"                        , "B, LOGICOMP"                        , "CC"                         , "if (.3 > *(abs)) .CC = GT; elif (.3 < *(abs)) .CC = LT; else .CC = EQ;" }, // $EF
-{ "OUT .0,DATA", "",             "IOPORT(DATA) = .0;"                   , "Write .0 to specially decoded peripheral"         , "None"                               , "None"                       , "Unchanged"                                                          }, // $F0
-{ "OUT .1,DATA", "",             "IOPORT(DATA) = .1;"                   , "Write .1 to specially decoded peripheral"         , "B"                                  , "None"                       , "Unchanged"                                                          }, // $F1
-{ "OUT .2,DATA", "",             "IOPORT(DATA) = .2;"                   , "Write .2 to specially decoded peripheral"         , "B"                                  , "None"                       , "Unchanged"                                                          }, // $F2
-{ "OUT .3,DATA", "",             "IOPORT(DATA) = .3;"                   , "Write .3 to specially decoded peripheral"         , "B"                                  , "None"                       , "Unchanged"                                                          }, // $F3
-{ "TEST .0",     ",#imm",        ".CC = (.0 & imm == imm) ? EQ : LT;"   , "Test bits imm of .0"                              , "None"                               , "CC"                         , "CC = (.0 & imm == imm) ? EQ : LT;"                                  }, // $F4
-{ "TEST .1",     ",#imm",        ".CC = (.1 & imm == imm) ? EQ : LT;"   , "Test bits imm of .1"                              , "B"                                  , "CC"                         , "CC = (.1 & imm == imm) ? EQ : LT;"                                  }, // $F5
-{ "TEST .2",     ",#imm",        ".CC = (.2 & imm == imm) ? EQ : LT;"   , "Test bits imm of .2"                              , "B"                                  , "CC"                         , "CC = (.2 & imm == imm) ? EQ : LT;"                                  }, // $F6
-{ "TEST .3",     ",#imm",        ".CC = (.3 & imm == imm) ? EQ : LT;"   , "Test bits imm of .3"                              , "B"                                  , "CC"                         , "CC = (.3 & imm == imm) ? EQ : LT;"                                  }, // $F7
-{ "DBNZ .0",     ",$rel",        "if (--.0 != 0) goto rel;"             , "Decrement .0 and jump if not equal to zero"       , "None"                               , "None"                       , "Unchanged"                                                          }, // $F8 or DEC .0
-{ "DBNZ .1",     ",$rel",        "if (--.1 != 0) goto rel;"             , "Decrement .1 and jump if not equal to zero"       , "B"                                  , "None"                       , "Unchanged"                                                          }, // $F9 or DEC .1
-{ "DBNZ .2",     ",$rel",        "if (--.2 != 0) goto rel;"             , "Decrement .2 and jump if not equal to zero"       , "B"                                  , "None"                       , "Unchanged"                                                          }, // $FA or DEC .2
-{ "DBNZ .3",     ",$rel",        "if (--.3 != 0) goto rel;"             , "Decrement .3 and jump if not equal to zero"       , "B"                                  , "None"                       , "Unchanged"                                                          }, // $FB or DEC .3
-{ "DBNZ .0",     ",/abs",        "if (--.0 != 0) goto abs;"             , "Decrement .0 and jump if not equal to zero"       , "None"                               , "None"                       , "Unchanged"                                                          }, // $FC or DEC .0
-{ "DBNZ .1",     ",/abs",        "if (--.1 != 0) goto abs;"             , "Decrement .1 and jump if not equal to zero"       , "B"                                  , "None"                       , "Unchanged"                                                          }, // $FD or DEC .1
-{ "DBNZ .2",     ",/abs",        "if (--.2 != 0) goto abs;"             , "Decrement .2 and jump if not equal to zero"       , "B"                                  , "None"                       , "Unchanged"                                                          }, // $FE or DEC .2
-{ "DBNZ .3",     ",/abs",        "if (--.3 != 0) goto abs;"             , "Decrement .3 and jump if not equal to zero"       , "B"                                  , "None"                       , "Unchanged"                                                          }, // $FF or DEC .3
-} };
-
-EXPORT const STRPTR opcodelink[256] = {
-"lodz",
-"lodz",
-"lodz",
-"lodz",
-"lodi",
-"lodi",
-"lodi",
-"lodi",
-"lodr",
-"lodr",
-"lodr",
-"lodr",
-"loda",
-"loda",
-"loda",
-"loda",
-"ldpl",
-"stpl",
-"spsu",
-"spsl",
-"retc",
-"retc",
-"retc",
-"retc",
-"bctr",
-"bctr",
-"bctr",
-"bctr",
-"bcta",
-"bcta",
-"bcta",
-"bcta",
-"eorz",
-"eorz",
-"eorz",
-"eorz",
-"eori",
-"eori",
-"eori",
-"eori",
-"eorr",
-"eorr",
-"eorr",
-"eorr",
-"eora",
-"eora",
-"eora",
-"eora",
-"redc",
-"redc",
-"redc",
-"redc",
-"rete",
-"rete",
-"rete",
-"rete",
-"bstr",
-"bstr",
-"bstr",
-"bstr",
-"bsta",
-"bsta",
-"bsta",
-"bsta",
-"halt",
-"andz",
-"andz",
-"andz",
-"andi",
-"andi",
-"andi",
-"andi",
-"andr",
-"andr",
-"andr",
-"andr",
-"anda",
-"anda",
-"anda",
-"anda",
-"rrr",
-"rrr",
-"rrr",
-"rrr",
-"rede",
-"rede",
-"rede",
-"rede",
-"brnr",
-"brnr",
-"brnr",
-"brnr",
-"brna",
-"brna",
-"brna",
-"brna",
-"iorz",
-"iorz",
-"iorz",
-"iorz",
-"iori",
-"iori",
-"iori",
-"iori",
-"iorr",
-"iorr",
-"iorr",
-"iorr",
-"iora",
-"iora",
-"iora",
-"iora",
-"redd",
-"redd",
-"redd",
-"redd",
-"cpsu",
-"cpsl",
-"ppsu",
-"ppsl",
-"bsnr",
-"bsnr",
-"bsnr",
-"bsnr",
-"bsna",
-"bsna",
-"bsna",
-"bsna",
-"addz",
-"addz",
-"addz",
-"addz",
-"addi",
-"addi",
-"addi",
-"addi",
-"addr",
-"addr",
-"addr",
-"addr",
-"adda",
-"adda",
-"adda",
-"adda",
-"",
-"",
-"lpsu",
-"lpsl",
-"dar",
-"dar",
-"dar",
-"dar",
-"bcfr",
-"bcfr",
-"bcfr",
-"zbrr",
-"bcfa",
-"bcfa",
-"bcfa",
-"bxa",
-"subz",
-"subz",
-"subz",
-"subz",
-"subi",
-"subi",
-"subi",
-"subi",
-"subr",
-"subr",
-"subr",
-"subr",
-"suba",
-"suba",
-"suba",
-"suba",
-"wrtc",
-"wrtc",
-"wrtc",
-"wrtc",
-"tpsu",
-"tpsl",
-"",
-"",
-"bsfr",
-"bsfr",
-"bsfr",
-"zbsr",
-"bsfa",
-"bsfa",
-"bsfa",
-"bsxa",
-"nop",
-"strz",
-"strz",
-"strz",
-"",
-"",
-"",
-"",
-"strr",
-"strr",
-"strr",
-"strr",
-"stra",
-"stra",
-"stra",
-"stra",
-"rrl",
-"rrl",
-"rrl",
-"rrl",
-"wrte",
-"wrte",
-"wrte",
-"wrte",
-"birr",
-"birr",
-"birr",
-"birr",
-"bira",
-"bira",
-"bira",
-"bira",
-"comz",
-"comz",
-"comz",
-"comz",
-"comi",
-"comi",
-"comi",
-"comi",
-"comr",
-"comr",
-"comr",
-"comr",
-"coma",
-"coma",
-"coma",
-"coma",
-"wrtd",
-"wrtd",
-"wrtd",
-"wrtd",
-"tmi",
-"tmi",
-"tmi",
-"tmi",
-"bdrr",
-"bdrr",
-"bdrr",
-"bdrr",
-"bdra",
-"bdra",
-"bdra",
-"bdra",
-};
-
-// 4. IMPORTED VARIABLES--------------------------------------------------
+4. IMPORTED VARIABLES-------------------------------------------------- */
 
 IMPORT       TEXT  asciiname_short[259][3 + 1],
                    datetimestring[40 + 1],
@@ -1699,7 +81,7 @@ IMPORT       struct HostMachineStruct hostmachines[MACHINES];
 IMPORT       struct KindStruct        filekind[KINDS];
 IMPORT       struct MachineStruct     machines[MACHINES];
 IMPORT       struct MemMapInfoStruct  memmapinfo[MEMMAPS];
-IMPORT const int                      relative_2650[0x100];
+IMPORT const int                      relative_2650[128];
 IMPORT const STRPTR                   ccstring[STYLES][4];
 IMPORT const struct CodeCommentStruct codecomment[];
 IMPORT const struct DataCommentStruct datacomment[];
@@ -1723,7 +105,7 @@ MODULE char  addressstring[80 + 1],    // "*SPRITECOLLIDE,r3+ [SPRITECOLLIDE]" i
              byte1[2 + 1],
              byte2[2 + 1],
              byte3[2 + 1],
-             en[512 + 1],
+             en[1024 + 1],
              pseudostring[80 + 1],
              reg[2 + 1],
              tn[80 + 1];
@@ -1805,18 +187,15 @@ EXPORT void tracecpu_2650(FLAG full, FLAG quiet)
     FAST int  i,
               length;
 
-    OPERAND = memory[WRAPMEM(1)];
-
-    if (full)
-    {   if (verbosity != VERBOSITY_MINIMUM && !quiet)
-        {   if (number_to_friendly(iar, (STRPTR) friendly, FALSE, 0, 15, TRUE) != EOS)
-            {   zprintf(TEXTPEN_LABEL, "%s: ;$%X\n", friendly, iar);
-    }   }   }
+    if (full) // opcode will have already been set by caller
+    {   if (verbosity != VERBOSITY_MINIMUM && !quiet && number_to_friendly(iar, (STRPTR) friendly, FALSE, 0, 15, TRUE) != EOS)
+        {   zprintf(TEXTPEN_LABEL, "%s: ;$%X\n", friendly, iar);
+    }   }
     else
     {   opcode = memory[iar]; // needed!
     }
-
     GET_RR;
+
     switch (style)
     {
     case STYLE_OLDCALM:
@@ -1844,7 +223,7 @@ EXPORT void tracecpu_2650(FLAG full, FLAG quiet)
     {   sprintf(tn, "%04X %02X", iar, opcode);
 
         if (table_size_2650[opcode] == 3)
-        {   sprintf(ENDOF(tn), "%02X%02X ", OPERAND, memory[WRAPMEM(2)]);
+        {   sprintf(ENDOF(tn), "%02X%02X ", OPERAND, memory[WRAPIAR(2)]);
         } elif (table_size_2650[opcode] == 2)
         {   sprintf(ENDOF(tn), "%02X   ", OPERAND); // or "%02X.. "
         } else
@@ -2372,7 +751,7 @@ EXPORT void tracecpu_2650(FLAG full, FLAG quiet)
         {
         case  STYLE_OLDCALM: sprintf(mn, "XOR      %s,%s", reg, addressstring);
         acase STYLE_NEWCALM: sprintf(mn, "XOR      %s,%s", addressstring, reg);
-        acase STYLE_IEEE:    sprintf(mn, "XOR    %s,#%s" , reg, v);
+        acase STYLE_IEEE:    sprintf(mn, "XOR    %s,#%s" , reg, addressstring);
         adefault:            sprintf(mn, "EORR,%s %s"    , reg, addressstring);
         }                                                                              sprintf(an, "%s ^= *(%s);", reg, pseudostring);
         ccmode = CCMODE_ARITHMETIC;
@@ -2578,7 +957,7 @@ EXPORT void tracecpu_2650(FLAG full, FLAG quiet)
         adefault:
                           sprintf(mn, "RRR,%s"     , reg);
         }
-                                                                                       sprintf(an, "%s >>= 1;"      , reg);
+                                                                                       sprintf(an, "%s >>= 1;"      , reg); // only an approximation
         ccmode = CCMODE_ARITHMETIC;
     acase 0x54:
     case 0x55:
@@ -2666,7 +1045,7 @@ EXPORT void tracecpu_2650(FLAG full, FLAG quiet)
         switch (style)
         {
         case  STYLE_OLDCALM: sprintf(mn, "OR       %s,%s" , reg, addressstring);
-        case  STYLE_NEWCALM: sprintf(mn, "OR       %s,%s" , addressstring, reg);
+        acase STYLE_NEWCALM: sprintf(mn, "OR       %s,%s" , addressstring, reg);
         acase STYLE_IEEE:    sprintf(mn, "OR     %s,%s"   , reg, addressstring);
         adefault:            sprintf(mn, "IORA,%s %s"     , reg, addressstring);
         }                                                                              sprintf(an, "%s |= *(%s);", reg, pseudostring);
@@ -2725,8 +1104,8 @@ EXPORT void tracecpu_2650(FLAG full, FLAG quiet)
             } else
             {   strcat(mn, v);
             }
-            if (supercpu)                                                              sprintf(an, "PSU &= ~(%s & %%01111111);", v);
-            else                                                                       sprintf(an, "PSU &= ~(%s & %%01100111);", v);
+            if (supercpu)                                                              sprintf(an, "PSU &= ~(%s & %%01111111);", v_pse);
+            else                                                                       sprintf(an, "PSU &= ~(%s & %%01100111);", v_pse);
         }
 
         if (OPERAND & 0x40) sprintf(ENDOF(en), ";Clear %s (%s) bit\n",                    flagname[NAME_F ].shorter[style], flagname[NAME_F ].longer[style]);
@@ -2783,7 +1162,7 @@ EXPORT void tracecpu_2650(FLAG full, FLAG quiet)
             adefault:   sprintf(mn, "AND    .L,#$FF-%s", v);
             }
             if (OPERAND == 0xFF)                                                       strcpy( an, ".L = 0;");
-            else                                                                       sprintf(an, ".L &= ~(%s);", v);
+            else                                                                       sprintf(an, ".L &= ~(%s);", v_pse);
         adefault:
             strcpy(mn, "CPSL    ");
             if ((OPERAND & 0xC0) == 0x00)
@@ -2798,7 +1177,7 @@ EXPORT void tracecpu_2650(FLAG full, FLAG quiet)
             {   strcat(mn, v);
             }
             if (OPERAND == 0xFF)                                                       strcpy( an, "PSL = 0;");
-            else                                                                       sprintf(an, "PSL &= ~(%s);", v);
+            else                                                                       sprintf(an, "PSL &= ~(%s);", v_pse);
         }
 
         if (OPERAND & 0xC0)
@@ -2849,8 +1228,8 @@ EXPORT void tracecpu_2650(FLAG full, FLAG quiet)
             case 0x20:    strcpy(       mn , "DI");
             adefault:     sprintf(mn, "OR     .U,#%s", v);
             }
-            if (supercpu)                                                              sprintf(an, "PSU |= %s & %%01111111;", v);
-            else                                                                       sprintf(an, "PSU |= %s & %%01100111;", v);
+            if (supercpu)                                                              sprintf(an, "PSU |= %s & %%01111111;", v_pse);
+            else                                                                       sprintf(an, "PSU |= %s & %%01100111;", v_pse);
         adefault:
                           strcpy(       mn, "PPSU    ");
             if ((OPERAND & 0x1F) == 0x00)
@@ -2861,8 +1240,8 @@ EXPORT void tracecpu_2650(FLAG full, FLAG quiet)
             } else
             {   strcat(mn, v);
             }
-            if (supercpu)                                                              sprintf(an, "PSU |= %s & %%01111111;", v);
-            else                                                                       sprintf(an, "PSU |= %s & %%01100111;", v);
+            if (supercpu)                                                              sprintf(an, "PSU |= %s & %%01111111;", v_pse);
+            else                                                                       sprintf(an, "PSU |= %s & %%01100111;", v_pse);
         }
 
         if (OPERAND & 0x40) sprintf(ENDOF(en), ";Set %s (%s) bit\n",                 flagname[NAME_F ].shorter[style], flagname[NAME_F ].longer[style]);
@@ -2922,7 +1301,7 @@ EXPORT void tracecpu_2650(FLAG full, FLAG quiet)
             adefault:     sprintf(mn, "OR     .L,#%s", v);
             }
             if (OPERAND == 0xFF)                                          strcpy( an, ".L = $FF;");
-            else                                                          sprintf(an, ".L |= %s;" , v);
+            else                                                          sprintf(an, ".L |= %s;" , v_pse);
         adefault:
                           strcpy(       mn , "PPSL    ");
             if ((OPERAND & 0xC0) == 0x00)
@@ -2937,7 +1316,7 @@ EXPORT void tracecpu_2650(FLAG full, FLAG quiet)
             {   strcat(mn, v);
             }
             if (OPERAND == 0xFF)                                          strcpy( an, "PSL = $FF;");
-            else                                                          sprintf(an, "PSL |= %s;" , v);
+            else                                                          sprintf(an, "PSL |= %s;" , v_pse);
         }
 
         if (OPERAND & 0xC0)
@@ -3021,7 +1400,7 @@ EXPORT void tracecpu_2650(FLAG full, FLAG quiet)
             else              sprintf(mn, "ADD    .0,%s" , reg);
                                                                                        sprintf(an, ".0 += %s;"      , reg);
         adefault:
-                              sprintf(mn, "ADDZ    %s"   , reg);                sprintf(an, "r0 += %s;"      , reg);
+                              sprintf(mn, "ADDZ    %s"   , reg);                       sprintf(an, "r0 += %s;"      , reg);
         }
         ccmode = CCMODE_ARITHMETIC;
     acase 0x84:
@@ -3043,8 +1422,8 @@ EXPORT void tracecpu_2650(FLAG full, FLAG quiet)
         adefault:
                               sprintf(mn, "ADDI,%s %s"     , reg, v);
         }
-        if (OPERAND == 1)                                                              sprintf(an, "%s++;"          , reg);
-        else                                                                           sprintf(an, "%s += %s;"      , reg, v_pse);
+        if (OPERAND == 1 && !(psl & PSL_WC))                                           sprintf(an, "%s++;"          , reg);
+        else                                                                           sprintf(an, "%s += %s;"      , reg, v_pse); // only an approximation
         ccmode = CCMODE_ARITHMETIC;
     acase 0x88:
     case 0x89:
@@ -3318,7 +1697,7 @@ EXPORT void tracecpu_2650(FLAG full, FLAG quiet)
             else                     sprintf(mn, "SUB      A,%s", reg);
                                                                                        sprintf(an, "A -= %s;"       , reg);
         acase STYLE_NEWCALM:
-            if (psl & PSL_WC)        sprintf(mn, "SUBC     %s.r0", reg);
+            if (psl & PSL_WC)        sprintf(mn, "SUBC     %s,r0", reg);
             else                     sprintf(mn, "SUB      %s,r0", reg);
                                                                                        sprintf(an, "r0 -= %s;"      , reg);
         acase STYLE_IEEE:
@@ -3348,8 +1727,8 @@ EXPORT void tracecpu_2650(FLAG full, FLAG quiet)
         adefault:
                                      sprintf(mn, "SUBI,%s %s"     , reg, v);
         }
-        if (OPERAND == 1)                                                              sprintf(an, "%s--;"          , reg);
-        else                                                                           sprintf(an, "%s -= %s;"      , reg, v_pse);
+        if (OPERAND == 1 && !(psl & PSL_WC))                                           sprintf(an, "%s--;"          , reg);
+        else                                                                           sprintf(an, "%s -= %s;"      , reg, v_pse); // only an approximation
         ccmode = CCMODE_ARITHMETIC;
     acase 0xA8:
     case 0xA9:
@@ -3378,10 +1757,10 @@ EXPORT void tracecpu_2650(FLAG full, FLAG quiet)
         ABS_EA_TRACE();
         switch (style)
         {
-        case  STYLE_NEWCALM:
+        case  STYLE_OLDCALM:
             if (psl & PSL_WC)        sprintf(mn, "SUBB     %s,%s", reg, addressstring);
             else                     sprintf(mn, "SUB      %s,%s", reg, addressstring);
-        acase STYLE_OLDCALM:
+        acase STYLE_NEWCALM:
             if (psl & PSL_WC)        sprintf(mn, "SUBC     %s,%s", addressstring, reg);
             else                     sprintf(mn, "SUB      %s,%s", addressstring, reg);
         acase STYLE_IEEE:
@@ -3480,7 +1859,7 @@ EXPORT void tracecpu_2650(FLAG full, FLAG quiet)
             } else
             {                                                                                  sprintf(an, "CC = (PSL & %s == %s) ? EQ : LT;", v_pse, v_pse);
             }
-        acase STYLE_IEEE:            sprintf(mn, "TEST   .U,#%s", v);                          sprintf(an, ".CC = (.U & %s == %s) ? EQ : LT;", v_pse, v_pse);
+        acase STYLE_IEEE:            sprintf(mn, "TEST   .L,#%s", v);                          sprintf(an, ".CC = (.L & %s == %s) ? EQ : LT;", v_pse, v_pse);
         adefault:
             strcpy(mn, "TPSL    ");
             if ((OPERAND & 0xC0) == 0x00)
@@ -3641,7 +2020,7 @@ EXPORT void tracecpu_2650(FLAG full, FLAG quiet)
             }   }
             else              sprintf(mn, "ROL    %s"  , reg);
         adefault:             sprintf(mn, "RRL,%s"     , reg);
-        }                                                                                 sprintf(an, "%s <<= 1;", reg);
+        }                                                                                 sprintf(an, "%s <<= 1;", reg); // only an approximation
         ccmode = CCMODE_ARITHMETIC;
     acase 0xD4:
     case 0xD5:
@@ -3718,11 +2097,13 @@ EXPORT void tracecpu_2650(FLAG full, FLAG quiet)
         acase STYLE_NEWCALM:  sprintf(mn, "COMP     #%s,%s", v, reg);
         acase STYLE_IEEE:     sprintf(mn, "CMP    %s,#%s"  , reg, v);
         adefault:             sprintf(mn, "COMI,%s %s"     , reg, v);
-        }                                                                                 sprintf(an, "compare %s against %s;", reg, v_pse);
+        }                                                                                 sprintf(an, "compare %s against %s", reg, v_pse);
                                                                                           if (ISQWERTY)
-                                                                                          {   sprintf(ENDOF(an), " [%s]", asciiname_short[OPERAND]);
+                                                                                          {   sprintf(ENDOF(an), " [%s];", asciiname_short[OPERAND]);
                                                                                           } elif (machine != INTERTON)
-                                                                                          {   sprintf(ENDOF(an), " ['%c']", guestchar(OPERAND));
+                                                                                          {   sprintf(ENDOF(an), " ['%c'];", guestchar(OPERAND));
+                                                                                          } else
+                                                                                          {   strcat(       an , ";");
                                                                                           }
         ccmode = CCMODE_COMPARE;
     acase 0xE8:
@@ -3736,7 +2117,7 @@ EXPORT void tracecpu_2650(FLAG full, FLAG quiet)
         acase STYLE_NEWCALM:  sprintf(mn, "COMP     %s,%s", addressstring, reg);
         acase STYLE_IEEE:     sprintf(mn, "CMP    %s,%s"  , reg, addressstring);
         adefault:             sprintf(mn, "COMR,%s %s"    , reg, addressstring);
-        }                                                                                 sprintf(an, "compare %s against *(%s)", reg, pseudostring);
+        }                                                                                 sprintf(an, "compare %s against *(%s);", reg, pseudostring);
         ccmode = CCMODE_COMPARE;
     acase 0xEC:
     case 0xED:
@@ -3749,7 +2130,7 @@ EXPORT void tracecpu_2650(FLAG full, FLAG quiet)
         acase STYLE_NEWCALM:  sprintf(mn, "COMP     %s,%s", addressstring, reg);
         acase STYLE_IEEE:     sprintf(mn, "CMP    %s,%s"  , reg, addressstring);
         adefault:             sprintf(mn, "COMA,%s %s"    , reg, addressstring);
-        }                                                                                 sprintf(an, "compare %s against *(%s)", reg, pseudostring);
+        }                                                                                 sprintf(an, "compare %s against *(%s);", reg, pseudostring);
         ccmode = CCMODE_COMPARE;
     acase 0xF0:
     case 0xF1:
@@ -3900,7 +2281,7 @@ EXPORT void tracecpu_2650(FLAG full, FLAG quiet)
     hex1(byte1, opcode);
     if (table_size_2650[opcode] == 3)
     {   hex1(byte2, OPERAND);
-        hex1(byte3, memory[WRAPMEM(2)]);
+        hex1(byte3, memory[WRAPIAR(2)]);
         sprintf(ENDOF(mn), "%s %s %s", byte1, byte2, byte3);
     } elif (table_size_2650[opcode] == 2)
     {   hex1(byte2, OPERAND);
@@ -3911,7 +2292,7 @@ EXPORT void tracecpu_2650(FLAG full, FLAG quiet)
 }   }
 
 MODULE void ABS_EA_TRACE(void)
-{   addr = tea = (iar & PAGE) + (((OPERAND << 8) + memory[iar + 2]) & NONPAGE); // what about mirroring?
+{   addr = tea = (iar & PAGE) + (((OPERAND << 8) + memory[WRAPIAR(2)]) & NONPAGE); // what about mirroring?
 
     if (OPERAND & 0x80)
     {   strcpy(pseudostring, "*");
@@ -4016,7 +2397,7 @@ MODULE void ABS_EA_TRACE(void)
 }   }   }
 
 MODULE void REL_EA_TRACE(void)
-{   tea = (iar & PAGE) + ((iar + 2 + relative_2650[OPERAND]) & NONPAGE); // what about mirroring?
+{   tea = (iar & PAGE) + ((iar + 2 + relative_2650[OPERAND & 0x7F]) & NONPAGE); // what about mirroring?
     indexed = FALSE;
 
     if (OPERAND & 0x80)
@@ -4066,7 +2447,7 @@ MODULE void REL_EA_TRACE(void)
 }   }
 
 MODULE void BRA_EA_TRACE(FLAG full)
-{   tea = ((OPERAND << 8) + memory[WRAPMEM(2)]) & AMSK; // what about mirroring?
+{   tea = ((OPERAND << 8) + memory[WRAPIAR(2)]) & AMSK; // what about mirroring?
     indexed = FALSE;
 
     if (OPERAND & 0x80)
@@ -4116,7 +2497,7 @@ MODULE void BRA_EA_TRACE(FLAG full)
 }   }
 
 MODULE void ZERO_EA_TRACE(FLAG full)
-{   tea = (relative_2650[OPERAND] & NONPAGE);
+{   tea = (relative_2650[OPERAND & 0x7F] & NONPAGE);
     indexed = FALSE;
 
     if (OPERAND & 0x80)
@@ -4216,7 +2597,10 @@ EXPORT void saytrace(void)
                 {   zprintf(TEXTPEN_PSEUDOCODE, " (read-once!)");
                 }
                 zprintf(TEXTPEN_PSEUDOCODE, "\n");
-            } elif (memflags[tea] & (NOREAD & NOWRITE))
+            } elif
+            (   (memflags[tea] & NOREAD)
+             && (memflags[tea] & NOWRITE)
+            )
             {   zprintf(TEXTPEN_PSEUDOCODE, "%s // $%X is unmapped\n", an, tea);
             } elif (memflags[tea] & NOWRITE)
             {   if (memflags[tea] & BIOS)
@@ -4278,8 +2662,8 @@ EXPORT void disassemble_2650(int address1, int address2, FLAG quiet)
     psl           = savedpsl;
 }
 
-#define DISFLAG_OPCODE          1              // currently both are
-#define DISFLAG_OPERAND         DISFLAG_OPCODE // treated the same
+#define DISFLAG_OPCODE          1              // currently both are...
+#define DISFLAG_OPERAND         DISFLAG_OPCODE // ...treated the same
 #define DISFLAG_INDIRECT        2
 #define DISFLAG_CALCULATED      4
 #define DISFLAG_BREAK           8
@@ -4402,7 +2786,7 @@ EXPORT void disgame(int address1, int address2, STRPTR filename)
                 case  0xA8: case 0xA9: case 0xAA: case 0xAB: // SUBR,rn
                 case  0xC8: case 0xC9: case 0xCA: case 0xCB: // STRR,rn
                 case  0xE8: case 0xE9: case 0xEA: case 0xEB: // COMR,rn
-                    tea = (iar & PAGE) + ((iar + 2 + relative_2650[OPERAND]) & NONPAGE);
+                    tea = (iar & PAGE) + ((iar + 2 + relative_2650[OPERAND & 0x7F]) & NONPAGE);
                     if (OPERAND & 0x80) // indirect
                     {   disflag[tea] |= DISFLAG_POINTER;
                     } else
@@ -4417,7 +2801,7 @@ EXPORT void disgame(int address1, int address2, STRPTR filename)
                 case  0xCC: case 0xCD: case 0xCE: case 0xCF: // STRA,rn
                 case  0xEC: case 0xED: case 0xEE: case 0xEF: // COMA,rn
                     if ((OPERAND & 0x60) == 0x00) // non-indexed
-                    {   tea = (iar & PAGE) + (((OPERAND << 8) + memory[iar + 2]) & NONPAGE);
+                    {   tea = (iar & PAGE) + (((OPERAND << 8) + memory[WRAPIAR(2)]) & NONPAGE);
                         if (OPERAND & 0x80) // indirect
                         {   disflag[tea] |= DISFLAG_POINTER;
                         } else
@@ -4425,7 +2809,7 @@ EXPORT void disgame(int address1, int address2, STRPTR filename)
                     }   }
                 acase 0x10: case 0x11:                       // LDPL    and STPL
                     if (supercpu)
-                    {   tea = ((OPERAND << 8) + memory[iar + 2]) & AMSK;
+                    {   tea = ((OPERAND << 8) + memory[WRAPIAR(2)]) & AMSK;
                         if (OPERAND & 0x80) // indirect
                         {   disflag[tea] |= DISFLAG_POINTER;
                         } else
@@ -4448,7 +2832,7 @@ EXPORT void disgame(int address1, int address2, STRPTR filename)
                 case  0xF8: case 0xF9: case 0xFA: case 0xFB: // BDRR,rn
                     REL_EA_TRACE();
                     if (OPERAND & 0x80)
-                    {   if ((memflags[tea] & NOWRITE) && (memflags[tea + 1] & NOWRITE))
+                    {   if ((memflags[tea] & NOWRITE) && (memflags[WRAPTEA(1)] & NOWRITE))
                         {   disflag[tea] |= DISFLAG_CODELABEL;
                             threadlist[threads++] = (UWORD) tea;
                         } else
@@ -4461,7 +2845,7 @@ EXPORT void disgame(int address1, int address2, STRPTR filename)
                 acase 0x1B:                                  // BCTR,un
                     REL_EA_TRACE();
                     if (OPERAND & 0x80)
-                    {   if ((memflags[tea] & NOWRITE) && (memflags[tea + 1] & NOWRITE))
+                    {   if ((memflags[tea] & NOWRITE) && (memflags[WRAPTEA(1)] & NOWRITE))
                         {   disflag[tea] |= DISFLAG_CODELABEL;
                             threadlist[threads++] = (UWORD) tea;
                         } else
@@ -4483,7 +2867,7 @@ EXPORT void disgame(int address1, int address2, STRPTR filename)
                 case  0xFC: case 0xFD: case 0xFE: case 0xFF: // BDRA,rn
                     BRA_EA_TRACE(TRUE);
                     if (OPERAND & 0x80)
-                    {   if ((memflags[tea] & NOWRITE) && (memflags[tea + 1] & NOWRITE))
+                    {   if ((memflags[tea] & NOWRITE) && (memflags[WRAPTEA(1)] & NOWRITE))
                         {   disflag[tea] |= DISFLAG_CODELABEL;
                             threadlist[threads++] = (UWORD) tea;
                         } else
@@ -4496,7 +2880,7 @@ EXPORT void disgame(int address1, int address2, STRPTR filename)
                 acase 0x1F:                                  // BCTA,un
                     BRA_EA_TRACE(TRUE);
                     if (OPERAND & 0x80)
-                    {   if ((memflags[tea] & NOWRITE) && (memflags[tea + 1] & NOWRITE))
+                    {   if ((memflags[tea] & NOWRITE) && (memflags[WRAPTEA(1)] & NOWRITE))
                         {   disflag[tea] |= DISFLAG_CODELABEL;
                             threadlist[threads++] = (UWORD) tea;
                         } else
@@ -4515,7 +2899,7 @@ EXPORT void disgame(int address1, int address2, STRPTR filename)
                 acase 0x9B:                                  // ZBRR
                     ZERO_EA_TRACE(TRUE);
                     if (OPERAND & 0x80)
-                    {   if ((memflags[tea] & NOWRITE) && (memflags[tea + 1] & NOWRITE))
+                    {   if ((memflags[tea] & NOWRITE) && (memflags[WRAPTEA(1)] & NOWRITE))
                         {   disflag[tea] |= DISFLAG_CODELABEL;
                             threadlist[threads++] = (UWORD) tea;
                         } else
@@ -4537,7 +2921,7 @@ EXPORT void disgame(int address1, int address2, STRPTR filename)
                 acase 0xBB:                                  // ZBSR
                     ZERO_EA_TRACE(TRUE);
                     if (OPERAND & 0x80)
-                    {   if ((memflags[tea] & NOWRITE) && (memflags[tea + 1] & NOWRITE))
+                    {   if ((memflags[tea] & NOWRITE) && (memflags[WRAPTEA(1)] & NOWRITE))
                         {   disflag[tea] |= DISFLAG_CODELABEL;
                             threadlist[threads++] = (UWORD) tea;
                         } else
@@ -4717,15 +3101,15 @@ EXPORT void disgame(int address1, int address2, STRPTR filename)
                 {   zprintf
                     (   TEXTPEN_TRACE,
                         "        .16     $%02X%02X",
-                        memory[iar    ],
-                        memory[iar + 1]
+                        opcode,
+                        OPERAND
                     );
                 } else
                 {   zprintf
                     (   TEXTPEN_TRACE,
                         "        DW      $%02X%02X",
-                        memory[iar    ],
-                        memory[iar + 1]
+                        opcode,
+                        OPERAND
                     );
                 }
                 if (verbosity == VERBOSITY_MAXIMUM)
@@ -4733,8 +3117,8 @@ EXPORT void disgame(int address1, int address2, STRPTR filename)
                     (   TEXTPEN_TRACE2,
                         "                                    ;  0,2 $%04X %02X %02X\n",
                         iar,
-                        memory[iar    ],
-                        memory[iar + 1]
+                        opcode,
+                        OPERAND
                     );
                 }
                 iar += 2;
@@ -4797,7 +3181,7 @@ EXPORT void show_data_comment(int whichaddr, int mode, STRPTR stringptr)
 
 MODULE FLAG do_data_comment(int whichcomment, int whichaddr, int mode, FLAG first, STRPTR stringptr)
 {   FAST    int  j, k;
-    PERSIST TEXT tempstring[256 + 1]; // PERSISTent so as not to blow the stack
+    PERSIST TEXT tempstring[512 + 1]; // PERSISTent so as not to blow the stack
 
     switch (mode)
     {
@@ -4941,16 +3325,19 @@ MODULE void show_code_comment(int whichaddr)
     {   for (i = machines[machine].firstcodecomment; i <= machines[machine].lastcodecomment; i++)
         {   if (whichaddr == codecomment[i].address)
             {   zprintf(TEXTPEN_COMMENT, ";%s\n", codecomment[i].text);
+                break; // for speed
     }   }   }
     if (machine == BINBUG)
     {   if (firstdoscodecomment != -1)
         {   for (i = firstdoscodecomment; i <= lastdoscodecomment; i++)
             {   if (whichaddr == codecomment[i].address)
                 {   zprintf(TEXTPEN_COMMENT, ";%s\n", codecomment[i].text);
+                    break; // for speed
         }   }   }
         for (i = FIRSTACOSCODECOMMENT; i <= LASTACOSCODECOMMENT; i++)
         {   if (whichaddr == codecomment[i].address)
             {   zprintf(TEXTPEN_COMMENT, ";%s\n", codecomment[i].text);
+                break; // for speed
     }   }   }
 
     // game-specific code comments
@@ -5022,7 +3409,7 @@ EXPORT void table_trace(void)
 EXPORT void update_opcodes_engine(void)
 {   if (supercpu)
     {   table_size_2650[0x10]               =
-        table_size_2650[0x11]               =
+        table_size_2650[0x11]               = 3;
         table_duration_2650[0x00]           =
         table_duration_2650[0x01]           =
         table_duration_2650[0x02]           =

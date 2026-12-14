@@ -32,7 +32,7 @@ IMPORT ASCREEN                    screen[BOXWIDTH][BOXHEIGHT];
 IMPORT FLAG                       inframe;
 IMPORT UBYTE                      digitleds[DIGITLEDS],
                                   memory[32768],
-                                  keys_column[7],
+                                  keys_column[7], // only [0..5] are used by MIKIT
                                   glow,
                                   OutputBuffer[18],
                                   startaddr_h, startaddr_l,
@@ -190,7 +190,7 @@ EXPORT void mikit_setmemmap(void)
         {   memflags[address] |= BIOS;
         }
         if
-        (   address <= 0x400
+        (   address <= 0x3FF
          || address >= 0x800
         )
         {   memflags[address] |= NOWRITE;
@@ -208,8 +208,9 @@ EXPORT void mikit_setmemmap(void)
         mirror_w[address] = (UWORD) mirror;
     }
 
-    if (machines[machine].firstcodecomment != -1)
-    {   for (i = machines[machine].firstcodecomment; i <= machines[machine].lastcodecomment; i++)
+    if (machines[MIKIT].firstcodecomment != -1)
+    {   // assert(machines[MIKIT].lastcodecomment != -1);
+        for (i = machines[MIKIT].firstcodecomment; i <= machines[MIKIT].lastcodecomment; i++)
         {   memflags[codecomment[i].address] |= COMMENTED;
 }   }   }
 
@@ -273,6 +274,7 @@ EXPORT UBYTE mikit_readport(int port)
     {
     case PORTC:
         // These values are all just guesses and probably wrong...
+        // We don't return any key if multiple buttons in the same column are down; not sure if this is the correct behaviour or not.
         if   (keys_column[0] == 1) /* BLANK */ t = ' ';
         elif (keys_column[0] == 2) /* +     */ t = '+';
         elif (keys_column[0] == 4) /* H     */ t = 'H';

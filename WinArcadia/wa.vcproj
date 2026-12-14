@@ -1311,7 +1311,15 @@
 			>
 		</File>
 		<File
+			RelativePath=".\config.c"
+			>
+		</File>
+		<File
 			RelativePath="controls.bmp"
+			>
+		</File>
+		<File
+			RelativePath=".\controls.c"
 			>
 		</File>
 		<File
@@ -1335,26 +1343,12 @@
 			>
 		</File>
 		<File
-			RelativePath="debugger.c"
+			RelativePath=".\debugger1.c"
 			>
-			<FileConfiguration
-				Name="Release|Win32"
-				>
-				<Tool
-					Name="VCCLCompilerTool"
-					AdditionalIncludeDirectories=""
-					PreprocessorDefinitions=""
-				/>
-			</FileConfiguration>
-			<FileConfiguration
-				Name="Release|x64"
-				>
-				<Tool
-					Name="VCCLCompilerTool"
-					AdditionalIncludeDirectories=""
-					PreprocessorDefinitions=""
-				/>
-			</FileConfiguration>
+		</File>
+		<File
+			RelativePath=".\debugger2.c"
+			>
 		</File>
 		<File
 			RelativePath="dictiona.ico"
@@ -1385,6 +1379,10 @@
 					PreprocessorDefinitions=""
 				/>
 			</FileConfiguration>
+		</File>
+		<File
+			RelativePath=".\disasm.h"
+			>
 		</File>
 		<File
 			RelativePath="diskempty-binbug.bmp"
@@ -1995,7 +1993,15 @@
 			</FileConfiguration>
 		</File>
 		<File
+			RelativePath=".\gui.h"
+			>
+		</File>
+		<File
 			RelativePath="gundam.ico"
+			>
+		</File>
+		<File
+			RelativePath=".\help.c"
 			>
 		</File>
 		<File
@@ -2755,6 +2761,10 @@
 			>
 		</File>
 		<File
+			RelativePath=".\monitor.c"
+			>
+		</File>
+		<File
 			RelativePath="music-big.bmp"
 			>
 		</File>
@@ -2763,11 +2773,23 @@
 			>
 		</File>
 		<File
+			RelativePath=".\netplay.c"
+			>
+		</File>
+		<File
 			RelativePath="new.ico"
 			>
 		</File>
 		<File
 			RelativePath="nibbleme.ico"
+			>
+		</File>
+		<File
+			RelativePath=".\nonlatin.h"
+			>
+		</File>
+		<File
+			RelativePath=".\nonlatin.rc"
 			>
 		</File>
 		<File
@@ -3118,6 +3140,10 @@
 		</File>
 		<File
 			RelativePath="rewind.ico"
+			>
+		</File>
+		<File
+			RelativePath=".\rexx.c"
 			>
 		</File>
 		<File

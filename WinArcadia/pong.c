@@ -82,84 +82,6 @@ EXPORT struct VariantStruct variantinfo[VARIANTS] = {
 { GREEN,     YELLOW,   PURPLE,    BLUE   , 0, { {  0,  0,  0,  0, 0,      0,  0, 0}                                                                                                                                                    } }, // VARIANT_8600_TARGET2
 };
 
-EXPORT const STRPTR varianthelp[VARIANTS] = {
-// VARIANT_8550_TENNIS
-"The ball will serve automatically towards the side which has just missed." \
-" This sequence is repeated until a score of 15 is reached by one side, whereupon the game is stopped." \
-" The ball will still bounce around but no further 'hits' or 'scores' can be made."
-, // VARIANT_8550_SOCCER
-"With this game each participant has a 'goalkeeper' and a 'forward'." \
-" The layout is such that the 'goalkeeper' is in his normal position and the 'forward' can be positioned in any part of the playing area."
-, // VARIANT_8550_HANDICAP
-""
-, // VARIANT_8550_SQUASH
-"There are two players who alternately hit the ball into the court." \
-" The right hand player is the one that hits first; it is then the left hand player's turn." \
-" Each player is enabled alternately to ensure that the proper sequence of play is followed." \
-" The ball is coloured to the colour of the bat of the next player who's to hit the ball."
-, // VARIANT_8550_PRACTICE
-"This game is similar to squash except that there is only one player." \
-" The left score counts misses; the right score counts hits." \
-" The game ends when either 15 misses occur or when 15 consecutive hits are made without a miss." \
-" The right score is reset if it is not 15 and a miss occurs."
-, // VARIANT_8550_RIFLE1
-"This game has a large target which bounces randomly about the screen." \
-" A photocell in the rifle is aimed at the target." \
-" When the trigger is pulled, the shot counter is incremented and, if the rifle is on target, the hit counter is incremented, a hit noise is generated and the target is blanked for a short period." \
-" After 15 shots the score appears but the game can still continue without additional scoring."
-, // VARIANT_8550_RIFLE2
-"In this game, the ball traverses the screen from left to right under control of the manual serve button." \
-" Otherwise the game is as described for rifle game #1."
-, // VARIANT_8600_TENNIS
-"Each player can only move around his side of the court." \
-" The game will start when the player whose turn it is to serve, depresses his service button." \
-" The service will automatically change every 5 points scored." \
-" At service the ball will move away from the service point with a random angle but always toward the net."
-, // VARIANT_8600_HOCKEY
-"The forwards of both sides have feedom to move over the entire playing area." \
-" The goal keepers will be locked in the horizontal axis in front of their respective goals but will move in the vertical axis in the same manner as the forwards.\r\n" \
-"  The game starts when both players have depressed their service buttons." \
-" The ball will move away from the face off point with a randomly selected angle in either direction."
-, // VARIANT_8600_SOCCER
-"The motion of the players is as in the hockey game." \
-" The game will start when the loser of the previous goal depresses his service button." \
-" The ball will move away from the kickoff point with a randomly selected angle but always towards the goal of the winner of the previous goal."
-, // VARIANT_8600_SQUASH
-"Each player can move over the whole court." \
-" The game will start when the player whose service it is, depresses his service button." \
-" The ball moves off with a random angle toward the front wall." \
-" The colour of the ball will change to the colour code of the next player to hit the ball." \
-" Should the wrong player intercept or be hit by the ball it will be considered a fault." \
-" Points will only be given if won on player's own service." \
-" Points won on opponent's serve will only cause a service change."
-, // VARIANT_8600_PRACTICE
-"This game is a single player squash." \
-" The right score counts the number of successive hits in the current game (to a maximum of 15), the left score the number of volleys played."
-, // VARIANT_8600_GRIDBALL
-"Each player has 3 sets of vertically moving barriers to block the ball from approaching his end and opening in the barriers to permit the ball to advance toward the opponent's end."
-" The game starts when both players have depressed their service buttons." \
-" The ball moves away from the face off point with a random angle in either direction."
-, // VARIANT_8600_BASKETBALL
-"The players must deflect the ball and cause it to enter the top of the goal to score." \
-" The game starts when both players depress the service buttons." \
-" The ball moves from the serve point with a random angle in either direction."
-, // VARIANT_8600_BBPRACTICE
-"The right counter displays the number of hits the player makes without scoring while the left counter shows the number of baskets made." \
-" Play starts when the right serve button is depressed."
-, // VARIANT_8600_TARGET1
-"The single player target game is a game in which the player moves a cursor displayed on the TV screen over a moving target and depresses the serve button for shots to be taken." \
-" The player has only one \"shot\" for each traversal of the screen by the target." \
-" Additional \"shots\" are ignored after the first shot on each traverse." \
-" The right score indicates the number of hits made and the left score indicates the misses." \
-" A count is made on either score on each traverse of the target across the screen." \
-" The target disappears when hit and the game ends when either of the scores displayed reaches 15."
-, // VARIANT_8600_TARGET2
-"The two player target game follows the same rules as the single player game except that both players control their own cursors and shot buttons." \
-" The left score displayed is for the left player and the right score displayed is for the right player." \
-" The target can only be shot at once on each traverse by either player but only recognizes the first hit." \
-" The first player to reach a score of 15 wins the game."
-};
-
 // IMPORTED VARIABLES-----------------------------------------------------
 
 IMPORT       FLAG                 inframe,
@@ -247,7 +169,7 @@ MODULE       int                  angle,
                                   whoseturn,
                                   y1, y2;
 MODULE       ULONG                pongstop;
-MODULE       UBYTE                playerfire[2],
+MODULE       UBYTE                pong_playerfire[2],
                                   pongscreen[128][312],
                                   shot[2];
 MODULE       FLAG                 gameover,
@@ -507,9 +429,9 @@ EXPORT void pong_simulate(void)
                  || (pong_b && fresh_b)
             )   )
          || (   memmap == MEMMAP_8600
-             && (   (server != 2 && served[server]        )
+             && (    server == 3
                  || (server == 2 && served[0] && served[1])
-                 ||  server == 3
+                 || (server <= 1 && served[server]        )
     )   )   )   )
     {   newball2();
     }
@@ -664,7 +586,7 @@ EXPORT void pong_simulate(void)
     {   // 7*21
         for (x = rifle1x - 3; x <= rifle1x + 3; x++)
         {   for (y = rifle1y - 1; y <= rifle1y + 1; y++)
-            {   if (x >= 27-2 && x <= 99-22 && y >= y1 && y <= y2)
+            {   if (x >= 27-2 && x <= 99-2 && y >= y1 && y <= y2)
                 {   pong_drawfgpixel(x, y, ltc); // horizontal bar of crosshair
         }   }   }
         for (y = rifle1y - 10; y <= rifle1y + 10; y++)
@@ -700,10 +622,10 @@ EXPORT void pong_simulate(void)
              || pong_variant == VARIANT_8600_BASKETBALL
              || pong_variant == VARIANT_8600_TARGET2
             ) // ie. the 2-player games
-         && rifle1x >= 27-2
-         && rifle1x <= 99-2
-         && rifle1y >= y1
-         && rifle1y <= y2
+         && rifle2x >= 27-2
+         && rifle2x <= 99-2
+         && rifle2y >= y1
+         && rifle2y <= y2
         )
         {   pong_drawfgpixel(rifle2x, rifle2y, rtc); // or perhaps use BLUE
     }   }
@@ -949,7 +871,7 @@ MODULE __inline void pong_emuinput(void)
 
             OutputBuffer[ 0] = ax[0];         OutputBuffer[ 8] = ax[1];
             OutputBuffer[ 1] = ay[0];         OutputBuffer[ 9] = ay[1];
-            OutputBuffer[ 2] = playerfire[0]; OutputBuffer[10] = playerfire[1];
+            OutputBuffer[ 2] = pong_playerfire[0]; OutputBuffer[10] = pong_playerfire[1];
             OutputBuffer[ 3] = gx[0] / 256;   OutputBuffer[11] = gx[1] / 256;
             OutputBuffer[ 4] = gx[0] % 256;   OutputBuffer[12] = gx[1] % 256;
             OutputBuffer[ 5] = gy[0] / 256;   OutputBuffer[13] = gy[1] / 256;
@@ -1027,7 +949,7 @@ MODULE void pong_playerinput(int source, int dest)
         ax[dest    ] =  t;
         t = IOBuffer[offset++];                    // 1 or  9
         ay[dest    ] =  t;
-        playerfire[dest] = IOBuffer[offset++];     // 2 or 10
+        pong_playerfire[dest] = IOBuffer[offset++];     // 2 or 10
         gx[dest    ] =  IOBuffer[offset++] * 256;  // 3 or 11
         gx[dest    ] += IOBuffer[offset++];        // 4 or 12
         gy[dest    ] =  IOBuffer[offset++] * 256;  // 5 or 13
@@ -1059,7 +981,7 @@ MODULE void pong_playerinput(int source, int dest)
                             if (ay[dest] <   0) ay[dest] =   0;
             }   }   }   }
             else
-            {   playerfire[dest] = 1;
+            {   pong_playerfire[dest] = 1;
         }   }
         else
         {   if
@@ -1080,7 +1002,7 @@ MODULE void pong_playerinput(int source, int dest)
             {   jg = 0;
             }
 
-            playerfire[dest] = 0;
+            pong_playerfire[dest] = 0;
             if (memmap == MEMMAP_8600 && autofire[source])
             {   if
                 (   (   !requirebutton[source]
@@ -1091,7 +1013,7 @@ MODULE void pong_playerinput(int source, int dest)
                  && ((frames % DEF_TO) < DEF_DN)
                 )
                 {   // 1st firebutton
-                    playerfire[dest] = 1;
+                    pong_playerfire[dest] = 1;
             }   }
             elif
             (   (jg & (JOYFIRE1 | DAPTER_TOP))
@@ -1100,7 +1022,7 @@ MODULE void pong_playerinput(int source, int dest)
              || (hostcontroller[source] == CONTROLLER_TRACKBALL && lmb)
             )
             {   // 1st firebutton
-                playerfire[dest] = 1;
+                pong_playerfire[dest] = 1;
             }
 
             if (teamleft && dest == 0)
@@ -1162,8 +1084,8 @@ MODULE void pong_playerinput(int source, int dest)
             engine_dopaddle(source, dest);
     }   }
 
-    if (playerfire[0]) served[0] = TRUE;
-    if (playerfire[1]) served[1] = TRUE;
+    if (pong_playerfire[0]) served[0] = TRUE;
+    if (pong_playerfire[1]) served[1] = TRUE;
 }
 
 MODULE void newball1(void)
@@ -1554,8 +1476,8 @@ EXPORT void pong_newgame(void)
     bally            = (region == REGION_PAL ? 160 : 138);
     balldeltax       =
     balldeltay       =
-/*  playerfire[0]    =
-    playerfire[1]    = FALSE; */
+/*  pong_playerfire[0]    =
+    pong_playerfire[1]    = FALSE; */
     served[0]        =
     served[1]        = FALSE;
     ballinplay       = FALSE; // important!
@@ -1969,7 +1891,7 @@ MODULE void checkrifle(int player)
         y = rifle2y;
     }
 
-    if (playerfire[player])
+    if (pong_playerfire[player])
     {   if (freshfire[player])
         {   freshfire[player] = FALSE;
             if (shot[player] && pong_variant != VARIANT_8550_RIFLE1)
@@ -1995,7 +1917,7 @@ MODULE void checkrifle(int player)
                     } else
                     {   score[0]++; // p1 score in 2-player target
                     }
-                    blanktarget = REGION_PAL ? 50 : 60;
+                    blanktarget = (region == REGION_PAL) ? 50 : 60;
                     if (player == 0)
                     {   p1rumble = RIFLEHITRUMBLE;
                     } else
@@ -2025,8 +1947,8 @@ MODULE void checkrifle(int player)
 EXPORT void pong_serialize_cos(void)
 {   serialize_byte_int(&score[0]       );
     serialize_byte_int(&score[1]       );
-    serialize_byte(&playerfire[0]      );
-    serialize_byte(&playerfire[1]      );
+    serialize_byte(&pong_playerfire[0] );
+    serialize_byte(&pong_playerfire[1] );
     serialize_byte_int(&pong_start     );
     serialize_byte_int(&pong_a         );
     serialize_byte_int(&pong_b         );

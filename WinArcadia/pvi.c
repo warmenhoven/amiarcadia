@@ -30,8 +30,8 @@ INCLUDES--------------------------------------------------------------- */
 #define WATCHPVIWRITES
 // whether writes by the PVI will trigger watchpoints
 
-#define ACTIVEX 178 // (PVI_XSIZE - USG_XMARGIN)
-#define ACTIVEY 269 // (PVI_YSIZE - USG_YMARGIN)
+#define ACTIVEX 178
+#define ACTIVEY 269
 
 // EXPORTED VARIABLES-----------------------------------------------------
 
@@ -730,7 +730,7 @@ MODULE void newspritedone(int whichsprite);
 MODULE __inline void onepixel(void);
 MODULE void unvblank(void);
 MODULE void drawmultiplexedsprites(int whichframe);
-MODULE FLAG overlaps(int leftx1, int leftx2, int topy1, int topy2, int xsize, int ysize);
+MODULE FLAG overlaps(int leftx1, int leftx2, int topy1, int topy2, int xsize1, int xsize2, int ysize1, int ysize2);
 MODULE void readsprites(void);
 MODULE void newraster(void);
 MODULE UBYTE pviread(int address);
@@ -900,8 +900,7 @@ MODULE __inline void onepixel(void)
 
             if (drawcorners && !(whichset & 2) && !(pvix & 7))
             {   if (whichset > 0)
-                {   horizn = pviread(PVI_HORIZ1 + ((whichset - 2) >> 3));
-                    if (pviread(PVI_VERTGRID + whichset - ((pvix >= 96) ? 1 : 2)) & bitfor[pvix])
+                {   if (pviread(PVI_VERTGRID + whichset - ((pvix >= 96) ? 1 : 2)) & bitfor[pvix])
                     {   if (memmap != MEMMAP_E && (memory[IE_NOISE] & 0x20)) // invert
                         {   pixelcolour =      ((bgcread & 0x70) >> 4);
                         } elif (darkenbg)
@@ -912,8 +911,7 @@ MODULE __inline void onepixel(void)
                         goto SCORE; // for speed
                 }   }
                 if (whichset < 38)
-                {   horizn = pviread(PVI_HORIZ1 + ((whichset + 2) >> 3));
-                    if (pviread(PVI_VERTGRID + whichset + ((pvix >= 96) ? 3 : 2)) & bitfor[pvix])
+                {   if (pviread(PVI_VERTGRID + whichset + ((pvix >= 96) ? 3 : 2)) & bitfor[pvix])
                     {   if (memmap != MEMMAP_E && (memory[IE_NOISE] & 0x20)) // invert
                         {   pixelcolour =      ((bgcread & 0x70) >> 4);
                         } elif (darkenbg)
@@ -946,9 +944,7 @@ SCORE:
      && pvix >= newsprite[0].startx
      && pvix <= newsprite[0].endx
     )
-    {
-#ifndef GAMER
-        if (log_sprites)
+    {   if (log_sprites)
         {   if (pvix == newsprite[0].startx && newsprite[0].majory == 0 && newsprite[0].minory == 0)
             {   zprintf
                 (   TEXTPEN_LOG,
@@ -966,7 +962,6 @@ SCORE:
                 );
                 set_pause(TYPE_LOG);
         }   }
-#endif
         if (newsprite[0].imagery & (128 >> ((pvix - newsprite[0].startx) >> sizeshift0)))
         {   colltable[pviy][pvix] |= 0x10 | newsprite[0].colour;
             pixelcolour = colltable[pviy][pvix] & 7;
@@ -977,9 +972,7 @@ SCORE:
      && pvix >= newsprite[1].startx
      && pvix <= newsprite[1].endx
     )
-    {
-#ifndef GAMER
-        if (log_sprites)
+    {   if (log_sprites)
         {   if (pvix == newsprite[1].startx && newsprite[1].majory == 0 && newsprite[1].minory == 0)
             {   zprintf
                 (   TEXTPEN_LOG,
@@ -997,7 +990,6 @@ SCORE:
                 );
                 set_pause(TYPE_LOG);
         }   }
-#endif
         if (newsprite[1].imagery & (128 >> ((pvix - newsprite[1].startx) >> sizeshift1)))
         {   colltable[pviy][pvix] |= 0x20 | newsprite[1].colour;
             pixelcolour = colltable[pviy][pvix] & 7;
@@ -1008,9 +1000,7 @@ SCORE:
      && pvix >= newsprite[2].startx
      && pvix <= newsprite[2].endx
     )
-    {
-#ifndef GAMER
-        if (log_sprites)
+    {   if (log_sprites)
         {   if (pvix == newsprite[2].startx && newsprite[2].majory == 0 && newsprite[2].minory == 0)
             {   zprintf
                 (   TEXTPEN_LOG,
@@ -1028,7 +1018,6 @@ SCORE:
                 );
                 set_pause(TYPE_LOG);
         }   }
-#endif
         if (newsprite[2].imagery & (128 >> ((pvix - newsprite[2].startx) >> sizeshift2)))
         {   colltable[pviy][pvix] |= 0x40 | newsprite[2].colour;
             pixelcolour = colltable[pviy][pvix] & 7;
@@ -1039,9 +1028,7 @@ SCORE:
      && pvix >= newsprite[3].startx
      && pvix <= newsprite[3].endx
     )
-    {
-#ifndef GAMER
-        if (log_sprites)
+    {   if (log_sprites)
         {   if (pvix == newsprite[3].startx && newsprite[3].majory == 0 && newsprite[3].minory == 0)
             {   zprintf
                 (   TEXTPEN_LOG,
@@ -1059,7 +1046,6 @@ SCORE:
                 );
                 set_pause(TYPE_LOG);
         }   }
-#endif
         if (newsprite[3].imagery & (128 >> ((pvix - newsprite[3].startx) >> sizeshift3)))
         {   colltable[pviy][pvix] |= 0x80 | newsprite[3].colour;\
             if (whichgame == SUPERSPACEPOS && undither)
@@ -1078,73 +1064,55 @@ SCORE:
         {   t |=  32;
             if (p1sprcol[0]   ) p1rumble = p1sprcol[0];
             if (p2sprcol[0]   ) p2rumble = p2sprcol[0];
-#ifndef GAMER
             if (log_sprites)
             {   zprintf(TEXTPEN_LOG, "%d,%d: Sprites #0 & #1 have collided!\n", cpux, cpuy);
                 set_pause(TYPE_LOG);
-            }
-#endif
-        }
+        }   }
 
         if ((colltable[pviy][pvix] & 0x50) == 0x50)
         {   t |=  16;
             if (p1sprcol[1]   ) p1rumble = p1sprcol[1];
             if (p2sprcol[1]   ) p2rumble = p2sprcol[1];
-#ifndef GAMER
             if (log_sprites)
             {   zprintf(TEXTPEN_LOG, "%d,%d: Sprites #0 & #2 have collided!\n", cpux, cpuy);
                 set_pause(TYPE_LOG);
-            }
-#endif
-        }
+        }   }
 
         if ((colltable[pviy][pvix] & 0x90) == 0x90)
         {   t |=   8;
             if (p1sprcol[2]   ) p1rumble = p1sprcol[2];
             if (p2sprcol[2]   ) p2rumble = p2sprcol[2];
-#ifndef GAMER
             if (log_sprites)
             {   zprintf(TEXTPEN_LOG, "%d,%d: Sprites #0 & #3 have collided!\n", cpux, cpuy);
                 set_pause(TYPE_LOG);
-            }
-#endif
-        }
+        }   }
 
         if ((colltable[pviy][pvix] & 0x60) == 0x60)
         {   t |=   4;
             if (p1sprcol[3]   ) p1rumble = p1sprcol[3];
             if (p2sprcol[3]   ) p2rumble = p2sprcol[3];
-#ifndef GAMER
             if (log_sprites)
             {   zprintf(TEXTPEN_LOG, "%d,%d: Sprites #1 & #2 have collided!\n", cpux, cpuy);
                 set_pause(TYPE_LOG);
-            }
-#endif
-        }
+        }   }
 
         if ((colltable[pviy][pvix] & 0xA0) == 0xA0)
         {   t |=   2;
             if (p1sprcol[4]   ) p1rumble = p1sprcol[4];
             if (p2sprcol[4]   ) p2rumble = p2sprcol[4];
-#ifndef GAMER
             if (log_sprites)
             {   zprintf(TEXTPEN_LOG, "%d,%d: Sprites #1 & #3 have collided!\n", cpux, cpuy);
                 set_pause(TYPE_LOG);
-            }
-#endif
-        }
+        }   }
 
         if ((colltable[pviy][pvix] & 0xC0) == 0xC0)
         {   t |=   1;
             if (p1sprcol[5]   ) p1rumble = p1sprcol[5];
             if (p2sprcol[5]   ) p2rumble = p2sprcol[5];
-#ifndef GAMER
             if (log_sprites)
             {   zprintf(TEXTPEN_LOG, "%d,%d: Sprites #2 & #3 have collided!\n", cpux, cpuy);
                 set_pause(TYPE_LOG);
-            }
-#endif
-        }
+        }   }
 
         if (t)
         {   pviwrite(PVI_SPRITECOLLIDE   , (UBYTE) (pviread(PVI_SPRITECOLLIDE   ) | t), TRUE);
@@ -1159,49 +1127,37 @@ SCORE:
         {   t |= 128;
             if (p1bgcol[0] > 0) p1rumble = p1bgcol[ 0];
             if (p2bgcol[0] > 0) p2rumble = p2bgcol[ 0];
-#ifndef GAMER
             if (log_sprites)
             {   zprintf(TEXTPEN_LOG, "%d,%d: Sprite #0 has collided with background!\n", cpux, cpuy);
                 set_pause(TYPE_LOG);
-            }
-#endif
-        }
+        }   }
 
         if ((colltable[pviy][pvix] & 0x28) == 0x28)
         {   t |=  64;
             if (p1bgcol[1] > 0) p1rumble = p1bgcol[ 1];
             if (p2bgcol[1] > 0) p2rumble = p2bgcol[ 1];
-#ifndef GAMER
             if (log_sprites)
             {   zprintf(TEXTPEN_LOG, "%d,%d: Sprite #1 has collided with background!\n", cpux, cpuy);
                 set_pause(TYPE_LOG);
-            }
-#endif
-        }
+        }   }
 
         if ((colltable[pviy][pvix] & 0x48) == 0x48)
         {   t |=  32;
             if (p1bgcol[2] > 0) p1rumble = p1bgcol[ 2];
             if (p2bgcol[2] > 0) p2rumble = p2bgcol[ 2];
-#ifndef GAMER
             if (log_sprites)
             {   zprintf(TEXTPEN_LOG, "%d,%d: Sprite #2 has collided with background!\n", cpux, cpuy);
                 set_pause(TYPE_LOG);
-            }
-#endif
-        }
+        }   }
 
         if ((colltable[pviy][pvix] & 0x88) == 0x88)
         {   t |=  16;
             if (p1bgcol[3] > 0) p1rumble = p1bgcol[ 3];
             if (p2bgcol[3] > 0) p2rumble = p2bgcol[ 3];
-#ifndef GAMER
             if (log_sprites)
             {   zprintf(TEXTPEN_LOG, "%d,%d: Sprite #3 has collided with background!\n", cpux, cpuy);
                 set_pause(TYPE_LOG);
-            }
-#endif
-        }
+        }   }
 
         if (t)
         {   pviwrite(PVI_BGCOLLIDE   ,     (UBYTE) (pviread(PVI_BGCOLLIDE       ) | t), TRUE);
@@ -1235,7 +1191,7 @@ EXPORT void pviwrite(signed int address, UBYTE data, FLAG ispvi)
          || (address >= 0x1F20 && address <= 0x1F2D) // sprite #2
          || (address >= 0x1F40 && address <= 0x1F4D) // sprite #3
          || (address >= 0x1FC0 && address <= 0x1FC2) // SIZES/SPRnnCOLOURS
-         || (address == 0x1FCA && address <= 0x1FCB) // BGCOLLIDE/SPRITECOLLIDE
+         || (address >= 0x1FCA && address <= 0x1FCB) // BGCOLLIDE/SPRITECOLLIDE
         )
         {   dmascreen[cpuy][cpux] = PURPLE;
         } elif (address >= 0x1F80 && address <= 0x1FAC) // grid
@@ -1290,7 +1246,7 @@ MODULE UBYTE pviread(int address)
          || (address >= 0x1F20 && address <= 0x1F2D) // sprite #2
          || (address >= 0x1F40 && address <= 0x1F4D) // sprite #3
          || (address >= 0x1FC0 && address <= 0x1FC2) // SIZES/SPRnnCOLOURS
-         || (address == 0x1FCA && address <= 0x1FCB) // BGCOLLIDE/SPRITECOLLIDE
+         || (address >= 0x1FCA && address <= 0x1FCB) // BGCOLLIDE/SPRITECOLLIDE
         )
         {   dmascreen[cpuy][cpux] = PURPLE;
         } elif (address >= 0x1F80 && address <= 0x1FAC) // grid
@@ -1299,7 +1255,10 @@ MODULE UBYTE pviread(int address)
         {   dmascreen[cpuy][cpux] = GREEN;
         } elif (address == 0x1FC7 || address == 0x1E80) // PITCH/NOISE
         {   dmascreen[cpuy][cpux] = YELLOW;
-        } elif ((address >= 0x1E88 && address <= 0x1E8E) || address >= 0x1FCC || address == 0x1FCD) // PnFOOKEYS/CONSOLE/PnPADDLE
+        } elif
+        (   (address >= 0x1E88 && address <= 0x1E8E) // PnFOOKEYS/CONSOLE
+         || (address >= 0x1FCC && address <= 0x1FCD) // PnPADDLE
+        )
         {   dmascreen[cpuy][cpux] = ORANGE;
         } else
         {   dmascreen[cpuy][cpux] = GREY1;
@@ -1388,7 +1347,8 @@ MODULE void ie_playerinput(int source, int dest)
         memory[IE_P1MIDDLEKEYS + (dest * 4)] =
         memory[IE_P1RIGHTKEYS  + (dest * 4)] = 0x0F;
         if (autofire[source] && (whichgame != ROCKETSHOOTINGPOS || dest == 0))
-        {   if
+        {   // assert(totalframes >= 1);
+            if
             (   (   !requirebutton[source]
                  || (jg & (JOYFIRE1 | keytable[key1].dapter))
                  || KeyDown(keytable[GUESTKEY_1ST].keypads[source])
@@ -1962,7 +1922,6 @@ MODULE void newspritedone(int whichsprite)
         /* Don't call checkinterrupt() because only one interrupt
         should be generated even if multiple sprites finish
         simultaneously (important for Interton Capture). */
-#ifndef GAMER
         if (log_interrupts || log_sprites)
         {   if (psu & PSU_II)
             {   zprintf
@@ -1982,10 +1941,7 @@ MODULE void newspritedone(int whichsprite)
                 );
             }
             set_pause(TYPE_LOG);
-        }
-#endif
-    }
-#ifndef GAMER
+    }   }
     elif (log_interrupts || log_sprites)
     {   zprintf
         (   TEXTPEN_LOG,
@@ -1996,7 +1952,6 @@ MODULE void newspritedone(int whichsprite)
         );
         set_pause(TYPE_LOG);
     }
-#endif
 
     t = pviread(pvi_spritedata[whichsprite] + 13); // SPRITEnBY
     if (t == 255)
@@ -2029,10 +1984,18 @@ EXPORT void pvi_vblank(void) // used by pvi.c and coin-ops.c
     }
 
     if (memmap == MEMMAP_ASTROWARS)
-    {   psu |= PSU_S & aw_dips1;
-    } elif (memmap == MEMMAP_GALAXIA)
-    {   psu |= PSU_S & ga_dips;
-    } else
+    {   if (aw_dips1 & 0x80)
+        {   psu |= PSU_S;
+        } else
+        {   psu &= ~(PSU_S);
+    }   }
+    elif (memmap == MEMMAP_GALAXIA)
+    {   if (ga_dips & 0x80)
+        {   psu |= PSU_S;
+        } else
+        {   psu &= ~(PSU_S);
+    }   }
+    else
     {   psu |= PSU_S;
         if (whichgame == QUEENPOS)
         {   // assert(machine == ELEKTOR);
@@ -2040,7 +2003,6 @@ EXPORT void pvi_vblank(void) // used by pvi.c and coin-ops.c
     }   }
 
     interrupt_2650 = TRUE;
-#ifndef GAMER
     if (LOGSPRITEINTERRUPTS)
     {   if (psu & PSU_II)
         {   zprintf(TEXTPEN_LOG, "%d,%d: Pended vertical blank interrupt.\n", cpux, cpuy);
@@ -2049,7 +2011,6 @@ EXPORT void pvi_vblank(void) // used by pvi.c and coin-ops.c
         }
         set_pause(TYPE_LOG);
     }
-#endif
     checkinterrupt();
 }
 
@@ -2258,13 +2219,10 @@ MODULE void unvblank(void)
     psu &= ~(PSU_S);
     if (interrupt_2650)
     {   interrupt_2650 = FALSE; // "Interrupts are reset on the trailing edge of the vertical reset signal." - 2636 PVI datasheet, p. 3.
-#ifndef GAMER
         if (LOGSPRITEINTERRUPTS)
         {   zprintf(TEXTPEN_LOG, "%d,%d: Cleared pending interrupt!\n", cpux, cpuy);
             set_pause(TYPE_LOG);
-        }
-#endif
-    }
+    }   }
 
     if (machines[machine].coinop)
     {   return;
@@ -2287,13 +2245,10 @@ MODULE void unvblank(void)
     newsprite[2].ending =
     newsprite[3].ending = FALSE;
 
-#ifndef GAMER
     if (log_sprites)
     {   zprintf(TEXTPEN_LOG, "%d,%d: Vertical blank has ended.\n", cpux, cpuy);
         set_pause(TYPE_LOG);
-    }
-#endif
-}
+}   }
 
 MODULE void drawmultiplexedsprites(int whichframe)
 {   FAST int i,
@@ -2315,7 +2270,9 @@ MODULE void drawmultiplexedsprites(int whichframe)
                              prevsprite[whichframe][whichsprite][i].topy,
                              prevsprite[multiframe][whichsprite][i].topy,
                          8 * prevsprite[whichframe][whichsprite][i].size,
-                        10 * prevsprite[whichframe][whichsprite][i].size
+                         8 * prevsprite[multiframe][whichsprite][i].size,
+                        10 * prevsprite[whichframe][whichsprite][i].size,
+                        10 * prevsprite[multiframe][whichsprite][i].size
             )   )   )
             {   prevspritedone[whichsprite][i] = TRUE;
 
@@ -2334,12 +2291,12 @@ MODULE void drawmultiplexedsprites(int whichframe)
                                     );
 }   }   }   }   }   }   }   }   }
 
-MODULE FLAG overlaps(int leftx1, int leftx2, int topy1, int topy2, int xsize, int ysize)
+MODULE FLAG overlaps(int leftx1, int leftx2, int topy1, int topy2, int xsize1, int xsize2, int ysize1, int ysize2)
 {   if
-    (   leftx1 + xsize - 1 >= leftx2             // if  the rightmost  part of the 1st is right of the leftmost  part of the 2nd
-     && leftx1             <= leftx2 + xsize - 1 // and the leftmost   part of the 1st is left  of the rightmost part of the 2nd
-     &&  topy1 + ysize - 1 >=  topy2             // if  the bottommost part of the 1st is below    the top            of the 2nd
-     &&  topy1             <=  topy2 + ysize - 1 // and the topmost    part of the 1st is above    the bottom         of the 2nd
+    (   leftx1 + xsize1 - 1 >= leftx2              // if  the rightmost  part of the 1st is right of the leftmost  part of the 2nd
+     && leftx1              <= leftx2 + xsize2 - 1 // and the leftmost   part of the 1st is left  of the rightmost part of the 2nd
+     &&  topy1 + ysize1 - 1 >=  topy2              // if  the bottommost part of the 1st is below    the top            of the 2nd
+     &&  topy1              <=  topy2 + ysize2 - 1 // and the topmost    part of the 1st is above    the bottom         of the 2nd
     )
     {   return TRUE;
     } else
@@ -2403,7 +2360,6 @@ MODULE void readsprites(void)
         acase SPRITEMODE_VISIBLE:
             newsprite[whichsprite].imagery = pviread(pvi_spritedata[whichsprite] + newsprite[whichsprite].majory);
         }
-#ifndef GAMER
         if (log_sprites)
         {   getimgbits(newsprite[whichsprite].imagery);
             zprintf
@@ -2417,7 +2373,6 @@ MODULE void readsprites(void)
             );
             set_pause(TYPE_LOG);
         }
-#endif
 
         if (demultiplex != 0 && prevsprnum[whichsprite] < PREVSPRITES)
         {   if (pviy == newsprite[whichsprite].starty)
@@ -2429,8 +2384,7 @@ MODULE void readsprites(void)
             }
 
             if (prevsprite[multiframe][whichsprite][prevsprnum[whichsprite]].inuse)
-            {   prevsprite[multiframe][whichsprite][prevsprnum[whichsprite]].imagery[(newsprite[whichsprite].majory * newsprite[whichsprite].size) + newsprite[whichsprite].minory]
-                                                                                    = newsprite[whichsprite].imagery;
+            {   prevsprite[multiframe][whichsprite][prevsprnum[whichsprite]].imagery[newsprite[whichsprite].majory] = newsprite[whichsprite].imagery;
     }   }   }
 
     for (whichsprite = 0; whichsprite < 4; whichsprite++) // don't combine these loops!

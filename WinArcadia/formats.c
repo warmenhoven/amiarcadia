@@ -29,7 +29,7 @@
 #include "aa_strings.h"
 #ifdef AMIGA
     #include "amiga.h"
-    #include <proto/locale.h>        // GetCatalogStr()
+    #include <proto/locale.h> // GetCatalogStr()
 #endif
 
 // DEFINES----------------------------------------------------------------
@@ -191,7 +191,6 @@ IMPORT int                      aifffile,
                                 printerwidth_full,
                                 printerheight_full,
                                 printerrows_full,
-                                prtunit,
                                 psgfile,
                                 recmode,
                                 rotate,

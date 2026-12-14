@@ -130,8 +130,7 @@ MODULE void malzak_drawtile(UBYTE code, int x, int y)
 
 We are assuming, for no reason:
 $00..$1F: YELLOW
-$20..$2F: RED
-$30..$3B: GREEN
+$20..$3B: GREEN
 $3C..$3F: RED
 $40..$5F: BLUE
 $60..$7F: GREEN
@@ -311,36 +310,40 @@ $80..$FF: RED */
     {   for (xx = 0; xx < 8; xx++)
         {   if
             (   x + xx >= 0
-             && x + xx <  machines[machine].width
+             && x + xx <  machines[MALZAK].width
              && y + yy >= 0
-             && y + yy <  machines[machine].height
+             && y + yy <  machines[MALZAK].height
             )
             {   if (m_tiles[(code * 32) + (yy * 2)] & (1 << xx))
                 {   if (!inverted)
                     {   changefgpixel(x + xx, y + yy, colour);
+                        // assert(machines[MALZAK].width + HIDDEN_X <= PVI_XSIZE);
                         coinops_colltable[0][y + yy][x + xx + HIDDEN_X] |= 8;
                 }   }
                 else
                 {   if (inverted)
                     {   changefgpixel(x + xx, y + yy, colour);
+                        // assert(machines[MALZAK].width + HIDDEN_X <= PVI_XSIZE);
                         coinops_colltable[0][y + yy][x + xx + HIDDEN_X] |= 8;
         }   }   }   }
 
         for (xx = 0; xx < 8; xx++)
         {   if
             (   x + xx + 8 >= 0
-             && x + xx + 8 <  machines[machine].width
+             && x + xx + 8 <  machines[MALZAK].width
              && y + yy     >= 0
-             && y + yy     <  machines[machine].height
+             && y + yy     <  machines[MALZAK].height
             )
             {   if (m_tiles[(code * 32) + (yy * 2) + 1] & (1 << xx))
                 {   if (!inverted)
                     {   changefgpixel(x + xx + 8, y + yy, colour);
+                        // assert(machines[MALZAK].width + HIDDEN_X <= PVI_XSIZE);
                         coinops_colltable[0][y + yy][x + xx + 8 + HIDDEN_X] |= 8;
                 }   }
                 else
                 {   if (inverted)
                     {   changefgpixel(x + xx + 8, y + yy, colour);
+                        // assert(machines[MALZAK].width + HIDDEN_X <= PVI_XSIZE);
                         coinops_colltable[0][y + yy][x + xx + 8 + HIDDEN_X] |= 8;
 }   }   }   }   }   }
 
@@ -585,7 +588,7 @@ EXPORT void malzak_setmemmap(void)
     }
     p1bgcol[0] = 1;
 
-    machines[machine].cpf = (int) ((227.0 / 3.0) * 312.0);
+    machines[MALZAK].cpf = (int) ((227.0 / 3.0) * 312.0);
 }
 
 EXPORT void malzak_drawscreen(void)
@@ -837,6 +840,7 @@ MODULE void draw_teletext(void)
     FAST UBYTE data;
 
     skipnextrow = FALSE;
+    lastchar    = ' ';
 
     for (y = 0; y < 25; y++)
     {   if (skipnextrow)
@@ -986,8 +990,12 @@ EXPORT void malzak_drawhelpgrid(void)
     if (drawmode == 1 || drawmode == 3)
     {   for (y = 0; y < 16; y++)
         {   for (x = 0; x < 16; x++)
-            {   ssx = ((479 + (x * 16) - malzak_x) % 256) - 15 + offsetsprites;
-                ssy =         (y * 16) - malzak_y;
+            {   ssx = (223 + (x * 16) - malzak_x) % 256;
+                if (ssx < 0)
+                {   ssx += 256;
+                }
+                ssx = ssx - 15 + offsetsprites;
+                ssy = (y * 16) - malzak_y;
                 for (yy = 0; yy < 16; yy++)
                 {   for (xx = 0; xx < 16; xx++)
                     {   if

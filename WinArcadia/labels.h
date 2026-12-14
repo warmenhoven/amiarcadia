@@ -2783,7 +2783,7 @@ EXPORT struct EquivalentStruct equivalents[EQUIVALENTS] = {
 {  0x57D, "FMLOOP"         , CODE   },
 {  0x593, "FML2"           , CODE   },
 {  0x595, "FML3"           , CODE   },
-{  0x59A, "FS"             , CODE   },
+{  0x59A, "ZFS"            , CODE   }, // ZFS instead of FS because FS is $1C (File Separator)
 {  0x5A5, "FSLOOP"         , CODE   },
 {  0x5AD, "FSL2"           , CODE   },
 {  0x5BE, "FSL3"           , CODE   },

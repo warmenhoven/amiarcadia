@@ -1,15 +1,15 @@
-#define DECIMALVERSION       "37.1"
-#define INTEGERVERSION       "37.10"
+#define DECIMALVERSION       "37.11"
+#define INTEGERVERSION       "37.11"
 #define MAJORVERSION         0x37
-#define MINORVERSION         0x10
-#define VERSIONSTRING        "\0$VER: AmiArcadia " INTEGERVERSION " (7.12.2026)" // d.m.yyyy format
-#define RELEASEDATE          "07-12-26" // dd-mm-yy format. Year *must* be only 2 digits!
-#define LONGDATE             "7 December 2026" // full month and year
+#define MINORVERSION         0x11
+#define VERSIONSTRING        "\0$VER: AmiArcadia " INTEGERVERSION " (14.12.2026)" // d.m.yyyy format
+#define RELEASEDATE          "14-12-26" // dd-mm-yy format. Year *must* be only 2 digits!
+#define LONGDATE             "14 December 2026" // full month and year
 #define COPYRIGHT            "© 2006-2026 James Jacobs of Amigan Software"
 // VERSIONSTRING needs a leading NUL for OS4 to correctly find it
-#define NEWERCONFIGVERSION   "37.1"  // V37.1      +
-#define OLDERCONFIGVERSION   "37.0"  // V37.0  beta-37.01 beta
-#define OLDESTCONFIGVERSION  "36.8"  // V36.8      -36.82
+#define NEWERCONFIGVERSION   "37.1"  // V37.1     +
+#define OLDERCONFIGVERSION   "37.0"  // V37.0 beta-37.01 beta
+#define OLDESTCONFIGVERSION  "36.8"  // V36.8     -36.82
 #define RELEASING
 // comment this out during development
 
@@ -89,13 +89,6 @@ aa:
 #define VERBOSEDISKWRITES
 #define VERBOSEDISKCONTROL
 // if these are not defined, you won't get the corresponding output
-
-// #define GAMER
-// whether to build an experimental "gamer edition", omitting tracing,
-// tape support, etc. for increased speed (not yet fully implemented)
-
-// #define QUICK
-// whether to ignore some page wrapping issues
 
 // #define TRUECOLOUR
 // whether to save PNG/APNG/MNG files as 24-bit
@@ -878,12 +871,10 @@ typedef UWORD MEMFLAG;
 #define PLEN               0x2000 // page length
 #define PAGE               0x6000 // mask page
 #define AMSK               0x7FFF // mask address range
-#ifdef QUICK
-    #define WRAPMEM(x)         (iar + x)
-#else
-    #define WRAPMEM(x)         ((iar & PAGE) + ((iar + x) & NONPAGE))
-#endif
-#define OPERAND            (memory[WRAPMEM(1)])
+#define WRAPIAR(x)         ((iar & PAGE) + ((iar + x) & NONPAGE))
+#define WRAPEA(x)          (( ea & PAGE) + (( ea + x) & NONPAGE))
+#define WRAPTEA(x)         ((tea & PAGE) + ((tea + x) & NONPAGE))
+#define OPERAND            (memory[WRAPIAR(1)])
 #define GET_RR             rr = (opcode & 3); if (rr && (psl & PSL_RS)) rr += 3;
 #define BRANCHCODE         (opcode & 3)
 
@@ -3941,7 +3932,6 @@ EXPORT void load_samples(void);
 EXPORT FLAG load_papertape(FLAG wantasl, int whichunit);
 EXPORT FLAG load_tape(FLAG wantasl);
 EXPORT void lockgui(void);
-EXPORT void macro_rexx(FLAG wantasl, FLAG startup);
 EXPORT void make_display(void);
 EXPORT void normalpointer(void);
 EXPORT void openurl(STRPTR command);
@@ -3962,7 +3952,6 @@ EXPORT void setbutton(int which, FLAG enabled, FLAG state);
 EXPORT void setkybdtext(int scancode, HWND hwnd, ULONG gid, STRPTR contents);
 EXPORT void setkybdtextandtips(int scancode, HWND hwnd, ULONG gid, STRPTR contents, STRPTR tipcontents);
 EXPORT void setmemory(int whichgad, STRPTR contents);
-EXPORT void setpadtext(ULONG gid, STRPTR contents);
 EXPORT void setselection(void);
 EXPORT void setsprview(int x, int y, int passedcolour);
 EXPORT void setstatus(STRPTR thetext);
@@ -4035,6 +4024,7 @@ EXPORT void wa_checkinput(void);
     EXPORT FLAG lockscreen(FLAG panic);
     EXPORT void lowerpri(void);
     EXPORT FLAG open_subwindow(int which);
+    EXPORT void macro_rexx(FLAG wantasl, FLAG startup);
     EXPORT FLAG mouseisover(int gid, SWORD mousex, SWORD mousey);
     EXPORT void raisepri(void);
     EXPORT void resize(int newsize, UNUSED FLAG force);
@@ -4267,11 +4257,15 @@ EXPORT void oldpvi_anypixel(void);
 EXPORT void serialize_coinops(void);
 EXPORT void coinop_playerinput(int source, int dest);
 
-// debugger.c
+// debugger1.c
+EXPORT FLAG debug_command(void);
+
+// debugger2.c
 EXPORT void addhistory(void);
 EXPORT void adduserlabel(STRPTR name, UWORD address, TEXT kind);
 EXPORT FLAG allowable(FLAG loud);
 EXPORT UBYTE aof_makebcc(int start, int end, UBYTE* BufferPtr);
+EXPORT FLAG bp_add(int address, ULONG the1st, UBYTE the2nd, ULONG the3rd);
 EXPORT void breakrastline(void);
 EXPORT void cd_configs(void);
 EXPORT void cd_projects(void);
@@ -4279,26 +4273,35 @@ EXPORT void cd_progdir(void);
 EXPORT void cd_screenshots(void);
 EXPORT void changetimeunitnames(void);
 EXPORT void check_labels(void);
+EXPORT FLAG check_range(int address1, int address2);
 EXPORT void clearcoverage(void);
 EXPORT void clearruntos(void);
+EXPORT void commandusage(int command);
 EXPORT FLAG conditional(struct ConditionalStruct* cond, UBYTE data, FLAG writing, int pointkind);
-EXPORT FLAG debug_command(void);
 EXPORT void dumprow(int i);
 EXPORT int parse_expression(STRPTR thestring, int max, FLAG maskable);
 EXPORT TEXT guestchar(UBYTE input);
 EXPORT void handletab(void);
 EXPORT FLAG hasrastlines(void);
+EXPORT void help_commands(int which);
 EXPORT UBYTE iof_makebcc(int start, int end, UBYTE* BufferPtr);
+EXPORT FLAG ip_add(int address, ULONG the1st, UBYTE the2nd, ULONG the3rd, UBYTE mask, FLAG update);
 EXPORT void loadsym(TEXT* bufptr);
 EXPORT void loadsym_full(STRPTR symfilename);
 EXPORT void logport(int port, UBYTE data, FLAG write);
+EXPORT void makestrings(struct ConditionalStruct* cond);
 EXPORT TEXT number_to_friendly(int number, STRPTR thestring, FLAG both, int multimode, int bits, FLAG forcedollar);
 EXPORT int readbase(STRPTR input, FLAG maskable);
 EXPORT UBYTE readnum_ebcdic(TEXT code);
 EXPORT FLAG save_aof(STRPTR filename, int startaddr, int endaddr, int progstart, int preferredsize);
+EXPORT FLAG save_iof(STRPTR filename, int startaddr, int endaddr);
 EXPORT ULONG scale_time(ULONG inputclocks);
+EXPORT void showfound(int startpoint, int endpoint);
+EXPORT int string_to_cond(STRPTR thearg);
 EXPORT void view_bios_ram(void);
+EXPORT void view_coverage(int reporttype);
 EXPORT void view_cpu_2650(FLAG linefeed);
+EXPORT void view_imagery(int address1, int address2, FILE* filehandle);
 EXPORT void view_ram(void);
 EXPORT void view_udgs(void);
 EXPORT void view_xvi(void);
@@ -4319,9 +4322,6 @@ EXPORT void fixextension(STRPTR extension, STRPTR passedfn, FLAG force, STRPTR s
 EXPORT void project_open(void);
 EXPORT void settapespeed(void);
 EXPORT void settitle_engine(void);
-// config file
-EXPORT void loadconfig(void);
-EXPORT void saveconfig(void);
 // crcs
 EXPORT ULONG crc32(UBYTE* address, int thesize);
 EXPORT ULONG crc32_cont(UBYTE* address, int thesize, ULONG oldcrc);
@@ -4346,7 +4346,6 @@ EXPORT void loadhiscores(void);
 EXPORT void savehiscores(void);
 EXPORT void updatehiscores(int resolved);
 // input
-EXPORT void changeconsolekeynames(void);
 EXPORT void engine_dopaddle(int source, int dest);
 EXPORT int guest_to_host_joy(int guestjoy);
 EXPORT int scan_to_scan(int code);
@@ -4358,23 +4357,9 @@ EXPORT void ghostmonitor(void);
 EXPORT void monchange(int which);
 EXPORT void setmonused(void);
 // mouse
-EXPORT int controls_getkey(int mousex, int mousey);
-EXPORT void controls_mousedown(int whichkey);
-EXPORT void controls_mouseup(void);
 EXPORT void domouse(void);
 EXPORT void music_mousedown(int whichbutton, int mousex, int mousey);
 EXPORT void music_mouseup(int whichbutton);
-// network
-EXPORT void ActAsServer_IPv6(void);
-EXPORT void ConnectAsClient_IPv6(const char* Server);
-EXPORT void NetPlay(int Switch);
-EXPORT void NetClose(void);
-EXPORT UBYTE NetReceiveByte(void);
-EXPORT FLAG NetSendByte(UBYTE value);
-EXPORT FLAG NetSend(const char* Out, int N);
-EXPORT FLAG NetRecv(char* In, int N);
-EXPORT void recv_usermsg(int msglen);
-EXPORT void send_usermsg(int msglen);
 // poke
 EXPORT FLAG poke_start(STRPTR thestring, FLAG quiet, FLAG doke);
 EXPORT void poke_end(FLAG quiet, FLAG doke);
@@ -4393,9 +4378,6 @@ EXPORT void update_roll(int whichunit);
 EXPORT void update_waveform(void);
 // update
 EXPORT void update_capslock(void);
-EXPORT void update_controls(void);
-EXPORT void update_controlstip(FLAG force);
-EXPORT void update_hostkybd(void);
 EXPORT void update_speed(void);
 // SAS/C emulation
 #ifndef __SASC // eg. __VBCC__, __GNUC__, WIN32
@@ -4411,9 +4393,7 @@ EXPORT void update_speed(void);
 // misc
 EXPORT void dosidebar(void);
 EXPORT void enablegads(void);
-EXPORT void generate_autotext(void);
 EXPORT UBYTE getrandom(int modulo);
-EXPORT void keynames_from_overlay(void);
 EXPORT void patchrom(void);
 EXPORT FLAG project_bpnf(void);
 EXPORT void project_reset(FLAG keepalive);
@@ -4455,8 +4435,6 @@ EXPORT void free_iobuffer(void);
 EXPORT void engine_translate(void);
 // mouse
 EXPORT void axes_mousedown(int side, int mousex, int mousey);
-// network
-EXPORT void help_update(FLAG quiet);
 // read/write
 EXPORT UBYTE ReadByte(void);
 EXPORT UBYTE ReadByteAt(int where);
@@ -4488,8 +4466,6 @@ EXPORT void wait_second(void);
 EXPORT void make_memorytip(int address, STRPTR stringptr);
 EXPORT void make_monitortip(int address, STRPTR stringptr);
 EXPORT void make_opcodetip(int i, STRPTR stringptr);
-EXPORT void make_overlaytip(int i, STRPTR stringptr);
-EXPORT void make_overlayspecialtip(int left, int right, int id, STRPTR stringptr);
 // zips
 EXPORT FLAG IsZip(STRPTR filename);
 EXPORT FLAG loadzip(STRPTR passedname, FLAG auditing, FLAG quiet);
@@ -4516,14 +4492,11 @@ EXPORT void get_disk_byte(int whichdrive, UBYTE whichtrack, UBYTE whichsector, i
 EXPORT FLAG load_disk(FLAG wantasl, int whichdrive, FLAG user);
 EXPORT void set_drive_mode(int newdrivemode);
 EXPORT void update_disk(int whichdrive);
-// game info
-EXPORT void update_variant(FLAG force);
 // high scores
 EXPORT void clearhs(void);
 EXPORT FLAG enableclearhs(void);
 // input
 EXPORT void enqueue(UWORD hostcode, TEXT guestcode);
-EXPORT void updatepadnames(void);
 // industrial
 EXPORT void update_industrial(FLAG force);
 // memory
@@ -4671,6 +4644,14 @@ EXPORT void update_floppydrive(FLAG force, int whichdrive);
 EXPORT void update_papertape(int whichunit, FLAG force, FLAG interim);
 EXPORT void update_tapedeck(FLAG force);
 
+// controls.c
+EXPORT int controls_getkey(int mousex, int mousey);
+EXPORT void controls_mousedown(int whichkey);
+EXPORT void controls_mouseup(void);
+EXPORT void domouse(void);
+EXPORT void update_controls(void);
+EXPORT void update_controlstip(FLAG force);
+
 // arcadia.c
 EXPORT void arcadia_anypixel(void);
 EXPORT void arcadia_drawhelpgrid(void);
@@ -4753,14 +4734,12 @@ EXPORT void binbug_create_disk(int whichdrive);
 EXPORT FLAG binbug_extract_file(int whichfile);
 EXPORT void binbug_drawhelpgrid(void);
 EXPORT void extend_disk(int whichdrive);
-EXPORT FLAG load_cmd(int localsize);
-EXPORT FLAG save_cmd(STRPTR filename, int startaddr, int endaddr, int progstart);
 EXPORT FLAG binbug_load_disk(FLAG wantasl, int whichdrive);
 EXPORT FLAG binbug_edit_screen(UWORD code);
 EXPORT void yesno(UBYTE data);
 EXPORT void noyes(UBYTE data);
 EXPORT void showdrivestatus(void);
-EXPORT void binbug_delete_file(int whichfile, int whichdrive);
+EXPORT void binbug_delete_file(int whichfile);
 EXPORT void binbug_changebaud(void);
 EXPORT void binbug_serialize_cos(void);
 EXPORT FLAG binbug_rename_file(int whichfile, STRPTR newname);
@@ -4787,6 +4766,8 @@ EXPORT UBYTE fd1771_read_status(void);
 EXPORT UBYTE fd1771_read_controlreg(void);
 EXPORT void reset_drives(void);
 EXPORT void fd1771_spindown(void);
+EXPORT FLAG load_cmd_or_imag(int localsize);
+EXPORT FLAG save_cmd_or_imag(STRPTR filename, int startaddr, int endaddr, int progstart);
 
 // instruct.c
 EXPORT void instructor_biosdetails(int ea);
@@ -4863,7 +4844,7 @@ EXPORT void cd2650_updatecharset(void);
 EXPORT void cd2650_changebios(void);
 EXPORT FLAG load_imag(int localsize);
 EXPORT FLAG save_imag(STRPTR filename, int startaddr, int endaddr, int progstart);
-EXPORT void cd2650_delete_file(int whichfile, int whichdrive);
+EXPORT FLAG cd2650_delete_file(int whichfile);
 EXPORT FLAG cd2650_rename_file(int whichfile, STRPTR newname);
 EXPORT void cd2650_view_basic(void);
 EXPORT void cd2650_reset(void);
@@ -4997,6 +4978,7 @@ EXPORT void set_byteptrs(int whichcanvas);
 
 // aa/wa-help.c
 EXPORT void drawctrlglow_system(FLAG lit);
+EXPORT void setpadtext(ULONG gid, STRPTR contents);
 EXPORT void update_gameinfo(FLAG force);
 
 // aa/wa-sound.c
@@ -5046,8 +5028,37 @@ EXPORT int unzReadCurrentFile(unzFile file, void* buf, unsigned len);
 
 // ff.c
 EXPORT void ff_on(int joy, int amount);
-EXPORT void ff_off(void);
+EXPORT void ff_off(int whichjoy);
 EXPORT void ff_decay(int joy);
+
+// config.c
+EXPORT void loadconfig(void);
+EXPORT void saveconfig(void);
+
+// help.c
+EXPORT void changeconsolekeynames(void);
+EXPORT void generate_autotext(void);
+EXPORT void keynames_from_overlay(void);
+EXPORT void make_overlaytip(int i, STRPTR stringptr);
+EXPORT void make_overlayspecialtip(int left, int right, int id, STRPTR stringptr);
+EXPORT void update_hostkybd(void);
+EXPORT void update_hostpads(void);
+EXPORT void update_variant(FLAG force);
+
+// netplay.c
+#ifdef WIN32
+    EXPORT void ActAsServer_IPv6(void);
+    EXPORT void ConnectAsClient_IPv6(const char* Server);
+#endif
+EXPORT void NetPlay(int Switch);
+EXPORT void NetClose(void);
+EXPORT UBYTE NetReceiveByte(void);
+EXPORT FLAG NetSendByte(UBYTE value);
+EXPORT FLAG NetSend(const char* Out, int N);
+EXPORT FLAG NetRecv(char* In, int N);
+EXPORT void recv_usermsg(int msglen);
+EXPORT void send_usermsg(int msglen);
+EXPORT void help_update(FLAG quiet);
 
 // png.c
 EXPORT UBYTE* write_png(UBYTE* pImage, int w, int h);
@@ -5079,6 +5090,11 @@ EXPORT void adjust_sound(void);
     EXPORT void fujinet_stop(void);
     EXPORT int fn_arcadia_load_image(const UBYTE* image, unsigned size);
     EXPORT void fn_arcadia_reset(void);
+
+// rexx.c
+    EXPORT void deregister_rexx(void);
+    EXPORT void macro_rexx(FLAG wantasl, FLAG startup);
+    EXPORT void register_rexx(void);
 #endif
 
 #ifdef AMIGA

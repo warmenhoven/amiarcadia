@@ -51,8 +51,7 @@ IMPORT       FLAG                     capslock,
                                       multimode,
                                       paperreaderenabled,
                                       paperpunchenabled;
-IMPORT       TEXT                     asciiname_short[259][3 + 1],
-                                      file_game[MAX_PATH + 1],
+IMPORT       TEXT                     file_game[MAX_PATH + 1],
                                       gtempstring[256 + 1],
                                       path_disks[MAX_PATH + 1];
 IMPORT       UBYTE                    cosversion,
@@ -103,7 +102,6 @@ IMPORT       int                      ambient,
                                       game,
                                       hostcontroller[2],
                                       inverse,
-                                      log_illegal,
                                       lowercase,
                                       machine,
                                       n1,
@@ -118,15 +116,12 @@ IMPORT       int                      ambient,
                                       tt_kybdstate,
                                       usemargins,
                                       viewingdrive,
-                                      watchreads,
-                                      watchwrites,
                                       whichgame,
                                       whichkeyrect;
 IMPORT       struct DriveStruct       drive[DRIVES_MAX];
 IMPORT       struct IOPortStruct      ioport[258];
 IMPORT       struct KeyTableStruct    keytable[NUMKEYS];
-IMPORT       struct KindStruct        filekind[KINDS];
-IMPORT       struct KnownStruct       known[KNOWNGAMES];
+IMPORT const struct KnownStruct       known[KNOWNGAMES];
 IMPORT       struct MachineStruct     machines[MACHINES];
 IMPORT       struct PrinterStruct     printer[2];
 IMPORT       struct RTCStruct         rtc;
@@ -147,8 +142,7 @@ IMPORT       UBYTE*                   IOBuffer;
 MODULE       FLAG                     diskerror;
 MODULE       UBYTE                    fgc,
                                       bgc         = BLACK,
-                                      CMDBuffer[254],
-                                      playerfire[2],
+                                      binbug_playerfire[2],
                                       ProgBuffer[254 * (BINBUG_DISKBLOCKS - 10)];
 MODULE       UWORD                    chunkblock[BINBUG_DISKBLOCKS];
 
@@ -285,8 +279,8 @@ EXPORT void binbug_changebios(FLAG user)
         machines[BINBUG].firstdatacomment =
         machines[BINBUG].lastdatacomment  = -1;
     }
-    if (machines[machine].firstcodecomment != -1)
-    {   for (i = machines[machine].firstcodecomment; i <= machines[machine].lastcodecomment; i++)
+    if (machines[BINBUG].firstcodecomment != -1)
+    {   for (i = machines[BINBUG].firstcodecomment; i <= machines[BINBUG].lastcodecomment; i++)
         {   memflags[codecomment[i].address] |= COMMENTED;
     }   }
 
@@ -358,10 +352,9 @@ EXPORT void binbug_changebios(FLAG user)
     if (binbug_dosver != DOS_NOBINBUGDOS)
     {   memory[0x70FC] = 0xFF; // date valid flag ($01 doesn't work)
         read_rtc();
-        memory[0x70FD] = ((rtc.day   / 10) << 4) | (rtc.day   % 10);
-        memory[0x70FE] = ((rtc.month / 10) << 4) | (rtc.month % 10);
-        rtc.year %= 100;
-        memory[0x70FF] = ((rtc.year  / 10) << 4) | (rtc.year  % 10);
+        memory[0x70FD] = (( rtc.day          / 10) << 4) | (rtc.day   % 10);
+        memory[0x70FE] = (( rtc.month        / 10) << 4) | (rtc.month % 10);
+        memory[0x70FF] = (((rtc.year  % 100) / 10) << 4) | (rtc.year  % 10);
     }
 
     binbug_changebaud();
@@ -447,7 +440,7 @@ EXPORT void binbug_setmemmap(void)
         }
         if
         (   (address >= 0x5400 && address <= 0x57FF) // GBUG's editor needs $57A6..$57AF to be RAM
-         || (address >= 0x6400 && address <= 0x67FF) // ACOS          needs $6400..$67FF to be a mirror of $0400..$07FF
+         || (address >= 0x6400 && address <= 0x67FF) // ACOS          needs $6400..$67FF to be a mirror of $0400..$07FF (this conflicts with display driver)
         )
         {   mirror = address & 0x07FF;
         }
@@ -466,9 +459,9 @@ EXPORT void binbug_setmemmap(void)
     {   memory[0x6000 + i] = bios_acos[i];
     }
     patch_acos();
-    for (i = 0; i <= 0x32F; i++)
-    {   memory[0x6400 + i] = driver[i];
-    }
+    /* for (i = 0; i <= 0x32F; i++)
+    {   memory[0x6400 + i] = driver[i]; // this conflicts with ACOS
+    } */
 
     whichkeyrect = KEYRECT_BINBUG;
 
@@ -488,7 +481,8 @@ EXPORT void binbug_setmemmap(void)
         drive[i].blockoffset = 0;
         drive[i].sector      = 1;
         drive[i].spinning    =
-        drive[i].inserted    = FALSE;
+        drive[i].inserted    =
+        drive[i].headloaded  = FALSE;
     }
     trackreg = 0;
 
@@ -559,20 +553,22 @@ EXPORT UBYTE binbug_readport(int port)
         tt_kybdcode = NC; // $FF doesn't work for Poker
     acase 9:
         t = 0;
-        switch (playerfire[0])
+        switch (binbug_playerfire[0])
         {
         case  1: // t |= 0x00; // %xx,000,xxx
         acase 2:    t |= 0x08; // %xx,001,xxx
         acase 3:    t |= 0x10; // %xx,010,xxx
         acase 4:    t |= 0x18; // %xx,011,xxx
+        // emulator has no way for the user to press the joystick's other 4 buttons
         adefault:   t |= 0x38; // %xx,111,xxx
         }
-        switch (playerfire[1])
+        switch (binbug_playerfire[1])
         {
         case  1: // t |= 0x00; // %xx,xxx,000
         acase 2:    t |= 0x01; // %xx,xxx,001
         acase 3:    t |= 0x02; // %xx,xxx,010
         acase 4:    t |= 0x03; // %xx,xxx,011
+        // emulator has no way for the user to press the joystick's other 4 buttons
         adefault:   t |= 0x07; // %xx,xxx,111
         }
     acase BINBUG_FD1771_STATUS: // $0C
@@ -723,14 +719,14 @@ EXPORT void binbug_writeport(int port, UBYTE data)
         case  0x78: case 0x79: case 0x7A: case 0x7B:
         case  0x7C: case 0x7D: case 0x7E: case 0x7F:
             fd1771_step_out(data);
-        acase 0x80:
-        case  0x84:
-        case  0x88:
-        case  0x8C:
-        case  0x90:
-        case  0x94:
-        case  0x98:
-        case  0x9C:
+        acase 0x80: case 0x81: case 0x82: case 0x83:
+        case  0x84: case 0x85: case 0x86: case 0x87:
+        case  0x88: case 0x89: case 0x8A: case 0x8B:
+        case  0x8C: case 0x8D: case 0x8E: case 0x8F:
+        case  0x90: case 0x91: case 0x92: case 0x93:
+        case  0x94: case 0x95: case 0x96: case 0x97:
+        case  0x98: case 0x99: case 0x9A: case 0x9B:
+        case  0x9C: case 0x9D: case 0x9E: case 0x9F:
             fd1771_read_sector(data);
         acase 0xA0: case 0xA1: case 0xA2: case 0xA3:
         case  0xA4: case 0xA5: case 0xA6: case 0xA7:
@@ -1000,6 +996,7 @@ EXPORT void do_postamble(void)
         (memory[0x454] >= ' ') ? memory[0x454] : BLANKASCII,
         (memory[0x453] >= ' ') ? memory[0x453] : BLANKASCII,
         (memory[0x452] >= ' ') ? memory[0x452] : BLANKASCII
+        // we assume values >= $80 are OK
     );
     zprintf
     (   TEXTPEN_TAPE,
@@ -1056,9 +1053,11 @@ MODULE void binbug_playerinput(int source, int dest)
     {   jg = 0;
     }
 
-    playerfire[dest] = 0;
+    binbug_playerfire[dest] = 0;
+    // Note that only one button can be seen by the guest at any given time per joystick.
     if (autofire[source])
-    {   if
+    {   // assert(totalframes >= 1);
+        if
         (   (   !requirebutton[source]
              || (jg & (JOYFIRE1 | DAPTER_1))
              || KeyDown(keytable[GUESTKEY_1ST].keypads[source])
@@ -1067,7 +1066,7 @@ MODULE void binbug_playerinput(int source, int dest)
          && ((frames % totalframes) < downframes)
         )
         {   // 1st firebutton
-            playerfire[dest] = 1;
+            binbug_playerfire[dest] = 1;
     }   }
     elif
     (   (jg & (JOYFIRE1 | DAPTER_1))
@@ -1075,27 +1074,27 @@ MODULE void binbug_playerinput(int source, int dest)
      || (hostcontroller[source] == CONTROLLER_TRACKBALL && lmb)
     )
     {   // 1st firebutton
-        playerfire[dest] = 1;
+        binbug_playerfire[dest] = 1;
     } elif
     (   (jg & (JOYFIRE2 | DAPTER_2))
      || KeyDown(keytable[GUESTKEY_2ND].keypads[source])
      || (hostcontroller[source] == CONTROLLER_TRACKBALL && mmb)
     )
     {   // 2nd firebutton
-        playerfire[dest] = 2;
+        binbug_playerfire[dest] = 2;
     } elif
     (   (jg & (JOYFIRE3 | DAPTER_3))
      || KeyDown(keytable[GUESTKEY_3RD].keypads[source])
      || (hostcontroller[source] == CONTROLLER_TRACKBALL && rmb)
     )
     {   // 3rd firebutton
-        playerfire[dest] = 3;
+        binbug_playerfire[dest] = 3;
     } elif
     (   (jg & (JOYFIRE4 | DAPTER_4))
      || KeyDown(keytable[GUESTKEY_4TH].keypads[source])
     )
     {   // 4th firebutton
-        playerfire[dest] = 4;
+        binbug_playerfire[dest] = 4;
     }
 
     engine_dopaddle(source, dest);
@@ -1191,7 +1190,7 @@ EXPORT void binbug_dir_disk(FLAG quiet, int whichdrive)
     {   where += 16; // skip identity section
         for (i = 0; i < 10; i++)
         {   if (drive[whichdrive].contents[where] == EOS || drive[whichdrive].contents[where] >= 0x80) // eg. $E5 or $FF
-            {   drive[whichdrive].filename[(k * 10) + i][whichdrive] = EOS;
+            {   drive[whichdrive].filename[(k * 10) + i][0] = EOS;
                 where += 24;
                 continue;
             } // implied else
@@ -1217,7 +1216,7 @@ EXPORT void binbug_dir_disk(FLAG quiet, int whichdrive)
                 );
             }
             if
-            (   drive[whichdrive].fileext[(k * 10) + i][whichdrive] == 'C'
+            (   drive[whichdrive].fileext[(k * 10) + i][0] == 'C'
              && drive[whichdrive].fileext[(k * 10) + i][1] == 'M'
              && drive[whichdrive].fileext[(k * 10) + i][2] == 'D'
             )
@@ -1337,6 +1336,9 @@ MODULE UWORD followchain(int startblock, int endblock, int thesize, int bamtype,
         } // implied else
         drive[whichdrive].bam[localaddr / 256] = bamtype;
         newtrk = drive[whichdrive].contents[localaddr    ];
+        if (newtrk == 0xFF) // file end marker
+        {   break;
+        } // implied else
         if (newtrk > 39 && newtrk != 255)
         {   if (!quiet)
             {   zprintf(TEXTPEN_DISK, "Block at $%Xxx has an invalid next track field!\n", (curtrk * 10) + cursec - 1);
@@ -1380,27 +1382,32 @@ MODULE UWORD followchain(int startblock, int endblock, int thesize, int bamtype,
                     (newtrk * 10) + newsec - 1
                 );
         }   }
-        if (newtrk == 0xFF) // file end marker
-        {   break;
-        } // implied else
         curtrk = newtrk;
         cursec = newsec;
         numblocks++;
     } while (numblocks <= BINBUG_DISKBLOCKS - 10);
     if (numblocks > BINBUG_DISKBLOCKS - 10)
-    {   zprintf(TEXTPEN_DISK, "Too many blocks!\n");
+    {   if (!quiet)
+        {   zprintf(TEXTPEN_DISK, "Too many blocks!\n");
+        }
         diskerror = TRUE;
     }
     if (numblocks * BINBUG_USERBLOCKSIZE != thesize)
-    {   zprintf(TEXTPEN_DISK, "Incorrect size (stored %d vs. calculated %d bytes)!\n", thesize, numblocks * BINBUG_USERBLOCKSIZE);
+    {   if (!quiet)
+        {   zprintf(TEXTPEN_DISK, "Incorrect size (stored %d vs. calculated %d bytes)!\n", thesize, numblocks * BINBUG_USERBLOCKSIZE);
+        }
         diskerror = TRUE;
     }
     if (curtrk != endblock / 10)
-    {   zprintf(TEXTPEN_DISK, "Incorrect end track (stored %d vs. calculated %d)!\n", endblock / 10, curtrk);
+    {   if (!quiet)
+        {   zprintf(TEXTPEN_DISK, "Incorrect end track (stored %d vs. calculated %d)!\n", endblock / 10, curtrk);
+        }
         diskerror = TRUE;
     }
     if (cursec != (endblock % 10) + 1)
-    {   zprintf(TEXTPEN_DISK, "Incorrect end sector (stored %d vs. calculated %d!)!\n", (endblock % 10) + 1, cursec);
+    {   if (!quiet)
+        {   zprintf(TEXTPEN_DISK, "Incorrect end sector (stored %d vs. calculated %d!)!\n", (endblock % 10) + 1, cursec);
+        }
         diskerror = TRUE;
     }
 
@@ -1419,7 +1426,7 @@ MODULE UWORD showchunks(int numblocks)
     // assert(!quiet);
 
     curoff = 0;
-    while (curoff < numblocks * 254)
+    while (curoff + 3 <= numblocks * 254)
     {   destaddr  = (ProgBuffer[curoff    ] * 256)
                   +  ProgBuffer[curoff + 1];
         if (destaddr > 0x7FFF)
@@ -1459,9 +1466,16 @@ MODULE UWORD showchunks(int numblocks)
                 chunkblock[origoff / 256] + (origoff % 256) + 2
             );
         }
+        if (curoff + 3 + chunksize > numblocks * 254)
+        {   zprintf(TEXTPEN_DISK, "Incomplete program chunk!\n");
+            diskerror = TRUE;
+            return 0;
+        }
         curoff += 3 + chunksize;
     }
 
+    zprintf(TEXTPEN_DISK, "No start address found!\n");
+    diskerror = TRUE;
     return 0;
 }
 
@@ -1666,106 +1680,6 @@ EXPORT void extend_disk(int whichdrive)
     drive[whichdrive].contents[0x18F00] = 0xFF;
 }
 
-EXPORT FLAG load_cmd(int localsize)
-{   int chunksize,
-        cursor,
-        i,
-        loadaddr;
-
-    cursor = 0;
-    while (cursor < localsize)
-    {   if (cursor + 3 > localsize)
-        {   zprintf(TEXTPEN_ERROR, "Warning: incomplete chunk header at end of file.\n");
-            zprintf(TEXTPEN_ERROR, "Warning: no end-of-file chunk found.\n\n");
-            return TRUE;
-        }
-        loadaddr  = (IOBuffer[cursor    ] * 256) + IOBuffer[cursor + 1];
-        chunksize =  IOBuffer[cursor + 2];
-        if (loadaddr > 0x7FFF)
-        {   zprintf(TEXTPEN_ERROR, "Invalid chunk header (invalid chunk load address)!\n");
-            // don't return here, we will return just below
-        }
-        if (loadaddr + chunksize > 0x8000)
-        {   zprintf(TEXTPEN_ERROR, "Invalid chunk header (invalid chunk end address)!\n\n");
-            return FALSE;
-        }
-        if (chunksize == 0)
-        {   startaddr_h = loadaddr / 256;
-            startaddr_l = loadaddr % 256;
-            /* if (cursor + 3 < localsize)
-            {   zprintf(TEXTPEN_ERROR, "Warning: junk found after end-of-file chunk.\n\n"); // it's quite normal for this to be the case
-            } else */
-            {   zprintf(TEXTPEN_CLIOUTPUT, "Successfully loaded CMD file.\n\n");
-            }
-            return TRUE;
-        } // implied else
-        if (chunksize > 0xFB)
-        {   zprintf(TEXTPEN_ERROR, "Warning: excessively long chunk.\n");
-        }
-        cursor += 3;
-        if (cursor + chunksize > localsize)
-        {   chunksize = localsize - cursor;
-            zprintf(TEXTPEN_ERROR, "Warning: truncated chunk.\n");
-        }
-        for (i = 0; i < chunksize; i++)
-        {   memory[loadaddr + i] = IOBuffer[cursor + i];
-        }
-        cursor += chunksize;
-    }
-
-    zprintf(TEXTPEN_ERROR, "Warning: no end-of-file chunk found.\n\n");
-    return TRUE;
-}
-
-EXPORT FLAG save_cmd(STRPTR filename, int startaddr, int endaddr, int progstart)
-{   FILE* CMDHandle;
-    int   chunksize,
-          cursor,
-          i,
-          tempstart,
-          tempend;
-
-    // assert(startaddr <= endaddr);
-
-#ifdef VERBOSE
-    zprintf(TEXTPEN_CLIOUTPUT, "Saving %s from $%X..$%X as CMD...\n", filename, startaddr, endaddr);
-#endif
-
-    if (!(CMDHandle = fopen(filename, "wb")))
-    {   zprintf(TEXTPEN_CLIOUTPUT, "Can't open \"%s\" for writing!\n", filename);
-        return FALSE;
-    } // implied else
-
-    tempstart = startaddr;
-    do
-    {   chunksize = endaddr - tempstart + 1;
-        if (chunksize > 0xFB)
-        {   chunksize = 0xFB;
-        }
-        tempend = tempstart + chunksize - 1;
-
-        CMDBuffer[0] = (UBYTE) (tempstart / 256);
-        CMDBuffer[1] = (UBYTE) (tempstart % 256);
-        CMDBuffer[2] = chunksize;
-        cursor = 3;
-        for (i = tempstart; i <= tempend; i++)
-        {   CMDBuffer[cursor++] = memory[i];
-        }
-        DISCARD fwrite(CMDBuffer, (size_t) cursor, 1, CMDHandle);
-        tempstart += chunksize;
-    } while (tempstart <= endaddr);
-
-    CMDBuffer[0] = (UBYTE) (progstart / 256);
-    CMDBuffer[1] = (UBYTE) (progstart % 256);
-    CMDBuffer[2] = 0;
-    DISCARD fwrite(CMDBuffer, 3, 1, CMDHandle);
-
-    DISCARD fclose(CMDHandle);
-    // CMDHandle = NULL;
-
-    return TRUE;
-}
-
 #define KXLIMIT 63
 #define KYLIMIT 15
 EXPORT FLAG binbug_edit_screen(UWORD code)
@@ -1911,26 +1825,26 @@ EXPORT FLAG binbug_edit_screen(UWORD code)
     return TRUE; // return code is whether we ate the keystroke
 }
 
-EXPORT void binbug_delete_file(int whichfile, int whichdrive)
+EXPORT void binbug_delete_file(int whichfile)
 {   int curblock,
         freesize,
         gstartblock, gendblock,
         startblock,  endblock,
         startbyte,   endbyte;
 
-    gstartblock = (drive[whichdrive].contents[2] *  10) + (drive[whichdrive].contents[3] - 1);
-    gendblock   = (drive[whichdrive].contents[4] *  10) + (drive[whichdrive].contents[5] - 1);
+    gstartblock = (drive[debugdrive].contents[2] *  10) + (drive[debugdrive].contents[3] - 1);
+    gendblock   = (drive[debugdrive].contents[4] *  10) + (drive[debugdrive].contents[5] - 1);
     startbyte   = (whichfile * 24) + (((whichfile / 10) + 1) * 16);
-    startblock  = (drive[whichdrive].contents[startbyte + 13] * 10) + (drive[whichdrive].contents[startbyte + 14] - 1);
-    endblock    = (drive[whichdrive].contents[startbyte + 15] * 10) + (drive[whichdrive].contents[startbyte + 16] - 1);
+    startblock  = (drive[debugdrive].contents[startbyte + 13] * 10) + (drive[debugdrive].contents[startbyte + 14] - 1);
+    endblock    = (drive[debugdrive].contents[startbyte + 15] * 10) + (drive[debugdrive].contents[startbyte + 16] - 1);
     startbyte   = (startblock * 256) + 2;
     curblock    = startblock;
-    freesize    = (drive[whichdrive].contents[6] * 256) +  drive[whichdrive].contents[7];
+    freesize    = (drive[debugdrive].contents[6] * 256) +  drive[debugdrive].contents[7];
 
     for (;;)
     {   endbyte = (curblock * 256) + 255;
         if (startbyte <= endbyte)
-        {   memset(&drive[whichdrive].contents[startbyte], 0xE5, (size_t) (endbyte - startbyte + 1));
+        {   memset(&drive[debugdrive].contents[startbyte], 0xE5, (size_t) (endbyte - startbyte + 1));
             freesize++;
             if (curblock == gstartblock)
             {   gstartblock = curblock + 1;
@@ -1941,21 +1855,23 @@ EXPORT void binbug_delete_file(int whichfile, int whichdrive)
         if (curblock == endblock)
         {   break;
         }
-        curblock  = (drive[whichdrive].contents[ curblock * 256     ] * 10)
-                  + (drive[whichdrive].contents[(curblock * 256) + 1] -  1);
+        curblock  = (drive[debugdrive].contents[ curblock * 256     ] * 10)
+                  + (drive[debugdrive].contents[(curblock * 256) + 1] -  1);
         startbyte = (curblock * 256) + 2;
     }
 
-    drive[whichdrive].contents[4] =  endblock  / 10;      // set end of...
-    drive[whichdrive].contents[5] = (endblock  % 10) + 1; // ...free-chain
-    drive[whichdrive].contents[6] = freesize / 256;
-    drive[whichdrive].contents[7] = freesize % 256;
+    drive[debugdrive].contents[2] =  gstartblock  / 10;      // set start of...
+    drive[debugdrive].contents[3] = (gstartblock  % 10) + 1; // ...free-chain
+    drive[debugdrive].contents[4] =  gendblock    / 10;      // set end of...
+    drive[debugdrive].contents[5] = (gendblock    % 10) + 1; // ...free-chain
+    drive[debugdrive].contents[6] = freesize / 256;
+    drive[debugdrive].contents[7] = freesize % 256;
 
     // link first block of file to last block of free-chain
-    drive[whichdrive].contents[ gendblock * 256     ] =  startblock / 10;
-    drive[whichdrive].contents[(gendblock * 256) + 1] = (startblock % 10) + 1;
+    drive[debugdrive].contents[ gendblock * 256     ] =  startblock / 10;
+    drive[debugdrive].contents[(gendblock * 256) + 1] = (startblock % 10) + 1;
 
-    memset(&drive[whichdrive].contents[(16 * ((whichfile / 10) + 1)) + (whichfile * 24)], 0, 24);
+    memset(&drive[debugdrive].contents[(16 * ((whichfile / 10) + 1)) + (whichfile * 24)], 0, 24);
 }
 
 EXPORT FLAG binbug_rename_file(int whichfile, STRPTR newname)
@@ -2029,6 +1945,8 @@ EXPORT void binbug_serialize_cos(void)
         temp,
         whichdrive;
 
+    // assert(machines[BINBUG].drives == 2);
+
     for (i = 0; i <= 0x7FFF; i++)
     {   serialize_byte(&memory[i]);
     }
@@ -2047,7 +1965,9 @@ EXPORT void binbug_serialize_cos(void)
             {   drive[whichdrive].flags[i] = 0;
     }   }   }
     serialize_byte(&binbug_joyunit);
-    serialize_byte_int(&binbug_biosver);
+    if (cosversion <= 44)
+    {   serialize_byte_int(&binbug_biosver); // this is a redundant duplicate
+    }
     serialize_byte_int(&binbug_dosver);
     temp = 0;
     serialize_byte_int(&temp);
@@ -2064,14 +1984,12 @@ EXPORT void binbug_serialize_cos(void)
     }
     serialize_byte_int((int*) &curdrive);
     serialize_byte_int(&drive_mode);
-    if (cosversion >= 44)
-    {   serialize_byte_int(&drive_idmode);
-    }
+    serialize_byte_int(&drive_idmode);
     serialize_byte_int(&stepdir);
     if (stepdir == 0xFF)
     {   stepdir = -1;
     }
-    for (i = 0; i < machines[machine].drives; i++)
+    for (i = 0; i < 2; i++)
     {   serialize_byte((UBYTE*) &drive[i].spinning);
         serialize_byte((UBYTE*) &drive[i].headloaded);
     }
@@ -2086,15 +2004,11 @@ EXPORT void binbug_serialize_cos(void)
     serialize_byte(&glow); // not necessarily always the same as ioport[0].contents
     serialize_byte((UBYTE*) &paperreaderenabled);
     serialize_byte((UBYTE*) &paperpunchenabled);
-    if (cosversion >= 43)
-    {   serialize_byte_int(&belling[0]);
-    } else
-    {   belling[0] = 0;
-    }
+    serialize_byte_int(&belling[0]);
     serialize_long((ULONG*) &timeoutat);
 
     if (serializemode == SERIALIZE_READ)
-    {   for (whichdrive = 0; whichdrive < machines[machine].drives; whichdrive++)
+    {   for (whichdrive = 0; whichdrive < 2; whichdrive++)
         {   drive[whichdrive].fn_disk[0] = EOS;
             binbug_dir_disk(TRUE, whichdrive);
 }   }   }
@@ -2190,7 +2104,7 @@ DONE2:
 
     whichfile = -1;
     for (i = 0; i < 100; i++)
-    {   if (drive[debugdrive].filename[i][debugdrive] != EOS)
+    {   if (drive[debugdrive].filename[i][0] != EOS)
         {   drive[debugdrive].filename[i][10] = EOS; // to avoid a spurious GCC warning
             if
             (   !stricmp((const char*) filepart, (const char*) drive[debugdrive].filename[i])
@@ -2408,6 +2322,7 @@ EXPORT void binbug_anypixel(void)
     } elif (cpuy == 312 && cpux == 384 - 1) // skip the second half of the last rastline
     {   cpux = cpuy = 0;
         nextinst -= 384;
+        // assert(nextinst >= 0);
         binbug_endofframe();
     } else
     {   cpux++;

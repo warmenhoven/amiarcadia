@@ -34,8 +34,6 @@
     #include "amiga.h"
 #endif
 
-#include "overlays.h"
-
 // DEFINES----------------------------------------------------------------
 
 // #define SHOWCRCS
@@ -84,11 +82,9 @@ EXPORT       UBYTE                    chan_volume[GUESTCHANNELS],
                                       circle,
                                       coinignore,
                                       cosversion;
-EXPORT       TEXT                     autotext[GAMEINFOLINES][80 + 1],
-                                      bpnf_string[LABELLIMIT + 1] = "$0",
+EXPORT       TEXT                     bpnf_string[LABELLIMIT + 1] = "$0",
                                       datetimestring[40 + 1],
-                                      imgbits[8 + 1],
-                                      pgmtext[6 * KILOBYTE];
+                                      imgbits[8 + 1];
 EXPORT       UWORD                    loadaddress              = 0x900;
 EXPORT       ULONG                    redrawtime               =  0,
                                       waittill                 =  0; // must be initialized!
@@ -99,16 +95,11 @@ EXPORT       int                      base                     = BASE_HEX,
                                       cpl,
                                       filesize,
                                       found_dirs,
-                                      key1                     =  GUESTKEY_2,
-                                      key2                     =  GUESTKEY_1,
-                                      key3                     =  GUESTKEY_3,
-                                      key4                     =  GUESTKEY_0,
                                       nextinst,
                                       ppc,
                                       runtoframe               = FALSE,
                                       speedup                  = SPEED_4QUARTERS,
-                                      usecsperframe[2],
-                                      whichoverlay;
+                                      usecsperframe[2];
 EXPORT       float                    chan_hertz[GUESTCHANNELS];
 
 EXPORT const int consolecolours[8] =
@@ -124,11 +115,9 @@ EXPORT const int consolecolours[8] =
 
 // IMPORTED VARIABLES-----------------------------------------------------
 
-IMPORT       FLAG                     allglyphs,
-                                      axes[2],
+IMPORT       FLAG                     axes[2],
                                       bangercharging,
-                                      inframe,
-                                      halted;
+                                      inframe;
 IMPORT       SBYTE                    galaxia_scrolly;
 IMPORT       UBYTE                    abeff1, abeff2,
                                       aw_dips1, aw_dips2,
@@ -177,8 +166,7 @@ IMPORT       UWORD                    iar,
                                       mirror_r[32768],
                                       mirror_w[32768],
                                       ras[8];
-IMPORT       ULONG                    arcadia_viewcontrolsas,
-                                      autoframeskip,
+IMPORT       ULONG                    autoframeskip,
                                       bangfrom,
                                       pong8550_viewcontrolsas,
                                       pong8600_viewcontrolsas,
@@ -187,11 +175,8 @@ IMPORT       ULONG                    arcadia_viewcontrolsas,
                                       crc64_h,
                                       crc64_l,
                                       cycles_2650,
-                                      elektor_bigctrls,
                                       frames,
-                                      interton_bigctrls,
                                       lb_snd,
-                                      mikit_bigctrls,
                                       oldcycles,
                                       paused,
                                       pencolours[COLOURSETS][PENS],
@@ -201,7 +186,6 @@ IMPORT       ULONG                    arcadia_viewcontrolsas,
                                       sound,
                                       tt_kybdtill,
                                       turbo,
-                                      si50_bigctrls,
                                       swapped;
 IMPORT       char                     mn[1024 + 1];
 IMPORT       int                      ambient,
@@ -211,7 +195,6 @@ IMPORT       int                      ambient,
                                       bangercharge,
                                       belling[2],
                                       binbug_biosver,
-                                      binbug_dosver,
                                       cd2650_biosver,
                                       cheevos,
                                       climode,
@@ -230,7 +213,6 @@ IMPORT       int                      ambient,
                                       coinop_joy2left,
                                       coinop_joy2right,
                                       colourlog,
-                                      configmachine,
                                       cpb,
                                       crippled,
                                       currentgame,
@@ -238,12 +220,10 @@ IMPORT       int                      ambient,
                                       exactspeed,
                                       filter,
                                       firstdoscodecomment, lastdoscodecomment,
-                                      flagline,
                                       foundgames,
                                       frameskip,
                                       game,
                                       generate,
-                                      hostvolume,
                                       interrupt_2650,
                                       lastparse,
                                       logfile,
@@ -258,7 +238,6 @@ IMPORT       int                      ambient,
                                       papertapemode[2],
                                       phunsy_biosver,
                                       pipbug_biosver,
-                                      pipbug_vdu,
                                       pong_variant,
                                       post,
                                       pvibase,
@@ -272,7 +251,6 @@ IMPORT       int                      ambient,
                                       sensegame,
                                       serializemode,
                                       showbuiltin,
-                                      showleds,
                                       showstatusbars[2],
                                       sidebar[FOUNDGAMES_MAX],
                                       size,
@@ -301,11 +279,9 @@ IMPORT       int                      ambient,
                                       wsm,
                                       ZIPBufferSize;
 IMPORT       MEMFLAG                  memflags[ALLTOKENS];
-IMPORT       STRPTR                   timeunitstr1,
-                                      timeunitstr2,
+IMPORT       STRPTR                   timeunitstr2,
                                       ZIPBufferPtr;
-IMPORT const STRPTR                   longname[CPUTIPS][2],
-                                      varianthelp[VARIANTS];
+IMPORT const STRPTR                   longname[CPUTIPS][2];
 IMPORT const UBYTE                    rpm2fc[120 + 1],
                                       table_opcolours_2650[2][256];
 IMPORT       TEXT                     file_game[MAX_PATH + 1],
@@ -333,16 +309,13 @@ IMPORT       struct DriveStruct       drive[DRIVES_MAX];
 IMPORT       struct HiScoreStruct     hiscore[HISCORES];
 IMPORT       struct HostMachineStruct hostmachines[MACHINES];
 IMPORT       struct IOPortStruct      ioport[258];
-IMPORT       struct KeyNameStruct     keyname[SCANCODES];
 IMPORT       struct KeyTableStruct    keytable[NUMKEYS];
 IMPORT       struct KindStruct        filekind[KINDS];
 IMPORT       struct MachineStruct     machines[MACHINES];
 IMPORT       struct MemMapInfoStruct  memmapinfo[MEMMAPS];
-IMPORT       struct MonitorStruct     monitor[MONITORGADS];
 IMPORT       struct OpcodeStruct      opcodes[3][256];
 IMPORT       struct SubWindowStruct   subwin[SUBWINDOWS];
 IMPORT const struct CodeCommentStruct codecomment[];
-IMPORT const struct KeyHelpStruct     keyhelp[40];
 IMPORT const struct KnownStruct       known[KNOWNGAMES];
 #ifdef AMIGA
     IMPORT       LONG                 emupens[EMUBRUSHES],
@@ -350,11 +323,9 @@ IMPORT const struct KnownStruct       known[KNOWNGAMES];
     IMPORT       ULONG                pending;
     IMPORT       int                  throb;
     IMPORT       struct Catalog*      CatalogPtr;
-    IMPORT       struct Library*      SocketBase;
     IMPORT       struct Gadget*       gadgets[GIDS];
     IMPORT       struct Window       *MainWindowPtr,
                                      *RedefineWindowPtr;
-    IMPORT       Object*              images[IMAGES];
     IMPORT const int                  memmap_to_smlimage[MEMMAPS];
 #endif
 #ifdef WIN32
@@ -367,7 +338,6 @@ IMPORT const struct KnownStruct       known[KNOWNGAMES];
     IMPORT       int                  CatalogPtr, // APTR doesn't work
                                       consolebg,
                                       enhancestars,
-                                      language,
                                       memmap_to_smlimage[MEMMAPS],
                                       outputpos,
                                       storedmenu1,
@@ -375,7 +345,6 @@ IMPORT const struct KnownStruct       known[KNOWNGAMES];
                                       textcolour;
     IMPORT       UINT                 storedcode,
                                       storedaltcode;
-    IMPORT       HICON                smlicon;
     IMPORT       HWND                 hStatusBar,
                                       MainWindowPtr,
                                       RedefineWindowPtr,
@@ -393,7 +362,6 @@ IMPORT void (* drawpixel) (int x, int y, int colour);
 
 // MODULE VARIABLES-------------------------------------------------------
 
-MODULE TEXT        replystring[1000 + 1];
 MODULE ULONG       oldfpscyc,
                    newtime,
                    oldfpstime;
@@ -469,158 +437,6 @@ MODULE __inline void swapgames(int game1, int game2);
 MODULE void write_log_string(STRPTR string);
 
 // CODE-------------------------------------------------------------------
-
-EXPORT void generate_autotext(void)
-{   int i, j,
-        thesize = 0; // initialized to avoid spurious SAS/C compiler warnings
-#ifdef AMIGA
-    int theimage;
-#endif
-
-    strcpy((char*) autotext[AUTOLINE_MACHINE], memmapinfo[memmap].name);
-
-    if (machines[machine].coinop || machine == PONG || machine == TYPERIGHT)
-    {   strcpy((char*) autotext[AUTOLINE_GAMENAME ], memmapinfo[memmap].name);
-        strcpy((char*) autotext[AUTOLINE_CREDITS  ], memmapinfo[memmap].credits);
-        strcpy((char*) autotext[AUTOLINE_REFERENCE], "-");
-        strcpy((char*) autotext[AUTOLINE_CRC32    ], LLL(MSG_ENGINE_NOTAPPLICABLE, "n/a"));
-        if (machines[machine].coinop)
-        {   strcpy
-            (   (char*) autotext[AUTOLINE_COMPLANG],
-                LLL(
-                    MSG_MACHINECODE, "Machine code"
-            )   );
-            thesize = memmapinfo[memmap].thesize;
-        } elif (machine == PONG)
-        {   strcpy((char*) autotext[AUTOLINE_COMPLANG], "Microcode");
-        } elif (machine == TYPERIGHT)
-        {   strcpy((char*) autotext[AUTOLINE_COMPLANG], LLL(MSG_ENGINE_NOTAPPLICABLE, "n/a"));
-    }   }
-    elif (whichgame == -1)
-    {   strcpy((char*) autotext[AUTOLINE_GAMENAME ], "-");
-        strcpy((char*) autotext[AUTOLINE_CREDITS  ], "?");
-        strcpy((char*) autotext[AUTOLINE_REFERENCE], "?");
-        strcpy((char*) autotext[AUTOLINE_SIZE     ], "?");
-        strcpy((char*) autotext[AUTOLINE_CRC32    ], "?");
-        strcpy((char*) autotext[AUTOLINE_COMPLANG ], "?");
-    } else
-    {
-#ifdef WIN32
-        if (language == LANGUAGE_RUS && whichgame == TETRISPOS)
-        {   strcpy((char*) autotext[AUTOLINE_GAMENAME], "ÊÕò¡Ì±");
-        } else
-#endif
-        strcpy((char*) autotext[AUTOLINE_GAMENAME ], known[whichgame].name);
-        strcpy((char*) autotext[AUTOLINE_CREDITS  ], known[whichgame].credits);
-        strcpy((char*) autotext[AUTOLINE_REFERENCE], known[whichgame].reference);
-        thesize = known[whichgame].size;
-        sprintf
-        (   (char*) autotext[AUTOLINE_CRC32],
-            "$%08lX/$%08lX%08lX", // MorphOS version apparently needs %lX not %X
-            known[whichgame].crc32,
-            known[whichgame].crc64_h,
-            known[whichgame].crc64_l
-        );
-        switch (known[whichgame].complang)
-        {
-        case CL_MISC:
-            strcpy
-            (   (char*) autotext[AUTOLINE_COMPLANG],
-                LLL(
-                    MSG_MISCELLANEOUS, "Miscellaneous"
-            )   );
-        acase CL_MC:
-            strcpy
-            (   (char*) autotext[AUTOLINE_COMPLANG],
-                LLL(
-                    MSG_MACHINECODE,   "Machine code"
-            )   );
-        acase CL_TEXT:  strcpy((char*) autotext[AUTOLINE_COMPLANG], "ASCII text");
-        acase CL_MWB:   strcpy((char*) autotext[AUTOLINE_COMPLANG], "MicroWorld BASIC");
-        acase CL_FORTH: strcpy((char*) autotext[AUTOLINE_COMPLANG], "FORTH");
-        acase CL_12KB:  strcpy((char*) autotext[AUTOLINE_COMPLANG], "12K BASIC");
-        acase CL_MB:    strcpy((char*) autotext[AUTOLINE_COMPLANG], "2650 Micro BASIC");
-        acase CL_C2001: strcpy((char*) autotext[AUTOLINE_COMPLANG], "Compiler 2001");
-        acase CL_8KB13: strcpy((char*) autotext[AUTOLINE_COMPLANG], "8K BASIC 1.3");
-        acase CL_TCT:   strcpy((char*) autotext[AUTOLINE_COMPLANG], "TCT BASIC");
-        adefault: // should never happen
-            strcpy((char*) autotext[AUTOLINE_COMPLANG], "?");
-    }   }
-
-    if (machine == PONG || machine == TYPERIGHT)
-    {   strcpy((char*) autotext[AUTOLINE_SIZE     ], LLL(MSG_ENGINE_NOTAPPLICABLE, "n/a"));
-        strcpy((char*) autotext[AUTOLINE_STARTADDR], LLL(MSG_ENGINE_NOTAPPLICABLE, "n/a"));
-    } else
-    {   if (whichgame != -1 || machines[machine].coinop)
-        {   if (thesize % 256)
-            {   sprintf
-                (   (char*) autotext[AUTOLINE_SIZE],
-                    LLL(
-                        MSG_ENGINE_BYTES,
-                        "%d bytes"
-                    ),
-                    (long int) thesize
-                );
-            } else
-            {   if (thesize / KILOBYTE >= 1 || thesize == 0)
-                {   sprintf((char*) autotext[AUTOLINE_SIZE], "%ld", (long int) (thesize / KILOBYTE));
-                } else
-                {   autotext[AUTOLINE_SIZE][0] = EOS;
-                }
-                switch (thesize % KILOBYTE)
-                {
-                case  256: strcat((char*) autotext[AUTOLINE_SIZE], allglyphs ? "¼" : ".25");
-                acase 512: strcat((char*) autotext[AUTOLINE_SIZE], allglyphs ? "½" : ".5" ); // English (1252 or 28605) and Greek (1253) have ½ (at $BD) but Polish (1250) and Russian (1251) don't
-                acase 768: strcat((char*) autotext[AUTOLINE_SIZE], allglyphs ? "¾" : ".75");
-                }
-                strcat((char*) autotext[AUTOLINE_SIZE], LLL(MSG_ENGINE_KILOBYTES, "K"));
-        }   }
-
-        sprintf
-        (   (char*) autotext[AUTOLINE_STARTADDR],
-            "$%X",
-            (unsigned int) ((startaddr_h * 256) + startaddr_l)
-        );
-    }
-
-    j = 0;
-    for (i = 0; i <= (int) strlen(overlays[whichoverlay][32]); i++)
-    {
-#ifdef WIN32
-        if (overlays[whichoverlay][32][i] == '\n')
-        {   pgmtext[j++] = '\r';
-        }
-#endif
-        pgmtext[j++] = overlays[whichoverlay][32][i];
-    }
-
-    if (memmap == MEMMAP_8550 || memmap == MEMMAP_8600)
-    {
-#ifdef AMIGA
-        strcat((char*) pgmtext, "\n\n");
-#endif
-#ifdef WIN32
-        strcat(        pgmtext, "\r\n\r\n");
-#endif
-        strcat((char*) pgmtext, varianthelp[pong_variant]);
-    }
-
-    if (showstatusbars[wsm] && MainWindowPtr)
-    {
-#ifdef AMIGA
-        theimage = getsmallimage1(whichgame, memmap);
-        if (!images[theimage])
-        {   load_images(theimage, theimage, FALSE);
-        }
-        SetGadgetAttrs(gadgets[GID_MA_BU1], MainWindowPtr, NULL, GA_Image, images[theimage], TAG_DONE); // this autorefreshes
-#endif
-#ifdef WIN32
-        if (hStatusBar)
-        {   SendMessage(hStatusBar, SB_SETICON, 0, (LPARAM) smlicon);
-        }
-#endif
-        dogamename();
-}   }
 
 EXPORT void project_reset(FLAG keepalive)
 {   if (!keepalive)
@@ -1048,10 +864,13 @@ EXPORT void auditfile(STRPTR passedname, int passedsize, FLAG user)
         }
         AuditBufferPtr = malloc((unsigned int) passedsize);
         if (!AuditBufferPtr)
-        {   return;
+        {   fclose(TheLocalHandle);
+            // TheLocalHandle = NULL;
+            return;
         }
         if (fread(AuditBufferPtr, (size_t) passedsize, 1, TheLocalHandle) != 1)
         {   free(AuditBufferPtr);
+            // AuditBufferPtr = NULL;
             fclose(TheLocalHandle);
             // TheLocalHandle = NULL;
             return;
@@ -1196,6 +1015,7 @@ DONE:
     // assert(AuditBufferPtr);
     free(AuditBufferPtr);
     // AuditBufferPtr = NULL;
+    ZIPBufferPtr = NULL;
 }
 
 EXPORT void alloc_iobuffer(ULONG thesize)
@@ -1345,7 +1165,7 @@ PERSIST const STRPTR outfn[11] = {
                 MSG_XVI_REACHEDFRAME,
                 "Reached next frame (%d).\n\n"
             ),
-            (long int) frames
+            (int) frames
         );
         emu_pause();
     }
@@ -2292,6 +2112,7 @@ EXPORT UBYTE getdigit(UBYTE data)
 EXPORT void serialize_cos(void)
 {   int   i, j,
           x, y;
+    UBYTE t;
     ULONG temp;
 
     if (serializemode == SERIALIZE_WRITE)
@@ -2331,7 +2152,8 @@ EXPORT void serialize_cos(void)
         serialize_long(&cycles_2650);
         serialize_long(&oldcycles);
         serialize_word_int(&nextinst);
-        serialize_byte((UBYTE*) &halted);
+        t = 0;
+        serialize_byte(&t); // unused
         serialize_byte(&ininterrupt);
         serialize_long((ULONG*) &slice_2650);
         serialize_byte_int(&vdu_x);
@@ -2965,73 +2787,6 @@ EXPORT void make_memorytip(int address, STRPTR stringptr)
 EXPORT void make_monitortip(int address, STRPTR stringptr)
 {   DISCARD number_to_friendly(address, stringptr, TRUE, 0, 15, TRUE);
     show_data_comment(address, 2, stringptr);
-}
-
-EXPORT void make_overlaytip(int i, STRPTR stringptr)
-{   int extrakey;
-
-    if (i == 36 || i == 37)
-    {   i = 0;
-    } elif (i == 38 || i == 39)
-    {   i = 1;
-    }
-
-    if   (keyhelp[i].seq == key1) extrakey = keytable[GUESTKEY_1ST].keypads[keyhelp[i].player];
-    elif (keyhelp[i].seq == key2) extrakey = keytable[GUESTKEY_2ND].keypads[keyhelp[i].player];
-    elif (keyhelp[i].seq == key3) extrakey = keytable[GUESTKEY_3RD].keypads[keyhelp[i].player];
-    elif (keyhelp[i].seq == key4) extrakey = keytable[GUESTKEY_4TH].keypads[keyhelp[i].player];
-    else                          extrakey = -1;
-
-    if (extrakey == -1)
-    {   sprintf
-        (   stringptr,
-            LLL(
-                MSG_OVERLAYTIP1,
-                "Overlay: %s\n"     \
-                "Guest key: %s\n"   \
-                "Host key: %s"
-            ),
-            overlays[whichoverlay][i],
-            overlays[memmapinfo[memmap].overlay][i],
-            keyname[keytable[keyhelp[i].seq].keypads[keyhelp[i].player]].name
-        );
-    } else
-    {   sprintf
-        (   stringptr,
-            LLL(
-                MSG_OVERLAYTIP2,
-                "Overlay: %s\n"     \
-                "Guest key: %s\n"   \
-                "Host keys: %s, %s"
-            ),
-            overlays[whichoverlay][i],
-            overlays[memmapinfo[memmap].overlay][i],
-            keyname[keytable[keyhelp[i].seq].keypads[keyhelp[i].player]].name,
-            keyname[extrakey].name
-        );
-}   }
-
-EXPORT void make_overlayspecialtip(int left, int right, int id, STRPTR stringptr)
-{   sprintf
-    (   stringptr,
-        LLL
-        (   MSG_OVERLAYTIP3,
-            "Guest key: %s\n\n"     \
-            "Left player:\n"        \
-            "Overlay: %s\n"         \
-            "Host keys: %s, %s\n\n" \
-            "Right player:\n"       \
-            "Overlay: %s\n"         \
-            "Host keys: %s, %s"
-        ),
-        overlays[memmapinfo[memmap].overlay][left],
-        overlays[whichoverlay][left],
-        keyname[keytable[keyhelp[left].seq].keypads[keyhelp[left].player]].name,
-        keyname[keytable[id].keypads[0]].name,
-        overlays[whichoverlay][right],
-        keyname[keytable[keyhelp[right].seq].keypads[keyhelp[right].player]].name,
-        keyname[keytable[id].keypads[1]].name
-    );
 }
 
 EXPORT void enablegads(void)
@@ -3744,200 +3499,6 @@ EXPORT void patchrom(void)
 #endif
 }   }   }
 
-EXPORT void keynames_from_overlay(void)
-{   int i;
-
-    for (i = 0; i < 32; i++)
-    {   machines[machine].keynames[keyhelp[i].player][keyhelp[i].seq] = overlays[whichoverlay][i];
-    }
-
-    for (i = 0; i < 2; i++)
-    {   machines[machine].keynames[i][GUESTKEY_1ST ] = LLL(MSG_1ST      , "1st" );
-        machines[machine].keynames[i][GUESTKEY_UP  ] = LLL(MSG_KEY_UP   , "Up"  );
-        machines[machine].keynames[i][GUESTKEY_DN  ] = LLL(MSG_KEY_DN   , "Dn"  );
-        machines[machine].keynames[i][GUESTKEY_LT  ] = LLL(MSG_KEY_LT   , "Lt"  );
-        machines[machine].keynames[i][GUESTKEY_RT  ] = LLL(MSG_KEY_RT   , "Rt"  );
-        machines[machine].keynames[i][GUESTKEY_2ND ] = LLL(MSG_2ND      , "2nd" );
-        machines[machine].keynames[i][GUESTKEY_3RD ] = LLL(MSG_3RD      , "3rd" );
-        machines[machine].keynames[i][GUESTKEY_4TH ] = LLL(MSG_4TH      , "4th" );
-        machines[machine].keynames[i][GUESTKEY_UPLT] = LLL(MSG_UPLEFT   , "UpLt");
-        machines[machine].keynames[i][GUESTKEY_UPRT] = LLL(MSG_UPRIGHT  , "UpRt");
-        machines[machine].keynames[i][GUESTKEY_DNLT] = LLL(MSG_DOWNLEFT , "DnLt");
-        machines[machine].keynames[i][GUESTKEY_DNRT] = LLL(MSG_DOWNRIGHT, "DnRt");
-}   }
-
-EXPORT void help_update(FLAG quiet)
-{   double             oldver,
-                       newver;
-    STRPTR             message;
-    int                i, j,
-                       length;
-    char               ip[15 + 1]; // enough for "208.115.246.164"
-    TEXT               tempstring[80 + 1];
-    struct sockaddr_in INetSocketAddr;
-    SOCKET             hSocket;
-#ifndef __amigaos4__
-    struct hostent*    HostAddr;
-    struct in_addr**   addr_list;
-#endif
-
-#ifdef AMIGA
-    // assert(SocketBase);
-#endif
-
-    sound_off(FALSE);
-    busypointer();
-
-#ifdef __amigaos4__
-    strcpy(ip, "216.245.218.214"); // was 208.115.246.164
-#else
-    HostAddr = gethostbyname((const UBYTE*) "amigan.1emu.net");
-    if (HostAddr)
-    {   // Cast the h_addr_list to in_addr, since h_addr_list also has the IP address in long format only
-        addr_list = (struct in_addr**) HostAddr->h_addr_list;
-        for (i = 0; addr_list[i] != NULL; i++)
-        {
-#ifdef __MORPHOS__
-            strcpy(ip, Inet_NtoA(addr_list[i]->s_addr));
-#else
-            strcpy(ip, (char*) Inet_NtoA(*addr_list[i]));
-#endif
-    }   }
-    else
-    {   strcpy(ip, "216.245.218.214"); // was 208.115.246.164
-    }
-#endif
-
-#ifdef VERBOSE
-    zprintf(TEXTPEN_VERBOSE, "Checking for update at %s...\n", ip);
-#endif
-
-    hSocket = socket(AF_INET, SOCK_STREAM, 0);
-    if (hSocket == -1)
-    {   normalpointer();
-        say("Socket allocation failed!");
-        return;
-    }
-
-    INetSocketAddr.sin_family      = AF_INET;
-#ifdef WIN32
-    INetSocketAddr.sin_port        = htons(80); // HTTP
-#endif
-#ifdef AMIGA
-    INetSocketAddr.sin_len         = 16; // sizeof(INetSocketAddr)
-    INetSocketAddr.sin_port        = 80; // HTTP
-#endif
-#ifdef __MORPHOS__
-    INetSocketAddr.sin_addr.s_addr = (long unsigned int) inet_addr((const unsigned char*) ip);
-#else
-    INetSocketAddr.sin_addr.s_addr =                     inet_addr(                       ip);
-#endif
-    for (i = 0; i < 8; i++)
-    {   INetSocketAddr.sin_zero[i] = 0;
-    }
-
-#ifdef __amigaos4__
-    if (connect(hSocket, (      struct sockaddr*) &INetSocketAddr, 16) == -1)
-#else
-    if (connect(hSocket, (const struct sockaddr*) &INetSocketAddr, 16) == -1)
-#endif
-    {   DISCARD CloseSocket(hSocket);
-        normalpointer();
-        say("Socket connection failed!");
-        return;
-    }
-
-#ifdef WIN32
-    message = "GET /releases/wa.txt HTTP/1.1\r\nHost: amigan.1emu.net:80\r\n\r\n";
-#endif
-#ifdef AMIGA
-    #ifdef __MORPHOS__
-        message = "GET /releases/aa-mos.txt HTTP/1.1\r\nHost: amigan.1emu.net:80\r\n\r\n";
-    #else
-        #ifdef __amigaos4__
-            message = "GET /releases/aa-os4.txt HTTP/1.1\r\nHost: amigan.1emu.net:80\r\n\r\n";
-        #else
-            message = "GET /releases/aa-os3.txt HTTP/1.1\r\nHost: amigan.1emu.net:80\r\n\r\n";
-        #endif
-    #endif
-#endif
-
-#ifdef __MORPHOS__
-    if (send(hSocket, (const UBYTE*) message, (int) strlen((const char*) message), 0) < 0)
-#else
-    if (send(hSocket, (      STRPTR) message, (int) strlen(              message), 0) < 0)
-#endif
-    {   DISCARD CloseSocket(hSocket);
-        normalpointer();
-        say("Can't send query to server!");
-        return;
-    }
-
-    length = (int) recv(hSocket, replystring, sizeof(replystring) - 1, 0);
-    if (length < 0)
-    {   DISCARD CloseSocket(hSocket);
-        normalpointer();
-        say("Can't receive response from server!");
-        return;
-    } else
-    {   replystring[length] = EOS;
-    }
-
-    // assert(SocketBase);
-    // assert(hSocket != -1);
-    DISCARD CloseSocket(hSocket);
-    // hSocket = -1;
-    normalpointer();
-
-    length = (int) strlen((const char*) replystring);
-    i = length - 4;
-    j = length;
-    while (i >= 0)
-    {   if (replystring[i] == CR && replystring[i + 1] == LF && replystring[i + 2] == CR && replystring[i + 3] == LF)
-        {   j = i + 4;
-            break;
-        } else
-        {   i--;
-    }   }
-
-    if (j == length)
-    {   say("Invalid response from server!");
-        return;
-    } elif (replystring[j] == 239 && replystring[j + 1] == 187 && replystring[j + 2] == 191) // because sometimes it is prepended with "ï»¿"
-    {   j += 3; // skip crap
-    }
-
-    if (replystring[j] < '0' || replystring[j] > '9')
-    {   say("Can't download version file!");
-        return;
-    }
-
-#ifdef WIN32
-    oldver = zatof(DECIMALVERSION);
-    newver = zatof(&replystring[j]);
-#endif
-#ifdef AMIGA
-    oldver = atof(DECIMALVERSION);
-    newver = atof((const char*) &replystring[j]);
-#endif
-
-#ifdef VERBOSE
-    zprintf(TEXTPEN_VERBOSE, "V%.2f vs. V%.2f\n", (float) oldver, (float) newver);
-#endif
-    if (newver > oldver)
-    {
-#ifdef WIN32
-        sprintf(        tempstring, "WinArcadia %.2f %s!", (float) newver, LLL(MSG_UPDATE_YES, "is available")); // we would prefer eg. 25.0 instead of 25.00
-#endif
-#ifdef AMIGA
-        sprintf((char*) tempstring, "AmiArcadia %.2f %s!", (float) newver, LLL(MSG_UPDATE_YES, "is available")); // we would prefer eg. 25.0 instead of 25.00
-#endif
-        say((STRPTR) tempstring);
-        openurl("http://amigan.1emu.net/releases/#amiarcadia");
-    } elif (!quiet)
-    {   saymessage(LLL(MSG_UPDATE_NO, "You are up to date."));
-}   }
-
 EXPORT int parse_bytes(void)
 {   TRANSIENT int   banktouse,
                     bankoffset,
@@ -3981,7 +3542,7 @@ EXPORT int parse_bytes(void)
     {
     case KIND_CMD:
         change_machine(BINBUG, MEMMAP_BINBUG, FALSE);
-        if (!load_cmd(filesize))
+        if (!load_cmd_or_imag(filesize))
         {   sprintf((char*) tempstring, LLL(MSG_CORRUPTFILE, "Corrupt %s file!"), "CMD");
             say((STRPTR) tempstring);
             return 0;
@@ -3990,7 +3551,7 @@ EXPORT int parse_bytes(void)
     return 2;
     case KIND_IMAG:
         change_machine(CD2650, MEMMAP_CD2650, FALSE);
-        if (!load_imag(filesize))
+        if (!load_cmd_or_imag(filesize))
         {   sprintf((char*) tempstring, LLL(MSG_CORRUPTFILE, "Corrupt %s file!"), "IMAG");
             say((STRPTR) tempstring);
             return 0;
@@ -4261,7 +3822,7 @@ EXPORT int parse_bytes(void)
             (   cosversion < machines[newmachine].cosversion
              && (   (newmachine == ARCADIA && cosversion >= 38)
                  || (newmachine == PIPBUG  && cosversion >= 42)
-                 || (newmachine == BINBUG  && cosversion >= 42)
+                 || (newmachine == BINBUG  && cosversion >= 44)
                  || (newmachine == TWIN    && cosversion >= 39)
                  || (newmachine == CD2650  && cosversion >= 44)
             )   )

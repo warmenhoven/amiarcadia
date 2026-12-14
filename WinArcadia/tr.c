@@ -330,7 +330,9 @@ EXPORT void tr_simulate(void)
             } else
             {   sprintf((char*) tr_digits, "# ######");
             }
-            tr_game++;
+            if (tr_game < 5)
+            {   tr_game++;
+            }
             stage = STAGE_GAME_START;
             tr_remaining = tr_errors = 0;
         } else
@@ -425,7 +427,11 @@ EXPORT void tr_simulate(void)
                     }
                     tr_wpm = 60 * words / secs;
 
-                    tr_accuracy = 100 - (100 * tr_errors / tr_textcursor);
+                    if (tr_errors > tr_textcursor)
+                    {   tr_accuracy = 0;
+                    } else
+                    {   tr_accuracy = 100 - (100 * tr_errors / tr_textcursor);
+                    }
 
                     sprintf((char*) tr_digits, "%4d WPM", tr_wpm);
                     hiscore_register(HS_CLASS6LEVEL1_POS + ((tr_class - 6) * 4) + tr_level - 1, tr_wpm);
@@ -454,10 +460,14 @@ EXPORT void tr_simulate(void)
                 since--;
             }
         acase HT: // ie. right
-            tr_underline[tr_screencursor] = FALSE;
-            tr_screencursor++;
-            tr_underline[tr_screencursor] = TRUE;
-            since++;
+            if (tr_screencursor == 7)
+            {   ponghertz = HIGHBEEP; // we don't consider it an error. Presumably the real machine doesn't either.
+            } else
+            {   tr_underline[tr_screencursor] = FALSE;
+                tr_screencursor++;
+                tr_underline[tr_screencursor] = TRUE;
+                since++;
+            }
         acase LF:
             ideallength = 0;
             while
@@ -516,9 +526,10 @@ EXPORT void tr_simulate(void)
             if (tr_textcursor % (5 + 1))
             {   words++;
             }
-            tr_wpm = 60 * words / secs;
+            tr_wpm = (60 * words) / secs;
 
-            tr_accuracy = 100 - (100 * tr_errors / tr_textcursor);
+            // assert(tr_textcursor > 0);
+            tr_accuracy = 100 - ((100 * tr_errors) / tr_textcursor);
 
             sprintf((char*) tr_digits, "%4d WPM", tr_wpm);
             hiscore_register(HS_CLASS6LEVEL1_POS + ((tr_class - 6) * 4) + tr_level - 1, tr_wpm);
@@ -629,8 +640,8 @@ EXPORT void tr_reset(void)
     for (i = 0; i < 8; i++)
     {   tr_underline[i] = FALSE;
     }
-    for (i = 0; i < 2; i++)
-    {   tr_arrow[i] = FALSE;
+    for (i = 0; i < 3; i++)
+    {   tr_arrow[i] = FALSE; // tr_arrow[2] is always blank
     }
     tr_update_capslock();
 
@@ -752,6 +763,7 @@ EXPORT void tr_serialize_cos(void)
     }
     serialize_byte((UBYTE*) &tr_arrow[0]  );
     serialize_byte((UBYTE*) &tr_arrow[1]  );
+    // tr_arrow[2] is always blank, so doesn't need to be serialized
     serialize_byte_int(&tr_usergame       );
     serialize_byte_int(&since             );
 

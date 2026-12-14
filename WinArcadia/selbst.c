@@ -258,8 +258,8 @@ EXPORT void selbst_setmemmap(void)
         mirror_w[address] = (UWORD) mirror;
     }
 
-    if (machines[machine].firstcodecomment != -1)
-    {   for (i = machines[machine].firstcodecomment; i <= machines[machine].lastcodecomment; i++)
+    if (machines[SELBST].firstcodecomment != -1)
+    {   for (i = machines[SELBST].firstcodecomment; i <= machines[SELBST].lastcodecomment; i++)
         {   memflags[codecomment[i].address] |= COMMENTED;
     }   }
 
@@ -320,7 +320,7 @@ EXPORT void selbst_emulate(void)
     selbst_emuinput();
 
     if (frameskip != FRAMESKIP_INFINITE && frames % (ULONG) frameskip == 0)
-    {   for (x = 0; x < machines[machine].width; x++)
+    {   for (x = 0; x < machines[SELBST].width; x++)
         {   for (y = 0; y < 128; y++)
             {   changebgpixel(x, y, vdu_bgc);
         }   }
@@ -329,7 +329,7 @@ EXPORT void selbst_emulate(void)
 
         for (x = 0; x < MAX_VDUCOLUMNS; x++)
         {   yyy = 0;
-            for (y = 0; y < 24; y++)
+            for (y = 0; y < 16; y++)
             {   tempvdu = vdu[x][y];
 
 #ifdef USEETI641
@@ -501,7 +501,7 @@ EXPORT void selbst_viewscreen(void)
 
     rowchars[16] = EOS;
 
-    for (y = 0; y < 24; y++)
+    for (y = 0; y < 16; y++)
     {   for (xx = 0; xx < MAX_VDUCOLUMNS; xx += 16)
         {   for (x = 0; x < 16; x++)
             {   if (vdu[xx + x][y] <= 31) rowchars[x] =
@@ -645,8 +645,8 @@ MODULE void selbst_cout(UBYTE command, TEXT thechar)
         vdu_x = vdu_y = 0;
     acase 9: // erase to end of line and return cursor
         if (vdu_x < 63)
-        {   for (x = vdu_x + 1; x <= 63; x++)
-            {   vdu[x][vdu_y] = 0;
+        {   for (x = vdu_x; x <= 63; x++) // character at cursor is presumably included in the operation
+            {   vdu[x][vdu_y] = blank;
         }   }
         vdu_x = 0;
     acase 0xA: // lf
@@ -665,21 +665,15 @@ EXPORT void selbst_biosdetails(int ea)
     switch (selbst_biosver)
     {
     case SELBST_BIOS00:
-        return; // for speed
+        return;
     case SELBST_BIOS09:
     case SELBST_BIOS10:
-        switch (ea)
-        {
-        case 0x3: // HEXDEZ
-        case 0x5E9: // HEXBCD
-        case 0x61F:
-            if
-            (   (selbst_biosver != SELBST_BIOS09 && ea == 0x5E9)
-             || (selbst_biosver != SELBST_BIOS10 && ea == 0x61F)
-            )
-            {   break;
-            }
-            zprintf
+        if
+        (   ea == 0x3 // HEXDEZ
+         || (selbst_biosver == SELBST_BIOS09 && ea == 0x5E9) // HEXBCD
+         || (selbst_biosver == SELBST_BIOS10 && ea == 0x61F)
+        )
+        {   zprintf
             (   TEXTPEN_LOG,
                 ";Function:           4-digit hex to 5-digit packed BCD number\n" \
                 ";Input:              *($82B..$82C)\n" \
@@ -687,16 +681,12 @@ EXPORT void selbst_biosdetails(int ea)
                 ";Registers written:  R0..R3, PSL\n" \
                 ";BIOS:               V0.9, V1.0\n"
             );
-        acase 0x5: // CONV
-        case 0x230: // CONVT
-        case 0x22C:
-            if
-            (   (selbst_biosver != SELBST_BIOS09 && ea == 0x230)
-             || (selbst_biosver != SELBST_BIOS10 && ea == 0x22C)
-            )
-            {   break;
-            }
-            zprintf
+        } elif
+        (   ea == 0x5 // CONV
+         || (selbst_biosver == SELBST_BIOS09 && ea == 0x230) // CONVT
+         || (selbst_biosver == SELBST_BIOS10 && ea == 0x22C)
+        )
+        {   zprintf
             (   TEXTPEN_LOG,
                 ";Function:           Convert 1 byte into 7-segment LED representation for output\n" \
                 ";Input:              R3\n" \
@@ -704,16 +694,12 @@ EXPORT void selbst_biosdetails(int ea)
                 ";Registers written:  R3\n" \
                 ";BIOS:               V0.9, V1.0\n"
             );
-        acase 0x7: // SEP
-        case 0x207: // SEPNIB
-        case 0x203:
-            if
-            (   (selbst_biosver != SELBST_BIOS09 && ea == 0x207)
-             || (selbst_biosver != SELBST_BIOS10 && ea == 0x203)
-            )
-            {   break;
-            }
-            zprintf
+        } elif
+        (   ea == 0x7 // SEP
+         || (selbst_biosver == SELBST_BIOS09 && ea == 0x207) // SEPNIB
+         || (selbst_biosver == SELBST_BIOS10 && ea == 0x203)
+        )
+        {   zprintf
             (   TEXTPEN_LOG,
                 ";Function:           Separate 1 byte into the right nybbles of 2 bytes\n" \
                 ";Input:              *($801)\n" \
@@ -721,16 +707,12 @@ EXPORT void selbst_biosdetails(int ea)
                 ";Registers written:  R3\n" \
                 ";BIOS:               V0.9, V1.0\n"
             );
-        acase 0x9: // COMB
-        case 0x21E: // COMNIB
-        case 0x21A:
-            if
-            (   (selbst_biosver != SELBST_BIOS09 && ea == 0x21E)
-             || (selbst_biosver != SELBST_BIOS10 && ea == 0x21A)
-            )
-            {   break;
-            }
-            zprintf
+        } elif
+        (   ea == 0x9 // COMB
+         || (selbst_biosver == SELBST_BIOS09 && ea == 0x21E) // COMNIB
+         || (selbst_biosver == SELBST_BIOS10 && ea == 0x21A)
+        )
+        {   zprintf
             (   TEXTPEN_LOG,
                 ";Function:           Combine the right nybbles of 2 bytes into 1 byte\n" \
                 ";Input:              *($801..$802)\n" \
@@ -738,16 +720,12 @@ EXPORT void selbst_biosdetails(int ea)
                 ";Registers written:  R3\n" \
                 ";BIOS:               V0.9, V1.0\n"
             );
-        acase 0xB: // DIS
-        case 0xE5: // DISP
-        case 0xDD:
-            if
-            (   (selbst_biosver != SELBST_BIOS09 && ea == 0xE5)
-             || (selbst_biosver != SELBST_BIOS10 && ea == 0xDD)
-            )
-            {   break;
-            }
-            zprintf
+        } elif
+        (   ea == 0xB // DIS
+         || (selbst_biosver == SELBST_BIOS09 && ea == 0xE5) // DISP
+         || (selbst_biosver == SELBST_BIOS10 && ea == 0xDD)
+        )
+        {   zprintf
             (   TEXTPEN_LOG,
                 ";Function:           Shows the contents of $80D..$812 on the display\n" \
                 ";Input:              *($80D..$812)\n" \
@@ -755,16 +733,12 @@ EXPORT void selbst_biosdetails(int ea)
                 ";Registers written:  R0\n" \
                 ";BIOS:               V0.9, V1.0\n"
             );
-        acase 0xD: // KIN
-        case 0xC4: // KIN1
-        case 0xBC:
-            if
-            (   (selbst_biosver != SELBST_BIOS09 && ea == 0xC4)
-             || (selbst_biosver != SELBST_BIOS10 && ea == 0xBC)
-            )
-            {   break;
-            }
-            zprintf
+        } elif
+        (   ea == 0xD // KIN
+         || (selbst_biosver == SELBST_BIOS09 && ea == 0xC4) // KIN1
+         || (selbst_biosver == SELBST_BIOS10 && ea == 0xBC)
+        )
+        {   zprintf
             (   TEXTPEN_LOG,
                 ";Function:           Asks the keyboard for input until a key is depressed\n" \
                 ";Input:              None\n" \
@@ -772,16 +746,12 @@ EXPORT void selbst_biosdetails(int ea)
                 ";Registers written:  R0, R3\n" \
                 ";BIOS:               V0.9, V1.0\n"
             );
-        acase 0xF: // INIT
-        case 0x235: // INIT1
-        case 0x28A:
-            if
-            (   (selbst_biosver != SELBST_BIOS09 && ea == 0x235)
-             || (selbst_biosver != SELBST_BIOS10 && ea == 0x28A)
-            )
-            {   break;
-            }
-            zprintf
+        } elif
+        (   ea == 0xF // INIT
+         || (selbst_biosver == SELBST_BIOS09 && ea == 0x235) // INIT1
+         || (selbst_biosver == SELBST_BIOS10 && ea == 0x28A)
+        )
+        {   zprintf
             (   TEXTPEN_LOG,
                 ";Function:           Sets all registers to zero\n" \
                 ";Input:              None\n" \
@@ -789,16 +759,12 @@ EXPORT void selbst_biosdetails(int ea)
                 ";Registers written:  All\n" \
                 ";BIOS:               V0.9, V1.0\n"
             );
-        acase 0x11: // SAVE
-        case 0x24E: // INIT2
-        case 0x2A1:
-            if
-            (   (selbst_biosver != SELBST_BIOS09 && ea == 0x24E)
-             || (selbst_biosver != SELBST_BIOS10 && ea == 0x2A1)
-            )
-            {   break;
-            }
-            zprintf
+        } elif
+        (   ea == 0x11 // SAVE
+         || (selbst_biosver == SELBST_BIOS09 && ea == 0x24E) // INIT2
+         || (selbst_biosver == SELBST_BIOS10 && ea == 0x2A1)
+        )
+        {   zprintf
             (   TEXTPEN_LOG,
                 ";Function:           Saves the contents of all registers\n" \
                 ";Input:              None\n" \
@@ -806,16 +772,12 @@ EXPORT void selbst_biosdetails(int ea)
                 ";Registers written:  None\n" \
                 ";BIOS:               V0.9, V1.0\n"
             );
-        acase 0x13: // RECAL
-        case 0x272: // INIT3
-        case 0x2C5:
-            if
-            (   (selbst_biosver != SELBST_BIOS09 && ea == 0x272)
-             || (selbst_biosver != SELBST_BIOS10 && ea == 0x2C5)
-            )
-            {   break;
-            }
-            zprintf
+        } elif
+        (   ea == 0x13 // RECAL
+         || (selbst_biosver == SELBST_BIOS09 && ea == 0x272) // INIT3
+         || (selbst_biosver == SELBST_BIOS10 && ea == 0x2C5)
+        )
+        {   zprintf
             (   TEXTPEN_LOG,
                 ";Function:           Recalls the contents of all registers\n" \
                 ";Input:              None\n" \
@@ -823,16 +785,12 @@ EXPORT void selbst_biosdetails(int ea)
                 ";Registers written:  All\n" \
                 ";BIOS:               V0.9, V1.0\n"
             );
-        acase 0x15: // CDIS
-        case 0x296: // CDISP
-        case 0x2E9:
-            if
-            (   (selbst_biosver != SELBST_BIOS09 && ea == 0x296)
-             || (selbst_biosver != SELBST_BIOS10 && ea == 0x2E9)
-            )
-            {   break;
-            }
-            zprintf
+        } elif
+        (   ea == 0x15 // CDIS
+         || (selbst_biosver == SELBST_BIOS09 && ea == 0x296) // CDISP
+         || (selbst_biosver == SELBST_BIOS10 && ea == 0x2E9)
+        )
+        {   zprintf
             (   TEXTPEN_LOG,
                 ";Function:           Clears the display memory (from $80D..$812)\n" \
                 ";Input:              None\n" \
@@ -840,16 +798,12 @@ EXPORT void selbst_biosdetails(int ea)
                 ";Registers written:  R0, R1\n" \
                 ";BIOS:               V0.9, V1.0\n"
             );
-        acase 0x19: // LODAT
-        case 0x149: // LOAD
-        case 0x140:
-            if
-            (   (selbst_biosver != SELBST_BIOS09 && ea == 0x149)
-             || (selbst_biosver != SELBST_BIOS10 && ea == 0x140)
-            )
-            {   break;
-            }
-            zprintf
+        } elif
+        (   ea == 0x19 // LODAT
+         || (selbst_biosver == SELBST_BIOS09 && ea == 0x149) // LOAD
+         || (selbst_biosver == SELBST_BIOS10 && ea == 0x140)
+        )
+        {   zprintf
             (   TEXTPEN_LOG,
                 ";Function:           Allows entering a 2-, 4- or 5-digit number via keyboard and stores it in 3 bytes\n" \
                 ";Input:              *($82D)\n" \
@@ -857,16 +811,12 @@ EXPORT void selbst_biosdetails(int ea)
                 ";Registers written:  R0..R3\n" \
                 ";BIOS:               V0.9, V1.0\n"
             );
-        acase 0x1B: // ADDSUB
-        case 0x6A0: // ADSB
-        case 0x6D6:
-            if
-            (   (selbst_biosver != SELBST_BIOS09 && ea == 0x6A0)
-             || (selbst_biosver != SELBST_BIOS10 && ea == 0x6D6)
-            )
-            {   break;
-            }
-            zprintf
+        } elif
+        (   ea == 0x1B // ADDSUB
+         || (selbst_biosver == SELBST_BIOS09 && ea == 0x6A0) // ADSB
+         || (selbst_biosver == SELBST_BIOS10 && ea == 0x6D6)
+        )
+        {   zprintf
             (   TEXTPEN_LOG,
                 ";Function:           Addition/subtraction of negative/positive 4-digit hex numbers (2 bytes each)\n" \
                 ";Comments:           The COM bit in the PSL indicates if subtraction (0) or addition (1) is desired\n" \
@@ -875,16 +825,12 @@ EXPORT void selbst_biosdetails(int ea)
                 ";Registers written:  R0..R1, PSL\n" \
                 ";BIOS:               V0.9, V1.0\n"
             );
-        acase 0x1D: // MULT
-        case 0x6CD: // MPYS
-        case 0x703:
-            if
-            (   (selbst_biosver != SELBST_BIOS09 && ea == 0x6CD)
-             || (selbst_biosver != SELBST_BIOS10 && ea == 0x703)
-            )
-            {   break;
-            }
-            zprintf
+        } elif
+        (   ea == 0x1D // MULT
+         || (selbst_biosver == SELBST_BIOS09 && ea == 0x6CD) // MPYS
+         || (selbst_biosver == SELBST_BIOS10 && ea == 0x703)
+        )
+        {   zprintf
             (   TEXTPEN_LOG,
                 ";Function:           Multiply two 2-digit positive/negative hex numbers (each 1 byte long)\n" \
                 ";Input:              *($827), *($829)\n" \
@@ -892,16 +838,12 @@ EXPORT void selbst_biosdetails(int ea)
                 ";Registers written:  R0..R3, PSL\n" \
                 ";BIOS:               V0.9, V1.0\n"
             );
-        acase 0x1F: // DIV
-        case 0x700: // DIVS
-        case 0x736:
-            if
-            (   (selbst_biosver != SELBST_BIOS09 && ea == 0x700)
-             || (selbst_biosver != SELBST_BIOS10 && ea == 0x736)
-            )
-            {   break;
-            }
-            zprintf
+        } elif
+        (   ea == 0x1F // DIV
+         || (selbst_biosver == SELBST_BIOS09 && ea == 0x700) // DIVS
+         || (selbst_biosver == SELBST_BIOS10 && ea == 0x736)
+        )
+        {   zprintf
             (   TEXTPEN_LOG,
                 ";Function:           Divide 4-digit hex dividend (2 bytes) by 2-digit hex divisor (1 byte)\n" \
                 ";Comments:           Positive/negative dividend is lost, negative divisor becomes positive\n" \
@@ -910,16 +852,12 @@ EXPORT void selbst_biosdetails(int ea)
                 ";Registers written:  R0..R3, PSL\n" \
                 ";BIOS:               V0.9, V1.0\n"
             );
-        acase 0x21: // DEZHEX
-        case 0x649: // BCDHEX
-        case 0x67F:
-            if
-            (   (selbst_biosver != SELBST_BIOS09 && ea == 0x649)
-             || (selbst_biosver != SELBST_BIOS10 && ea == 0x67F)
-            )
-            {   break;
-            }
-            zprintf
+        } elif
+        (   ea == 0x21 // DEZHEX
+         || (selbst_biosver == SELBST_BIOS09 && ea == 0x649) // BCDHEX
+         || (selbst_biosver == SELBST_BIOS10 && ea == 0x67F)
+        )
+        {   zprintf
             (   TEXTPEN_LOG,
                 ";Function:           Convert 5-digit packed BCD number with sign to 4-digit hex number\n" \
                 ";Input:              *($82E..$830)\n" \
@@ -927,16 +865,12 @@ EXPORT void selbst_biosdetails(int ea)
                 ";Registers written:  R0..R3, PSL\n" \
                 ";BIOS:               V0.9, V1.0\n"
             );
-        acase 0x25: // HEXD
-        case 0x774: // HEXD1
-        case 0x7AA:
-            if
-            (   (selbst_biosver != SELBST_BIOS09 && ea == 0x774)
-             || (selbst_biosver != SELBST_BIOS10 && ea == 0x7AA)
-            )
-            {   break;
-            }
-            zprintf
+        } elif
+        (   ea == 0x25 // HEXD
+         || (selbst_biosver == SELBST_BIOS09 && ea == 0x774) // HEXD1
+         || (selbst_biosver == SELBST_BIOS10 && ea == 0x7AA)
+        )
+        {   zprintf
             (   TEXTPEN_LOG,
                 ";Function:           Print 4-digit hex number as a 5-digit packed BCD number with sign\n" \
                 ";Input:              *($82B..$82C)\n" \
@@ -944,16 +878,12 @@ EXPORT void selbst_biosdetails(int ea)
                 ";Registers written:  R0..R3, PSL\n" \
                 ";BIOS:               V0.9, V1.0\n"
             );
-        acase 0x27: // DHEX
-        case 0x79D: // DHEX1
-        case 0x7D3:
-            if
-            (   (selbst_biosver != SELBST_BIOS09 && ea == 0x79D)
-             || (selbst_biosver != SELBST_BIOS10 && ea == 0x7D3)
-            )
-            {   break;
-            }
-            zprintf
+        } elif
+        (   ea == 0x27 // DHEX
+         || (selbst_biosver == SELBST_BIOS09 && ea == 0x79D) // DHEX1
+         || (selbst_biosver == SELBST_BIOS10 && ea == 0x7D3)
+        )
+        {   zprintf
             (   TEXTPEN_LOG,
                 ";Function:           Print 5-digit packed BCD number with sign as a 4-digit hex number\n" \
                 ";Input:              *($82E..$830)\n" \
@@ -961,16 +891,12 @@ EXPORT void selbst_biosdetails(int ea)
                 ";Registers written:  R0..R3, PSL\n" \
                 ";BIOS:               V0.9, V1.0\n"
             );
-        acase 0x29: // HEX
-        case 0x79F: // DHEX2
-        case 0x7D5:
-            if
-            (   (selbst_biosver != SELBST_BIOS09 && ea == 0x79F)
-             || (selbst_biosver != SELBST_BIOS10 && ea == 0x7D5)
-            )
-            {   break;
-            }
-            zprintf
+        } elif
+        (   ea == 0x29 // HEX
+         || (selbst_biosver == SELBST_BIOS09 && ea == 0x79F) // DHEX2
+         || (selbst_biosver == SELBST_BIOS10 && ea == 0x7D5)
+        )
+        {   zprintf
             (   TEXTPEN_LOG,
                 ";Function:           Print 4-digit hex number\n" \
                 ";Input:              *($82B..$82C)\n" \
@@ -978,19 +904,15 @@ EXPORT void selbst_biosdetails(int ea)
                 ";Registers written:  R0..R3\n" \
                 ";BIOS:               V0.9, V1.0\n"
             );
-        acase 0x2B: // DEZ
-        case 0x776: // HEXD2
-        case 0x7AC:
-            if
-            (   (selbst_biosver != SELBST_BIOS09 && ea == 0x776)
-             || (selbst_biosver != SELBST_BIOS10 && ea == 0x7AC)
-            )
-            {   break;
-            }
-            zprintf
+        } elif
+        (   ea == 0x2B // DEZ
+         || (selbst_biosver == SELBST_BIOS09 && ea == 0x776) // HEXD2
+         || (selbst_biosver == SELBST_BIOS10 && ea == 0x7AC)
+        )
+        {   zprintf
             (   TEXTPEN_LOG,
                 ";Function:           Print 5-digit packed BCD number with sign\n" \
-                ";Input:              *($82B..$82C)\n" \
+                ";Input:              *($82E..$830)\n" \
                 ";Return code:        None\n" \
                 ";Registers written:  R0..R3\n" \
                 ";BIOS:               V0.9, V1.0\n"
@@ -1208,6 +1130,7 @@ EXPORT void selbst_reset(void)
 
     // sound
     tone = 0;
+    playsound(FALSE);
 
     // LED digits
     for (i = 0; i < DIGITLEDS; i++)

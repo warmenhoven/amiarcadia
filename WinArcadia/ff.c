@@ -45,14 +45,13 @@ IMPORT int                         hostcontroller[2],
                                    machine,
                                    p1rumble,
                                    p2rumble,
-                                   useff[2],
                                    whichgame;
 IMPORT HINSTANCE                   InstancePtr;
 IMPORT HWND                        MainWindowPtr;
 IMPORT const DWORD                 joyfires[8];
-IMPORT struct KnownStruct          known[KNOWNGAMES + 1];
-IMPORT struct MachineStruct        machines[MACHINES];
-IMPORT struct SubWindowStruct      subwin[SUBWINDOWS];
+IMPORT const struct KnownStruct    known[KNOWNGAMES + 1];
+IMPORT       struct MachineStruct  machines[MACHINES];
+IMPORT       struct SubWindowStruct subwin[SUBWINDOWS];
 
 // MODULE VARIABLES-------------------------------------------------------
 
@@ -401,7 +400,8 @@ EXPORT void ff_ReadJoystick(UWORD joynum)
         }
 
         if (!ok)
-        {   ff_off();
+        {   ff_off(0);
+            ff_off(1);
             ff_uninitjoys();
             ff_initjoys();
             update_joynames();
@@ -583,14 +583,11 @@ EXPORT void ff_on(int joy, int amount)
     {   rumbling[joy] = amount;
 }   }
 
-EXPORT void ff_off(void)
-{   int i;
-
-    for (i = 0; i < 2; i++)
-    {   if (rumbling[i])
-        {   rumbling[i] = 0;
-            DISCARD ffeffect[i]->lpVtbl->Stop(ffeffect[i]);
-}   }   }
+EXPORT void ff_off(int whichjoy)
+{   if (rumbling[whichjoy])
+    {   rumbling[whichjoy] = 0;
+        DISCARD ffeffect[whichjoy]->lpVtbl->Stop(ffeffect[whichjoy]);
+}   }
 
 EXPORT void ff_decay(int joy)
 {   HRESULT hr;

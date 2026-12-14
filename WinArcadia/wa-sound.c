@@ -357,7 +357,8 @@ EXPORT void sound_off(FLAG force)
 {   int i;
 
     if (!force)
-    {   ff_off();
+    {   ff_off(0); // Why do we...
+        ff_off(1); // ...do this?
         if (!sound)
         {   return; // important!
     }   }

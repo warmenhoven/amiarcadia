@@ -54,13 +54,12 @@ IMPORT       int                      base,
                                       game,
                                       machine,
                                       nextdis,
-                                      phunsy_biosver,
+                                      phunsy_biosver, // needed by ISQWERTY
                                       pvibase,
-                                      selbst_biosver,
+                                      selbst_biosver, // needed by ISQWERTY
                                       style,
                                       supercpu,
                                       userlabels,
-                                      verbosity,
                                       warn,
                                       whichgame;
 IMPORT       MEMFLAG                  memflags[ALLTOKENS];
@@ -165,12 +164,12 @@ MODULE FLAG isterminator(TEXT thechar);
 MODULE void cd_include(void);
 MODULE void check_nonbranch(UBYTE byte1st, int value);
 MODULE void check_branch(UBYTE byte1st, int value);
+MODULE void do_pass(void);
 
 // CODE-------------------------------------------------------------------
 
 EXPORT void assemble(void)
-{   TRANSIENT FLAG  done;
-    TRANSIENT FILE *BinHandle      = NULL,
+{   TRANSIENT FILE *BinHandle      = NULL,
                    *TheLocalHandle = NULL;
     TRANSIENT int   asmsize1,
                     i,
@@ -197,6 +196,10 @@ EXPORT void assemble(void)
     }   }   }   }
 
     asmsize1 = (int) getsize((STRPTR) fn_asm);
+    if (asmsize1 == 0)
+    {   zprintf(TEXTPEN_CLIOUTPUT, "Zero-length main source file!\n\n");
+        goto ASMDONE;
+    }
     if (!(AsmBuffer = malloc(asmsize1)))
     {   zprintf(TEXTPEN_CLIOUTPUT, "Out of memory!\n\n");
         goto ASMDONE;
@@ -255,12 +258,15 @@ EXPORT void assemble(void)
     {   symlabel[i].used = FALSE;
     }
 
-    line = 1;
-    pass = 1;
-    commenting =
-    specified  = FALSE;
-    assembling = TRUE;
-    warnings = errors = 0;
+    line         =
+    pass         = 1;
+    commenting   =
+    specified    =
+    orgy         =
+    ended        = FALSE;
+    assembling   = TRUE;
+    warnings     =
+    errors       = 0;
     graphnesting = 0;
     GraphBuffer[0] = EOS;
 #ifdef VERBOSE
@@ -310,111 +316,16 @@ EXPORT void assemble(void)
     }
     icursor = ocursor = 0;
 
-    while (icursor < asmsize2)
-    {   linecursor = 0;
+    do_pass(); // pass 1
 
-        // remove leading whitespace
-        while (AsmBuffer[icursor] == ' ' || AsmBuffer[icursor] == HT)
-        {   icursor++;
-        }
-
-        if (AsmBuffer[icursor] == '*')
-        {   while
-            (   icursor < asmsize2
-             && AsmBuffer[icursor] != LF
-            )
-            {   icursor++;
-            }
-            icursor++;
-            LineBuffer[0] = EOS;
-        } else
-        {   done = FALSE;
-            do
-            {   if (AsmBuffer[icursor] == ';')
-                {   while (AsmBuffer[++icursor] != LF)
-                    {   ;
-                    }
-                    LineBuffer[linecursor] = EOS;
-                    if (!asmline()) goto DONE1;
-                    done = TRUE;
-                } elif (AsmBuffer[icursor] == LF)
-                {   LineBuffer[linecursor] = EOS;
-                    if (!asmline()) goto DONE1;
-                    done = TRUE;
-                } else
-                {   LineBuffer[linecursor++] = AsmBuffer[icursor];
-                }
-                icursor++;
-            } while (!done && icursor < asmsize2);
-            if (!done && linecursor)
-            {   LineBuffer[linecursor] = EOS;
-                if (!asmline()) goto DONE1;
-        }   }
-        line++;
-    }
-
-DONE1:
     line = 1;
     icursor = ocursor = 0;
-    orgy = ended = FALSE;
     pass = 2;
     commenting = FALSE;
 #ifdef VERBOSE
     zprintf(TEXTPEN_CLIOUTPUT, "Pass 2...\n");
 #endif
-
-    while (icursor < asmsize2)
-    {   linecursor = 0;
-        asmstart   = icursor;
-
-        // remove leading whitespace
-        while (AsmBuffer[icursor] == ' ' || AsmBuffer[icursor] == HT)
-        {   icursor++;
-        }
-
-        if (AsmBuffer[icursor] == '*')
-        {   while
-            (   icursor < asmsize2
-             && AsmBuffer[icursor] != LF
-            )
-            {   icursor++;
-            }
-            fwrite("              :"   ,                 15, 1, ListFileHandle);
-            fwrite(&AsmBuffer[asmstart], icursor - asmstart, 1, ListFileHandle);
-            fwrite("\n"                ,                  1, 1, ListFileHandle);
-            icursor++;
-            LineBuffer[0] = EOS;
-        } else
-        {   done = FALSE;
-            do
-            {   if (AsmBuffer[icursor] == ';')
-                {   if ((int) (icursor + strlen(ENDMARKER)) < asmsize2 && !strncmp(&AsmBuffer[icursor], ENDMARKER, strlen(ENDMARKER)))
-                    {   if (graphnesting == 0)
-                        {   asmerror("unexpected end of include");
-                        } else
-                        {   graphnesting--;
-                    }   }
-                    while (AsmBuffer[++icursor] != LF)
-                    {   ;
-                    }
-                    LineBuffer[linecursor] = EOS;
-                    if (!asmline()) goto DONE2;
-                    done = TRUE;
-                } elif (AsmBuffer[icursor] == LF)
-                {   LineBuffer[linecursor] = EOS;
-                    if (!asmline()) goto DONE2;
-                    done = TRUE;
-                } else
-                {   LineBuffer[linecursor++] = AsmBuffer[icursor];
-                }
-                icursor++;
-            } while (!done && icursor < asmsize2);
-            if (!done && linecursor)
-            {   LineBuffer[linecursor] = EOS;
-                if (!asmline()) goto DONE2;
-        }   }
-        line++;
-    }
+    do_pass(); // pass 2
 
     if (!ended)
     {   switch (style)
@@ -425,7 +336,6 @@ DONE1:
         adefault:            asmwarning("missing END/.END directive");
     }   }
 
-DONE2:
     fwrite("\nSymbol Table--------------------------------------------------------------\n\n", 77, 1, ListFileHandle);
     savesym(ListFileHandle);
 
@@ -436,7 +346,7 @@ DONE2:
     }
 
     length = sprintf((char*) entirestring, "Assembled %d line(s) (%d warning(s), %d error(s)).\n", line - 1, warnings, errors);
-    zprintf(TEXTPEN_CLIOUTPUT, (const char*) entirestring);
+    zprintf(TEXTPEN_CLIOUTPUT, "%s", (const char*) entirestring);
     fwrite(entirestring, length, 1, ListFileHandle);
 
     iar = (startaddr_h * 256) + startaddr_l;
@@ -467,11 +377,15 @@ DONE2:
     acase KIND_AOF:
         save_aof(fn_lstbin, firstaddr, lastaddr, (startaddr_h * 256) + startaddr_l, 30);
     acase KIND_BIN:
-        if (machine == ARCADIA && ocursor > 8192) // ie. >4K (as ocursor will be >= $2000)
-        {   DISCARD fwrite( memory        ,           4096, 1, BinHandle); // $0000..$0FFF -> $0000..$0FFF
-            DISCARD fwrite(&memory[0x2000], ocursor - 4096, 1, BinHandle); // $2000..$2FFF -> $1000..$1FFF
-        } else // eg. INTERTON, INSTRUCTOR, PHUNSY
-        {   DISCARD fwrite( memory        , ocursor       , 1, BinHandle);
+        if (machine == ARCADIA)
+        {   DISCARD         fwrite( memory        , (ocursor          < 4096) ?  ocursor           : 4096, 1, BinHandle); // memory $0000..$0FFF -> file $0000..$0FFF
+            if (ocursor > 0x2000)
+            {   DISCARD     fwrite(&memory[0x2000], (ocursor - 0x2000 < 4096) ? (ocursor - 0x2000) : 4096, 1, BinHandle); // memory $2000..$2FFF -> file $1000..$1FFF
+                if (ocursor > 0x4000)
+                {   DISCARD fwrite(&memory[0x4000], (ocursor - 0x4000 < 4096) ? (ocursor - 0x4000) : 4096, 1, BinHandle); // memory $4000..$4FFF -> file $2000..$2FFF
+        }   }   }
+        else // eg. INTERTON, INSTRUCTOR, PHUNSY
+        {   DISCARD         fwrite( memory        ,  ocursor                                             , 1, BinHandle);
     }   }
 
     zprintf(TEXTPEN_CLIOUTPUT, "%s.\n\n", LLL(MSG_OK, "OK"));
@@ -4169,6 +4083,10 @@ DONE:
     }
 
     incsize = (int) getsize((STRPTR) fn_inc);
+    if (incsize == 0)
+    {   zprintf(TEXTPEN_CLIOUTPUT, "Zero-length binary include file!\n\n");
+        return FALSE;
+    }
     if (!(IncBuffer = malloc(incsize)))
     {   asmerror("out of memory (error 1)");
         return FALSE;
@@ -4246,6 +4164,11 @@ DONE:
     }
 
     incsize1 = (int) getsize((STRPTR) fn_inc);
+    if (incsize1 == 0)
+    {   zprintf(TEXTPEN_CLIOUTPUT, "Zero-length text include file!\n\n");
+        including = FALSE;
+        return FALSE;
+    }
     if (!(IncBuffer = malloc(incsize1 + 2 + strlen(ENDMARKER) + strlen(fn_inc) + 1)))
     {   asmerror("out of memory (error 2)");
         including = FALSE;
@@ -5387,3 +5310,72 @@ MODULE void check_branch(UBYTE byte1st, int value)
         if (value >= -64 && value <= 63)
         {   asmwarning("absolute branch when relative was possible");
 }   }   }
+
+MODULE void do_pass(void)
+{   FLAG done;
+
+    while (icursor < asmsize2)
+    {   linecursor = 0;
+        if (pass == 2)
+        {   asmstart = icursor;
+        }
+
+        // remove leading whitespace
+        while (AsmBuffer[icursor] == ' ' || AsmBuffer[icursor] == HT)
+        {   icursor++;
+        }
+
+        if (AsmBuffer[icursor] == '*')
+        {   while
+            (   icursor < asmsize2
+             && AsmBuffer[icursor] != LF
+            )
+            {   icursor++;
+            }
+            if (pass == 2)
+            {   fwrite("              :"   ,                 15, 1, ListFileHandle);
+                fwrite(&AsmBuffer[asmstart], icursor - asmstart, 1, ListFileHandle);
+                fwrite("\n"                ,                  1, 1, ListFileHandle);
+            }
+            icursor++;
+            LineBuffer[0] = EOS;
+        } else
+        {   done = FALSE;
+            do
+            {   if (AsmBuffer[icursor] == ';')
+                {   if (pass == 2)
+                    {   if
+                        (   icursor + (int) strlen(ENDMARKER) <= asmsize2
+                         && !strncmp(&AsmBuffer[icursor], ENDMARKER, strlen(ENDMARKER))
+                        )
+                        {   if (graphnesting == 0)
+                            {   asmerror("unexpected end of include");
+                            } else
+                            {   graphnesting--;
+                    }   }   }
+                    while (AsmBuffer[++icursor] != LF)
+                    {   ;
+                    }
+                    LineBuffer[linecursor] = EOS;
+                    if (!asmline())
+                    {   return;
+                    } // implied else
+                    done = TRUE;
+                } elif (AsmBuffer[icursor] == LF)
+                {   LineBuffer[linecursor] = EOS;
+                    if (!asmline())
+                    {   return;
+                    } // implied else
+                    done = TRUE;
+                } else
+                {   LineBuffer[linecursor++] = AsmBuffer[icursor];
+                }
+                icursor++;
+            } while (!done && icursor < asmsize2);
+            if (!done && linecursor)
+            {   LineBuffer[linecursor] = EOS;
+                if (!asmline())
+                {   return;
+        }   }   }
+        line++;
+}   }

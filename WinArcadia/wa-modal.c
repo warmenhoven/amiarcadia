@@ -294,8 +294,7 @@ IMPORT       ULONG                     confirmable,
                                        sound,
                                        speech_rate,
                                        swapped,
-                                       usespeech,
-                                       viewpadsas;
+                                       usespeech;
 IMPORT       STRPTR                    rexxwhere;
 IMPORT       int                       binbug_biosver,
                                        bitrate,

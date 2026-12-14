@@ -41,23 +41,13 @@
 #define HIGHPULSE         (0x80 + TAPEVOLUME) // 3/4 volume. Maximum is 0xFF.
 
 #define CCFIELD            ((psl & PSL_CC) >> 6)
-#ifdef GAMER
-    #define gosub          pushras(); branch(OPERAND & 0x80);
-    #define zgoto          branch(OPERAND & 0x80);
-    #define ZERO_BYTES     ;
-    #define ONE_BYTE       iar = WRAPMEM(1);
-    #define TWO_BYTES      iar = WRAPMEM(2);
-    #define THREE_BYTES    iar = WRAPMEM(3);
-    #define RUNTOLOOPEND   ;
-#else
-    #define gosub          oldiar = iar; pushras(); branch(OPERAND & 0x80); if (ininterrupt < 8) { coverage[iar] |= COVERAGE_CALLSINT; } else { coverage[iar] &= ~(COVERAGE_DEPTH); coverage[iar] |= COVERAGE_CALLS | ((ULONG) (psu & PSU_SP) << COVERAGE_BITSHIFT); }
-    #define zgoto          oldiar = iar;            branch(OPERAND & 0x80); if (ininterrupt < 8) { coverage[iar] |= COVERAGE_JUMPSINT; } else { coverage[iar] |= COVERAGE_JUMPS; }
-    #define ZERO_BYTES     oldiar = iar;
-    #define ONE_BYTE       oldiar = iar; iar = WRAPMEM(1); if (log_illegal && oldiar > iar) logiar();
-    #define TWO_BYTES      oldiar = iar; iar = WRAPMEM(2); if (log_illegal && oldiar > iar) logiar();
-    #define THREE_BYTES    oldiar = iar; iar = WRAPMEM(3); if (log_illegal && oldiar > iar) logiar();
-    #define RUNTOLOOPEND   if (runtoloopend) { do_runtoloopend(); }
-#endif
+#define gosub              oldiar = iar; pushras(); branch(OPERAND & 0x80); if (ininterrupt < 8) { coverage[iar] |= COVERAGE_CALLSINT; } else { coverage[iar] &= ~(COVERAGE_DEPTH); coverage[iar] |= COVERAGE_CALLS | ((ULONG) (psu & PSU_SP) << COVERAGE_BITSHIFT); }
+#define zgoto              oldiar = iar;            branch(OPERAND & 0x80); if (ininterrupt < 8) { coverage[iar] |= COVERAGE_JUMPSINT; } else { coverage[iar] |= COVERAGE_JUMPS; }
+#define ZERO_BYTES         oldiar = iar;
+#define ONE_BYTE           oldiar = iar; iar = WRAPIAR(1); if (log_illegal && oldiar > iar) logiar();
+#define TWO_BYTES          oldiar = iar; iar = WRAPIAR(2); if (log_illegal && oldiar > iar) logiar();
+#define THREE_BYTES        oldiar = iar; iar = WRAPIAR(3); if (log_illegal && oldiar > iar) logiar();
+#define RUNTOLOOPEND       if (runtoloopend) { do_runtoloopend(); }
 // #define REG_CYCLES      cycles_2650 += table_duration_2650[opcode]; justdone = table_duration_2650[opcode] / 3;
 #define REG_CYCLES         if (supercpu) { cycles_2650 += 3; justdone = 1; } else { cycles_2650 += 6; justdone = 2; }
 #define THREE_CYCLES       cycles_2650 +=  3; justdone = 1;
@@ -67,23 +57,19 @@
 #define FIFTEEN_CYCLES     cycles_2650 += 15; justdone = 5;
 #define EIGHTEEN_CYCLES    cycles_2650 += 18; justdone = 6;
 #define WRITEREGCC(a, b)   writereg(a, (UBYTE) (b)); set_cc(r[a])
-#ifdef GAMER
-    #define CHECKCOMI(a) ;
-#else
-    #define CHECKCOMI(a) \
-    if (loginefficient) \
-    {   nextopcode = memory[WRAPMEM(2)]; \
-        if (nextopcode == (228 + (a)) && memory[WRAPMEM(3)] == 0) \
-        {   DISCARD number_to_friendly(WRAPMEM(2), (STRPTR) friendly, TRUE, 0, 15, TRUE); \
-            zprintf \
-            (   TEXTPEN_LOG, \
-                "Omit %s at %s.\n\n", \
-                opcodes[style][nextopcode].name, \
-                friendly \
-            ); \
-            set_pause(TYPE_LOG); \
-    }   }
-#endif
+#define CHECKCOMI(a) \
+if (loginefficient) \
+{   nextopcode = memory[WRAPIAR(2)]; \
+    if (nextopcode == (228 + (a)) && memory[WRAPIAR(3)] == 0) \
+    {   DISCARD number_to_friendly(WRAPIAR(2), (STRPTR) friendly, TRUE, 0, 15, TRUE); \
+        zprintf \
+        (   TEXTPEN_LOG, \
+            "Omit %s at %s.\n\n", \
+            opcodes[style][nextopcode].name, \
+            friendly \
+        ); \
+        set_pause(TYPE_LOG); \
+}   }
 
 // #define EMULATEKEYBOARD
 // whether to emulate TWIN keyboard interrupt inhibiting
@@ -91,16 +77,8 @@
 
 // EXPORTED TABLES--------------------------------------------------------
 
-EXPORT const int relative_2650[0x100] =
+EXPORT const int relative_2650[128] =
 {     0,  1,  2,  3,  4,  5,  6,  7,  8,  9, 10, 11, 12, 13, 14, 15,
-     16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31,
-     32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47,
-     48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63,
-    -64,-63,-62,-61,-60,-59,-58,-57,-56,-55,-54,-53,-52,-51,-50,-49,
-    -48,-47,-46,-45,-44,-43,-42,-41,-40,-39,-38,-37,-36,-35,-34,-33,
-    -32,-31,-30,-29,-28,-27,-26,-25,-24,-23,-22,-21,-20,-19,-18,-17,
-    -16,-15,-14,-13,-12,-11,-10, -9, -8, -7, -6, -5, -4, -3, -2, -1,
-      0,  1,  2,  3,  4,  5,  6,  7,  8,  9, 10, 11, 12, 13, 14, 15,
      16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31,
      32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47,
      48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63,
@@ -313,8 +291,8 @@ IMPORT       int                      binbug_baudrate,
                                       logbios,
                                       loginefficient,
                                       log_illegal,
-                                      log_interrupts,
-                                      log_sprites,
+                                      log_interrupts, // needed by LOGSPRITEINTERRUPTS
+                                      log_sprites,    // needed by LOGSPRITEINTERRUPTS
                                       logsubroutines,
                                       logreadwrites,
                                       machine,
@@ -333,7 +311,6 @@ IMPORT       int                      binbug_baudrate,
                                       si50_id,
                                       si50_io,
                                       selbst_biosver,
-                                      starscroll,
                                       step,
                                       style,
                                       supercpu,
@@ -374,8 +351,7 @@ IMPORT       ULONG                    binbug_interface,
                                       tapewriteprotect,
                                       tt_scrntill,
                                       verbosetape;
-IMPORT       FLAG                     halted,
-                                      priflag[32],
+IMPORT       FLAG                     priflag[32],
                                       rexx;
 IMPORT       UBYTE*                   TapeCopy;
 IMPORT       FILE*                    TapeHandle;
@@ -412,7 +388,7 @@ EXPORT UBYTE   psu,
                oldtapebyte,
                opcode,
                rr, // register (0..6)
-               r[7], // register is a reserved word
+               r[7], // register is a reserved keyword
                tapebyte;
 EXPORT UWORD   iar,
                mirror_r[32768],
@@ -459,15 +435,13 @@ MODULE __inline void cpuwrite_2650(int address, UBYTE data);
 MODULE __inline UBYTE readreg(int whichreg);
 MODULE __inline void writereg(int whichreg, UBYTE data);
 MODULE __inline void cpu_emu(void);
-#ifndef GAMER
-    MODULE void checkabsbranch(void);
-    MODULE void checkrelbranch(void);
-    MODULE void check_handler(void);
-    MODULE void do_runtoloopend(void);
-    MODULE void logiar(void);
-    MODULE void logindirectbios(void);
-    MODULE void runto(void);
-#endif
+MODULE void checkabsbranch(void);
+MODULE void checkrelbranch(void);
+MODULE void check_handler(void);
+MODULE void do_runtoloopend(void);
+MODULE void logiar(void);
+MODULE void logindirectbios(void);
+MODULE void runto(void);
 
 // CODE-------------------------------------------------------------------
 
@@ -665,7 +639,6 @@ EXPORT void one_instruction(void)
     // iar = mirror_r[iar];
     opcode = memory[iar];
 
-#ifndef GAMER
     coverage[iar] |= (psu & PSU_II) ? COVERAGE_OPCODEINT : COVERAGE_OPCODE;
 
     if (log_illegal)
@@ -679,32 +652,32 @@ EXPORT void one_instruction(void)
             zprintf(TEXTPEN_LOG, "Opcode at %s is in an unusual memory region!\n\n", friendly);
         }
         if (table_size_2650[opcode] >= 2)
-        {   coverage[WRAPMEM(1)] |= COVERAGE_OPERAND;
-            if (coverage[WRAPMEM(1)] & (COVERAGE_OPCODEINT | COVERAGE_OPCODE))
-            {   DISCARD number_to_friendly(WRAPMEM(1), (STRPTR) friendly, TRUE, 0, 15, TRUE);
+        {   coverage[WRAPIAR(1)] |= COVERAGE_OPERAND;
+            if (coverage[WRAPIAR(1)] & (COVERAGE_OPCODEINT | COVERAGE_OPCODE))
+            {   DISCARD number_to_friendly(WRAPIAR(1), (STRPTR) friendly, TRUE, 0, 15, TRUE);
                 zprintf(TEXTPEN_LOG, LLL(MSG_1STOPERANDOPCODE, "The byte at %s, now the 1st byte of an operand, has previously been an opcode!\n\n"), friendly);
                 set_pause(TYPE_LOG);
             }
-            if ((memflags[WRAPMEM(1)] & (ASIC | NOREAD | READONCE | AUDIBLE | VISIBLE)) || WRAPMEM(1) != mirror_r[WRAPMEM(1)])
-            {   DISCARD number_to_friendly(WRAPMEM(1), (STRPTR) friendly, TRUE, 0, 15, TRUE);
+            if ((memflags[WRAPIAR(1)] & (ASIC | NOREAD | READONCE | AUDIBLE | VISIBLE)) || WRAPIAR(1) != mirror_r[WRAPIAR(1)])
+            {   DISCARD number_to_friendly(WRAPIAR(1), (STRPTR) friendly, TRUE, 0, 15, TRUE);
                 zprintf(TEXTPEN_LOG, "Operand at %s is in an unusual memory region!\n\n", friendly);
             }
             if (table_size_2650[opcode] == 3)
-            {   coverage[WRAPMEM(2)] |= COVERAGE_OPERAND;
-                if (coverage[WRAPMEM(2)] & (COVERAGE_OPCODEINT | COVERAGE_OPCODE))
-                {   DISCARD number_to_friendly(WRAPMEM(2), (STRPTR) friendly, TRUE, 0, 15, TRUE);
+            {   coverage[WRAPIAR(2)] |= COVERAGE_OPERAND;
+                if (coverage[WRAPIAR(2)] & (COVERAGE_OPCODEINT | COVERAGE_OPCODE))
+                {   DISCARD number_to_friendly(WRAPIAR(2), (STRPTR) friendly, TRUE, 0, 15, TRUE);
                     zprintf(TEXTPEN_LOG, LLL(MSG_2NDOPERANDOPCODE, "The byte at %s, now the 2nd byte of an operand, has previously been an opcode!\n\n"), friendly);
                     set_pause(TYPE_LOG);
                 }
-                if ((memflags[WRAPMEM(2)] & (ASIC | NOREAD | READONCE | AUDIBLE | VISIBLE)) || WRAPMEM(2) != mirror_r[WRAPMEM(2)])
-                {   DISCARD number_to_friendly(WRAPMEM(2), (STRPTR) friendly, TRUE, 0, 15, TRUE);
+                if ((memflags[WRAPIAR(2)] & (ASIC | NOREAD | READONCE | AUDIBLE | VISIBLE)) || WRAPIAR(2) != mirror_r[WRAPIAR(2)])
+                {   DISCARD number_to_friendly(WRAPIAR(2), (STRPTR) friendly, TRUE, 0, 15, TRUE);
                     zprintf(TEXTPEN_LOG, "Operand at %s is in an unusual memory region!\n\n", friendly);
     }   }   }   }
     else
     {   if (table_size_2650[opcode] >= 2)
-        {   coverage[WRAPMEM(1)] |= COVERAGE_OPERAND;
+        {   coverage[WRAPIAR(1)] |= COVERAGE_OPERAND;
             if (table_size_2650[opcode] == 3)
-            {   coverage[WRAPMEM(2)] |= COVERAGE_OPERAND;
+            {   coverage[WRAPIAR(2)] |= COVERAGE_OPERAND;
     }   }   }
 
     if (trace || step)
@@ -779,15 +752,14 @@ EXPORT void one_instruction(void)
 
     if (pausing && !rexx)
     {   runto();
-    }
-#endif
-}
+}   }
 
 MODULE __inline void cpu_emu(void)
-{   switch (opcode)
+{   FAST UBYTE t;
+
+    switch (opcode)
     {
     case 0:                                                 // LODZ r0
-#ifndef GAMER
         if (log_illegal)
         {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
             zprintf
@@ -814,20 +786,18 @@ MODULE __inline void cpu_emu(void)
             );
             set_pause(TYPE_LOG);
         }
-#endif
         DISCARD readreg(0); // or this could be considered to be a write
         set_cc(r[0]); // yes, the CC is set according to the *old* value!
         ONE_BYTE;
         REG_CYCLES;
     acase 1:                                                // LODZ r1
     case 2:                                                 // LODZ r2
-    case 3:
+    case 3:                                                 // LODZ r3
         GET_RR;
-        WRITEREGCC(0, r[rr]);
+        WRITEREGCC(0, readreg(rr));
         ONE_BYTE;
         REG_CYCLES;
     acase 4:                                                // LODI,r0
-#ifndef GAMER
         if (loginefficient)
         {   if (OPERAND == 0)
             {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
@@ -842,7 +812,6 @@ MODULE __inline void cpu_emu(void)
             }
             CHECKCOMI(0);
         }
-#endif
         WRITEREGCC(0, OPERAND);
         TWO_BYTES;
         SIX_CYCLES;
@@ -872,17 +841,16 @@ MODULE __inline void cpu_emu(void)
         SIX_CYCLES;
     acase 8:                                                // LODR,r0
         REL_EA();
-#ifndef GAMER
         if (loginefficient)
         {   if
-            (    (OPERAND & 0x80) == 0x00     // direct
-             &&  (memflags[ea    ] & NOWRITE) // reading from ROM
-             && !(memflags[ea    ] & ASIC)    // really
-             &&  (memflags[ea + 1] & NOWRITE) // reading from ROM
-             && !(memflags[ea + 1] & ASIC)    // really
-            ) // wrapping issues!
+            (    (OPERAND & 0x80) == 0x00        // direct
+             &&  (memflags[ea       ] & NOWRITE) // reading from ROM
+             && !(memflags[ea       ] & ASIC)    // really
+             &&  (memflags[WRAPEA(1)] & NOWRITE) // reading from ROM
+             && !(memflags[WRAPEA(1)] & ASIC)    // really
+            )
             {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
-                dec_to_hex(cpuread_2650((int) ea));
+                dec_to_hex(cpuread_2650((int) ea)); // sets v
                 zprintf
                 (   TEXTPEN_LOG,
                     "Replace %s with %s %s at %s.\n\n",
@@ -895,7 +863,6 @@ MODULE __inline void cpu_emu(void)
             }
             CHECKCOMI(0);
         }
-#endif
         WRITEREGCC(0, cpuread_2650((int) ea));
         TWO_BYTES;
         NINE_CYCLES;
@@ -903,17 +870,16 @@ MODULE __inline void cpu_emu(void)
     case 10:                                                // LODR,r2
     case 11:                                                // LODR,r3
         REL_EA();
-#ifndef GAMER
         if (loginefficient)
         {   if
-            (    (OPERAND & 0x80) == 0x00     // direct
-             &&  (memflags[ea    ] & NOWRITE) // reading from ROM
-             && !(memflags[ea    ] & ASIC)    // really
-             &&  (memflags[ea + 1] & NOWRITE) // reading from ROM
-             && !(memflags[ea + 1] & ASIC)    // really
-            ) // wrapping issues!
+            (    (OPERAND & 0x80) == 0x00        // direct
+             &&  (memflags[ea       ] & NOWRITE) // reading from ROM
+             && !(memflags[ea       ] & ASIC)    // really
+             &&  (memflags[WRAPEA(1)] & NOWRITE) // reading from ROM
+             && !(memflags[WRAPEA(1)] & ASIC)    // really
+            )
             {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
-                dec_to_hex(cpuread_2650((int) ea));
+                dec_to_hex(cpuread_2650((int) ea)); // sets v
                 zprintf
                 (   TEXTPEN_LOG,
                     "Replace %s with %s %s at %s.\n\n",
@@ -926,13 +892,11 @@ MODULE __inline void cpu_emu(void)
             }
             CHECKCOMI(opcode & 3);
         }
-#endif
         GET_RR;
         WRITEREGCC(rr, cpuread_2650((int) ea));
         TWO_BYTES;
         NINE_CYCLES;
     acase 12:                                               // LODA,r0
-#ifndef GAMER
         if (iar == 0x79E && machine == ELEKTOR && verbosetape)
         {   zprintf(TEXTPEN_TAPE, "Found start of block.\n");
         }
@@ -947,7 +911,6 @@ MODULE __inline void cpu_emu(void)
             );
             set_pause(TYPE_LOG);
         }
-#endif
     //lint -fallthrough
     case 13:                                                // LODA,r1
     case 14:                                                // LODA,r2
@@ -961,17 +924,16 @@ MODULE __inline void cpu_emu(void)
         }   }
         else
         {   ABS_EA(); // calls GET_RR for us
-#ifndef GAMER
             if (loginefficient)
             {   if
-                (    (OPERAND & 0xE0) == 0x00     // direct, non-indexed
-                 &&  (memflags[ea    ] & NOWRITE) // reading from ROM
-                 && !(memflags[ea    ] & ASIC)    // really
-                 &&  (memflags[ea + 1] & NOWRITE) // reading from ROM
-                 && !(memflags[ea + 1] & ASIC)    // really
-                ) // wrapping issues!
+                (    (OPERAND & 0xE0) == 0x00        // direct, non-indexed
+                 &&  (memflags[ea       ] & NOWRITE) // reading from ROM
+                 && !(memflags[ea       ] & ASIC)    // really
+                 &&  (memflags[WRAPEA(1)] & NOWRITE) // reading from ROM
+                 && !(memflags[WRAPEA(1)] & ASIC)    // really
+                )
                 {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
-                    dec_to_hex(OPERAND),
+                    dec_to_hex(cpuread_2650((int) ea)); // sets v
                     zprintf
                     (   TEXTPEN_LOG,
                         "Replace %s with %s %s at %s.\n\n",
@@ -984,7 +946,6 @@ MODULE __inline void cpu_emu(void)
                 }
                 CHECKCOMI(opcode & 3);
             }
-#endif
             WRITEREGCC(rr, cpuread_2650((int) ea));
         }
         if (OPERAND & 0x80)
@@ -995,9 +956,8 @@ MODULE __inline void cpu_emu(void)
         THREE_BYTES;
     acase 16:                                               // LDPL addr
         if (supercpu)
-        {   BRA_EA();
+        {   BRA_EA(); // not ABS_EA()!
             psl = cpuread_2650((int) ea);
-#ifndef GAMER
             if (log_illegal && (psl & PSL_CC) == 0xC0)
             {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
                 zprintf
@@ -1011,7 +971,6 @@ MODULE __inline void cpu_emu(void)
                 );
                 set_pause(TYPE_LOG);
             }
-#endif
             if (OPERAND & 0x80)
             {   EIGHTEEN_CYCLES;
             } else
@@ -1019,9 +978,7 @@ MODULE __inline void cpu_emu(void)
             }
             THREE_BYTES;
         } else
-        {
-#ifndef GAMER
-            if (log_illegal)
+        {   if (log_illegal)
             {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
                 zprintf
                 (   TEXTPEN_LOG,
@@ -1034,7 +991,6 @@ MODULE __inline void cpu_emu(void)
                 );
                 set_pause(TYPE_LOG);
             }
-#endif
             if (machine == INTERTON)
             {   THREE_BYTES;
             } else
@@ -1044,7 +1000,7 @@ MODULE __inline void cpu_emu(void)
         }
     acase 17:                                               // STPL addr
         if (supercpu)
-        {   BRA_EA();
+        {   BRA_EA(); // not ABS_EA()!
             cpuwrite_2650((int) ea, psl);
             if (OPERAND & 0x80)
             {   EIGHTEEN_CYCLES;
@@ -1053,9 +1009,7 @@ MODULE __inline void cpu_emu(void)
             }
             THREE_BYTES;
         } else
-        {
-#ifndef GAMER
-            if (log_illegal)
+        {   if (log_illegal)
             {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
                 zprintf
                 (   TEXTPEN_LOG,
@@ -1068,7 +1022,6 @@ MODULE __inline void cpu_emu(void)
                 );
                 set_pause(TYPE_LOG);
             }
-#endif
             ONE_BYTE; // tested on Arcadia and Interton
             SIX_CYCLES; // guess
         }
@@ -1178,7 +1131,6 @@ MODULE __inline void cpu_emu(void)
         TWO_BYTES;
         NINE_CYCLES;
     acase 44:                                               // EORA,r0
-#ifndef GAMER
         if (log_illegal && (OPERAND & 0x60)) // indexed
         {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
             zprintf
@@ -1190,7 +1142,6 @@ MODULE __inline void cpu_emu(void)
             );
             set_pause(TYPE_LOG);
         }
-#endif
     //lint -fallthrough
     case 45:                                                // EORA,r1
     case 46:                                                // EORA,r2
@@ -1207,7 +1158,6 @@ MODULE __inline void cpu_emu(void)
     case 49:                                                // REDC r1
     case 50:                                                // REDC r2
     case 51:                                                // REDC r3
-#ifndef GAMER
         if (log_illegal && machine == ARCADIA)
         {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
             zprintf
@@ -1221,7 +1171,6 @@ MODULE __inline void cpu_emu(void)
             );
             set_pause(TYPE_LOG);
         }
-#endif
         GET_RR;
         WRITEREGCC(rr, readport(PORTC));
         ONE_BYTE;
@@ -1229,7 +1178,6 @@ MODULE __inline void cpu_emu(void)
     acase 52:                                               // RETE,eq
     case 53:                                                // RETE,gt
     case 54:                                                // RETE,lt
-#ifndef GAMER
         if (log_illegal && machine == ARCADIA)
         {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
             zprintf
@@ -1243,11 +1191,8 @@ MODULE __inline void cpu_emu(void)
             );
             set_pause(TYPE_LOG);
         }
-#endif
         if (BRANCHCODE == CCFIELD)
-        {
-#ifndef GAMER
-            if (LOGSPRITEINTERRUPTS && (psu & PSU_II))
+        {   if (LOGSPRITEINTERRUPTS && (psu & PSU_II))
             {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
                 zprintf
                 (   TEXTPEN_LOG,
@@ -1267,14 +1212,11 @@ MODULE __inline void cpu_emu(void)
                 }
                 set_pause(TYPE_LOG);
             }
-#endif
             psu &= ~(PSU_II); // clear II bit (PSU &= %11011111)
             pullras();
-#ifndef GAMER
             if (LOGSPRITEINTERRUPTS)
             {   check_handler();
             }
-#endif
             NINE_CYCLES;
             checkinterrupt();
         } else
@@ -1282,7 +1224,6 @@ MODULE __inline void cpu_emu(void)
             NINE_CYCLES;
         }
     acase 55:                                               // RETE,un
-#ifndef GAMER
         if (log_illegal && machine == ARCADIA)
         {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
             zprintf
@@ -1316,14 +1257,11 @@ MODULE __inline void cpu_emu(void)
             }
             set_pause(TYPE_LOG);
         }
-#endif
         psu &= ~(PSU_II); // clear II bit (PSU &= %11011111)
         pullras();
-#ifndef GAMER
         if (LOGSPRITEINTERRUPTS)
         {   check_handler();
         }
-#endif
         NINE_CYCLES;
         checkinterrupt();
     acase 56:                                               // BSTR,eq
@@ -1338,9 +1276,8 @@ MODULE __inline void cpu_emu(void)
             NINE_CYCLES;
         }
     acase 59:                                               // BSTR,un
-#ifndef GAMER
         if (loginefficient)
-        {   nextopcode = memory[WRAPMEM(2)];
+        {   nextopcode = memory[WRAPIAR(2)];
             if (nextopcode == 0x17) // RETC,un
             {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
                 zprintf
@@ -1356,7 +1293,6 @@ MODULE __inline void cpu_emu(void)
                 );
                 set_pause(TYPE_LOG);
         }   }
-#endif
         REL_EA();
         ea = mirror_r[ea];
         gosub;
@@ -1371,9 +1307,8 @@ MODULE __inline void cpu_emu(void)
             NINE_CYCLES;
         }
     acase 63:                                               // BSTA,un
-#ifndef GAMER
         if (loginefficient)
-        {   nextopcode = memory[WRAPMEM(3)];
+        {   nextopcode = memory[WRAPIAR(3)];
             if (nextopcode == 0x17) // RETC,un
             {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
                 zprintf
@@ -1389,7 +1324,6 @@ MODULE __inline void cpu_emu(void)
                 );
                 set_pause(TYPE_LOG);
         }   }
-#endif
         if (whichgame == MIKITMUSICPOS && iar >= 0x528 && iar <= 0x560)
         {   // assert(machine == MIKIT);
             playsound(FALSE);
@@ -1397,19 +1331,16 @@ MODULE __inline void cpu_emu(void)
         BRA_EA();
         gosub;
     acase 64:                                               // HALT
-#ifndef GAMER
-        if (log_illegal && !halted)
+        if (log_illegal && oldiar != iar)
         {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
             zprintf(TEXTPEN_LOG, "Instruction at %s executed HALT opcode!\n", friendly);
             if (psu & PSU_II)
-            {   zprintf(TEXTPEN_LOG, "Warning: interrupts are inhibited!\n\n", friendly);
+            {   zprintf(TEXTPEN_LOG, "Warning: interrupts are inhibited!\n\n");
             } else
             {   zprintf(TEXTPEN_LOG, "\n");
             }
-            halted = TRUE;
             set_pause(TYPE_LOG);
         }
-#endif
         ZERO_BYTES;
         REG_CYCLES;
         if (machine == TWIN && whichcpu == 0)
@@ -1449,7 +1380,6 @@ MODULE __inline void cpu_emu(void)
         TWO_BYTES;
         NINE_CYCLES;
     acase 76:                                               // ANDA,r0
-#ifndef GAMER
         if (log_illegal && (OPERAND & 0x60)) // indexed
         {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
             zprintf
@@ -1461,7 +1391,6 @@ MODULE __inline void cpu_emu(void)
             );
             set_pause(TYPE_LOG);
         }
-#endif
     //lint -fallthrough
     case 77:                                                // ANDA,r1
     case 78:                                                // ANDA,r2
@@ -1514,7 +1443,6 @@ MODULE __inline void cpu_emu(void)
     case 85:                                                // REDE,r1
     case 86:                                                // REDE,r2
     case 87:                                                // REDE,r3
-#ifndef GAMER
         if (log_illegal && machine == ARCADIA)
         {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
             zprintf
@@ -1528,7 +1456,6 @@ MODULE __inline void cpu_emu(void)
             );
             set_pause(TYPE_LOG);
         }
-#endif
         GET_RR;
         WRITEREGCC(rr, readport(OPERAND));
         TWO_BYTES;
@@ -1541,10 +1468,8 @@ MODULE __inline void cpu_emu(void)
         if (readreg(rr))
         {   REL_EA();
             ea = mirror_r[ea];
-#ifndef GAMER
             coverage[ea ] |= COVERAGE_LOOPSTART;
             coverage[iar] |= COVERAGE_LOOPEND;
-#endif
             zgoto;
         } else
         {   TWO_BYTES;
@@ -1558,10 +1483,8 @@ MODULE __inline void cpu_emu(void)
         GET_RR;
         if (readreg(rr))
         {   BRA_EA();
-#ifndef GAMER
             coverage[ea ] |= COVERAGE_LOOPSTART;
             coverage[iar] |= COVERAGE_LOOPEND;
-#endif
             zgoto;
         } else
         {   THREE_BYTES;
@@ -1608,7 +1531,6 @@ MODULE __inline void cpu_emu(void)
         TWO_BYTES;
         NINE_CYCLES;
     acase 108:                                              // IORA,r0
-#ifndef GAMER
         if (log_illegal && (OPERAND & 0x60)) // indexed
         {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
             zprintf
@@ -1620,7 +1542,6 @@ MODULE __inline void cpu_emu(void)
             );
             set_pause(TYPE_LOG);
         }
-#endif
     //lint -fallthrough
     case 109:                                               // IORA,r1
     case 110:                                               // IORA,r2
@@ -1637,7 +1558,6 @@ MODULE __inline void cpu_emu(void)
     case 113:                                               // REDD r1
     case 114:                                               // REDD r2
     case 115:                                               // REDD r3
-#ifndef GAMER
         if (log_illegal && machine == ARCADIA)
         {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
             zprintf
@@ -1651,13 +1571,11 @@ MODULE __inline void cpu_emu(void)
             );
             set_pause(TYPE_LOG);
         }
-#endif
         GET_RR;
         WRITEREGCC(rr, readport(PORTD));
         ONE_BYTE;
         SIX_CYCLES;
     acase 116:                                              // CPSU
-#ifndef GAMER
         if (log_illegal && (OPERAND & 0x07) != 7 && (OPERAND & psu & 0x07))
         {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
             zprintf(TEXTPEN_LOG, LLL(MSG_MODIFYINGSP, "%s is modifying the SP at %s.\n\n"), opcodes[style][opcode].name, friendly);
@@ -1698,7 +1616,6 @@ MODULE __inline void cpu_emu(void)
             }
             set_pause(TYPE_LOG);
         }
-#endif
         if (supercpu)
         {   psu &= (~(OPERAND & PSU_WRITABLE_B));
         } else
@@ -1718,7 +1635,6 @@ MODULE __inline void cpu_emu(void)
         }
         checkinterrupt();
     acase 117:                                              // CPSL
-#ifndef GAMER
         if (loginefficient)
         {   if (OPERAND == 0)
             {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
@@ -1743,12 +1659,10 @@ MODULE __inline void cpu_emu(void)
                 );
                 set_pause(TYPE_LOG);
         }   }
-#endif
         psl &= (~OPERAND);
         TWO_BYTES;
         NINE_CYCLES;
     acase 118:                                              // PPSU
-#ifndef GAMER
         if (log_illegal && ((~(psu & 0x07)) & (OPERAND & 0x07)))
         {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
             zprintf(TEXTPEN_LOG, LLL(MSG_MODIFYINGSP, "%s is modifying the SP at %s.\n\n"), opcodes[style][opcode].name, friendly);
@@ -1782,7 +1696,6 @@ MODULE __inline void cpu_emu(void)
             );
             set_pause(TYPE_LOG);
         }
-#endif
 
         if (supercpu)
         {   psu |= (OPERAND & PSU_WRITABLE_B);
@@ -1798,7 +1711,6 @@ MODULE __inline void cpu_emu(void)
         NINE_CYCLES;
         // checkinterrupt() isn't needed as this instruction can only ever inhibit interrupts, not disinhibit them
     acase 119:                                              // PPSL
-#ifndef GAMER
         if (loginefficient && OPERAND == 0)
         {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
             zprintf
@@ -1809,11 +1721,14 @@ MODULE __inline void cpu_emu(void)
             );
             set_pause(TYPE_LOG);
         }
-#endif
-        psl |= OPERAND;
-#ifndef GAMER
-        if (log_illegal && (psl & PSL_CC) == 0xC0)
-        {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
+
+        if
+        (   log_illegal
+         && ( psl            & PSL_CC) != 0xC0 // it is not already UN
+         && ((psl | OPERAND) & PSL_CC) == 0xC0 // but will become UN
+        )
+        {   psl |= OPERAND;
+            DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
             zprintf
             (   TEXTPEN_LOG,
                 LLL
@@ -1824,8 +1739,9 @@ MODULE __inline void cpu_emu(void)
                 friendly
             );
             set_pause(TYPE_LOG);
+        } else
+        {   psl |= OPERAND;
         }
-#endif
         TWO_BYTES;
         NINE_CYCLES;
     acase 120:                                              // BSNR,r0
@@ -1883,9 +1799,8 @@ MODULE __inline void cpu_emu(void)
     case 133:                                               // ADDI,r1
     case 134:                                               // ADDI,r2
     case 135:                                               // ADDI,r3
-#ifndef GAMER
         if (loginefficient)
-        {   nextopcode = memory[WRAPMEM(2)];
+        {   nextopcode = memory[WRAPIAR(2)];
             if (OPERAND == 1 && (nextopcode == 152 || nextopcode == 156)) // BCFR,eq or BCFA,eq
             {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
                 zprintf
@@ -1903,7 +1818,6 @@ MODULE __inline void cpu_emu(void)
             }
             CHECKCOMI(opcode & 3);
         }
-#endif
         GET_RR;
         writereg(rr, add(r[rr], OPERAND));
         TWO_BYTES;
@@ -1922,7 +1836,6 @@ MODULE __inline void cpu_emu(void)
         TWO_BYTES;
         NINE_CYCLES;
     acase 140:                                              // ADDA,r0
-#ifndef GAMER
         if (log_illegal && (OPERAND & 0x60)) // indexed
         {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
             zprintf
@@ -1934,7 +1847,6 @@ MODULE __inline void cpu_emu(void)
             );
             set_pause(TYPE_LOG);
         }
-#endif
     //lint -fallthrough
     case 141:                                               // ADDA,r1
     case 142:                                               // ADDA,r2
@@ -1949,7 +1861,6 @@ MODULE __inline void cpu_emu(void)
         THREE_BYTES;
     acase 0x90:
     case 0x91:
-#ifndef GAMER
         if (log_illegal)
         {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
             zprintf
@@ -1963,11 +1874,9 @@ MODULE __inline void cpu_emu(void)
             );
             set_pause(TYPE_LOG);
         }
-#endif
         ONE_BYTE; // tested on Arcadia and Interton
         SIX_CYCLES; // guess
     acase 146:                                              // LPSU
-#ifndef GAMER
         if (log_illegal && (r[0] & 0x07) != 0 && (r[0] & 0x07) != (psu & 0x07))
         {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
             zprintf(TEXTPEN_LOG, LLL(MSG_MODIFYINGSP, "%s is modifying the SP at %s.\n\n"), opcodes[style][opcode].name, friendly);
@@ -2007,7 +1916,6 @@ MODULE __inline void cpu_emu(void)
                 }
                 set_pause(TYPE_LOG);
         }   }
-#endif
 
         psu &= 0x80; // clear all except Sense bit
         if (supercpu)
@@ -2030,7 +1938,6 @@ MODULE __inline void cpu_emu(void)
         checkinterrupt();
     acase 147:                                              // LPSL
         psl = readreg(0);
-#ifndef GAMER
         if (log_illegal && (psl & PSL_CC) == 0xC0)
         {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
             zprintf
@@ -2044,32 +1951,35 @@ MODULE __inline void cpu_emu(void)
             );
             set_pause(TYPE_LOG);
         }
-#endif
         ONE_BYTE;
         SIX_CYCLES;
     acase 148:                                              // DAR  r0
+        t = r[0];
         if ((psl & PSL_C) == 0)
         {   // add ten to the tens digit (the high nybble)
-            WRITEREGCC(0, r[0] + 0xA0); // 160. overflow OK. %1010,0000
+            t += 0xA0; // 160. overflow OK. %1010,0000
         }
         if ((psl & PSL_IDC) == 0)
         {   // OR the high nybble with the (low nybble + 10)
-            WRITEREGCC(0, (r[0] & 0xF0) | ((r[0] + 0x0A) & 0x0F));
+            t = (t & 0xF0) | ((t + 0x0A) & 0x0F);
         }
+        WRITEREGCC(0, t);
         ONE_BYTE;
         NINE_CYCLES;
     acase 149:                                              // DAR  r1
     case 150:                                               // DAR  r2
     case 151:                                               // DAR  r3
         GET_RR;
+        t = r[rr];
         if ((psl & PSL_C) == 0)
         {   // add ten to the tens digit (the high nybble)
-            WRITEREGCC(rr, r[rr] + 0xA0); // 160. overflow OK. %1010,0000
+            t += 0xA0; // 160. overflow OK. %1010,0000
         }
         if ((psl & PSL_IDC) == 0)
         {   // OR the high nybble with the (low nybble + 10)
-            WRITEREGCC(rr, (r[rr] & 0xF0) | ((r[rr] + 0x0A) & 0x0F));
+            t = (t & 0xF0) | ((t + 0x0A) & 0x0F);
         }
+        WRITEREGCC(rr, t);
         ONE_BYTE;
         NINE_CYCLES;
     acase 152:                                              // BCFR,eq
@@ -2078,8 +1988,7 @@ MODULE __inline void cpu_emu(void)
         if (BRANCHCODE != CCFIELD)
         {   REL_EA();
             ea = mirror_r[ea];
-#ifndef GAMER
-            if (loginefficient && ea == (ULONG) WRAPMEM(2))
+            if (loginefficient && ea == (ULONG) WRAPIAR(2))
             {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
                 zprintf
                 (   TEXTPEN_LOG,
@@ -2089,7 +1998,6 @@ MODULE __inline void cpu_emu(void)
                 );
                 set_pause(TYPE_LOG);
             }
-#endif
             zgoto;
         } else
         {   TWO_BYTES;
@@ -2097,17 +2005,14 @@ MODULE __inline void cpu_emu(void)
         }
     acase 155:                                              // ZBRR
         ZERO_EA();
-#ifndef GAMER
         checkrelbranch();
-#endif
         zgoto;
     acase 156:                                              // BCFA,eq
     case 157:                                               // BCFA,gt
     case 158:                                               // BCFA,lt
         if (BRANCHCODE != CCFIELD)
         {   BRA_EA();
-#ifndef GAMER
-            if (loginefficient && ea == (ULONG) WRAPMEM(3))
+            if (loginefficient && ea == (ULONG) WRAPIAR(3))
             {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
                 zprintf
                 (   TEXTPEN_LOG,
@@ -2117,7 +2022,6 @@ MODULE __inline void cpu_emu(void)
                 );
                 set_pause(TYPE_LOG);
             }
-#endif
             zgoto;
         } else
         {   THREE_BYTES;
@@ -2148,9 +2052,8 @@ MODULE __inline void cpu_emu(void)
     case 165:                                               // SUBI,r1
     case 166:                                               // SUBI,r2
     case 167:                                               // SUBI,r3
-#ifndef GAMER
         if (loginefficient)
-        {   nextopcode = memory[WRAPMEM(2)];
+        {   nextopcode = memory[WRAPIAR(2)];
             if (OPERAND == 1 && (nextopcode == 152 || nextopcode == 156)) // BCFR,eq or BCFA,eq
             {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
                 zprintf
@@ -2168,7 +2071,6 @@ MODULE __inline void cpu_emu(void)
             }
             CHECKCOMI(opcode & 3);
         }
-#endif
         GET_RR;
         writereg(rr, subtract(r[rr], OPERAND));
         TWO_BYTES;
@@ -2187,7 +2089,6 @@ MODULE __inline void cpu_emu(void)
         TWO_BYTES;
         NINE_CYCLES;
     acase 172:                                              // SUBA,r0
-#ifndef GAMER
         if (log_illegal && (OPERAND & 0x60)) // indexed
         {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
             zprintf
@@ -2199,7 +2100,6 @@ MODULE __inline void cpu_emu(void)
             );
             set_pause(TYPE_LOG);
         }
-#endif
     //lint -fallthrough
     case 173:                                               // SUBA,r1
     case 174:                                               // SUBA,r2
@@ -2216,7 +2116,6 @@ MODULE __inline void cpu_emu(void)
     case 177:                                               // WRTC r1
     case 178:                                               // WRTC r2
     case 179:                                               // WRTC r3
-#ifndef GAMER
         if (log_illegal && machine == ARCADIA)
         {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
             zprintf
@@ -2230,7 +2129,6 @@ MODULE __inline void cpu_emu(void)
             );
             set_pause(TYPE_LOG);
         }
-#endif
         GET_RR;
         writeport(PORTC, readreg(rr));
         ONE_BYTE; // needed even for Instructor
@@ -2248,9 +2146,11 @@ MODULE __inline void cpu_emu(void)
         TWO_BYTES;
         NINE_CYCLES;
     acase 181:                                              // TPSL
-        psl &= 0x3F; // set CC to %00xxxxxx ("eq")
         if ((psl & OPERAND) < OPERAND)
-        {   psl |= 0x80; // set CC to %10xxxxxx ("lt")
+        {   psl &= 0x3F; // clear CC
+            psl |= 0x80; // set CC to %10xxxxxx ("lt")
+        } else
+        {   psl &= 0x3F; // set CC to %00xxxxxx ("eq")
         }
         TWO_BYTES;
         NINE_CYCLES;
@@ -2291,7 +2191,6 @@ MODULE __inline void cpu_emu(void)
         gosub;
     acase 192:                                              // NOP
         ONE_BYTE;
-#ifndef GAMER
         if (loginefficient)
         {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
             zprintf
@@ -2302,7 +2201,6 @@ MODULE __inline void cpu_emu(void)
             );
             set_pause(TYPE_LOG);
         }
-#endif
         REG_CYCLES;
     acase 193:                                              // STRZ r1
     case 194:                                               // STRZ r2
@@ -2335,7 +2233,6 @@ MODULE __inline void cpu_emu(void)
         TWO_BYTES;
         NINE_CYCLES;
     acase 204:                                              // STRA,r0
-#ifndef GAMER
         if (log_illegal && (OPERAND & 0x60)) // indexed
         {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
             zprintf
@@ -2347,7 +2244,6 @@ MODULE __inline void cpu_emu(void)
             );
             set_pause(TYPE_LOG);
         }
-#endif
     //lint -fallthrough
     case 205:                                               // STRA,r1
     case 206:                                               // STRA,r2
@@ -2408,7 +2304,6 @@ MODULE __inline void cpu_emu(void)
     case 213:                                               // WRTE r1
     case 214:                                               // WRTE r2
     case 215:                                               // WRTE r3
-#ifndef GAMER
         if (log_illegal && machine == ARCADIA)
         {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
             zprintf
@@ -2422,7 +2317,6 @@ MODULE __inline void cpu_emu(void)
             );
             set_pause(TYPE_LOG);
         }
-#endif
         GET_RR;
         writeport(OPERAND, readreg(rr));
         TWO_BYTES;
@@ -2436,10 +2330,8 @@ MODULE __inline void cpu_emu(void)
         if (r[rr])
         {   REL_EA();
             ea = mirror_r[ea];
-#ifndef GAMER
             coverage[ea ] |= COVERAGE_LOOPSTART;
             coverage[iar] |= COVERAGE_LOOPEND;
-#endif
             zgoto;
         } else
         {   TWO_BYTES;
@@ -2454,10 +2346,8 @@ MODULE __inline void cpu_emu(void)
         writereg(rr, (UBYTE) (r[rr] + 1)); // overflow is OK
         if (r[rr])
         {   BRA_EA();
-#ifndef GAMER
             coverage[ea ] |= COVERAGE_LOOPSTART;
             coverage[iar] |= COVERAGE_LOOPEND;
-#endif
             zgoto;
         } else
         {   THREE_BYTES;
@@ -2500,7 +2390,6 @@ MODULE __inline void cpu_emu(void)
         TWO_BYTES;
         NINE_CYCLES;
     acase 236:                                              // COMA,r0
-#ifndef GAMER
         if (log_illegal && (OPERAND & 0x60)) // indexed
         {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
             zprintf
@@ -2513,7 +2402,6 @@ MODULE __inline void cpu_emu(void)
             set_pause(TYPE_LOG);
         }
     //lint -fallthrough
-#endif
     case 237:                                               // COMA,r1
     case 238:                                               // COMA,r2
     case 239:                                               // COMA,r3
@@ -2529,7 +2417,6 @@ MODULE __inline void cpu_emu(void)
     case 241:                                               // WRTD r1
     case 242:                                               // WRTD r2
     case 243:                                               // WRTD r3
-#ifndef GAMER
         if (log_illegal && machine == ARCADIA)
         {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
             zprintf
@@ -2543,7 +2430,6 @@ MODULE __inline void cpu_emu(void)
             );
             set_pause(TYPE_LOG);
         }
-#endif
         GET_RR;
         writeport(PORTD, readreg(rr));
         ONE_BYTE;
@@ -2574,10 +2460,8 @@ MODULE __inline void cpu_emu(void)
         if (r[rr])
         {   REL_EA();
             ea = mirror_r[ea];
-#ifndef GAMER
             coverage[ea ] |= COVERAGE_LOOPSTART;
             coverage[iar] |= COVERAGE_LOOPEND;
-#endif
             zgoto;
         } else
         {   TWO_BYTES;
@@ -2592,10 +2476,8 @@ MODULE __inline void cpu_emu(void)
         writereg(rr, (UBYTE) (r[rr] - 1)); // underflow is OK
         if (r[rr])
         {   BRA_EA();
-#ifndef GAMER
             coverage[ea ] |= COVERAGE_LOOPSTART;
             coverage[iar] |= COVERAGE_LOOPEND;
-#endif
             zgoto;
         } else
         {   THREE_BYTES;
@@ -2608,7 +2490,6 @@ MODULE __inline void cpu_emu(void)
     case 0xC5:
     case 0xC6:
     case 0xC7:
-#ifndef GAMER
         if (log_illegal)
         {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
             zprintf
@@ -2622,7 +2503,6 @@ MODULE __inline void cpu_emu(void)
             );
             set_pause(TYPE_LOG);
         }
-#endif
         TWO_BYTES; // tested on Arcadia and Interton
         SIX_CYCLES; // guess
 }   }
@@ -2876,14 +2756,14 @@ MODULE UBYTE subtract(UBYTE dest, UBYTE source)
 MODULE void ABS_EA(void)
 {   /* build effective address within current 8K page */
 
-    OPERAND = memory[WRAPMEM(1)];
-    ea = (iar & PAGE) + (((OPERAND << 8) + memory[WRAPMEM(2)]) & NONPAGE);
+    OPERAND = memory[WRAPIAR(1)];
+    ea = (iar & PAGE) + (((OPERAND << 8) + memory[WRAPIAR(2)]) & NONPAGE);
     GET_RR;
     if
     (   loginefficient
      && (OPERAND & 0x60) == 0x00 // non-indexed
-     && (int) ea >= WRAPMEM(2 - 64)
-     && (int) ea <= WRAPMEM(2 + 63)
+     && (int) ea >= WRAPIAR(2 - 64)
+     && (int) ea <= WRAPIAR(2 + 63)
     )
     {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
         zprintf
@@ -2933,11 +2813,11 @@ MODULE void ABS_EA(void)
 MODULE void BRA_EA(void)
 {   /* build address in 32K address space */
 
-    OPERAND = memory[WRAPMEM(1)];
-    ea = ((OPERAND << 8) + memory[WRAPMEM(2)]) & AMSK;
+    OPERAND = memory[WRAPIAR(1)];
+    ea = ((OPERAND << 8) + memory[WRAPIAR(2)]) & AMSK;
     if (loginefficient)
     {   if
-        (   ((ea & 0x1FFF) <=   63 || (ea & 0x1FFF) >= 0x1F80) // zero page
+        (   ((ea & 0x1FFF) <=   63 || (ea & 0x1FFF) >= 0x1FC0) // zero page
          && (opcode        == 0x1F || opcode        ==   0x3F) // BCTA,un or BSTA,un
         )
         {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
@@ -2952,7 +2832,7 @@ MODULE void BRA_EA(void)
                 friendly
             );
             set_pause(TYPE_LOG);
-        } elif ((int) ea >= WRAPMEM(2 - 64) && (int) ea <= WRAPMEM(2 + 63))
+        } elif ((int) ea >= WRAPIAR(2 - 64) && (int) ea <= WRAPIAR(2 + 63))
         {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
             zprintf
             (   TEXTPEN_LOG,
@@ -2988,8 +2868,8 @@ MODULE void BRA_EA(void)
 MODULE void REL_EA(void)
 {   /* build effective address within current 8K page */
 
-    OPERAND = memory[WRAPMEM(1)];
-    ea = (iar & PAGE) + ((iar + 2 + relative_2650[OPERAND]) & NONPAGE);
+    OPERAND = memory[WRAPIAR(1)];
+    ea = (iar & PAGE) + ((iar + 2 + relative_2650[OPERAND & 0x7F]) & NONPAGE);
 
 /* Mirroring is not done here.
 For relative branch instructions, mirroring is handled by the calling
@@ -3015,8 +2895,8 @@ routine (after calling this routine).
 MODULE void ZERO_EA(void)
 {   /* build effective address from 0 */
 
-    OPERAND = memory[WRAPMEM(1)];
-    ea = (relative_2650[OPERAND] & NONPAGE);
+    OPERAND = memory[WRAPIAR(1)];
+    ea = (relative_2650[OPERAND & 0x7F] & NONPAGE);
     // ea = mirror_r[ea]; // all branches are considered to be reads
     // not really necessary, as there is no mirroring done of $0000..$007F
     // nor $7F80..$7FFF.
@@ -3037,7 +2917,6 @@ MODULE void ZERO_EA(void)
         ea = (ea + memory[addr]) & AMSK;
 }   }
 
-#ifndef GAMER
 MODULE void do_runtoloopend(void)
 {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
     zprintf
@@ -3064,14 +2943,11 @@ MODULE void logiar(void)
         timeunitstr2
     );
 }
-#endif
 
 EXPORT void checkinterrupt(void)
 {   FAST int   i,
                intlevel;
-#ifndef GAMER
     FAST UBYTE sp;
-#endif
 
     if (interrupt_2650 && !(psu & PSU_II))
     {   if (machine == TWIN)
@@ -3094,7 +2970,6 @@ EXPORT void checkinterrupt(void)
             {   return;
         }   }
 
-#ifndef GAMER
         if (trace || runtointerrupt || logsubroutines || LOGSPRITEINTERRUPTS)
         {   if (logsubroutines)
             {   sp = (psu & PSU_SP);
@@ -3142,7 +3017,6 @@ EXPORT void checkinterrupt(void)
         if (machine == TWIN && logbios && intlevel >= 16 && intlevel <= 21) // SVC
         {   view_svc(intlevel - 15);
         }
-#endif
 
         oldpsu = psu;
         oldpsl = psl;
@@ -3151,7 +3025,6 @@ EXPORT void checkinterrupt(void)
         }
         // We could also check for corruption of the Return Address Stack
 
-        halted = FALSE;
         psu |= PSU_II; // set II bit (PSU |= %00100000)
         ras[psu & PSU_SP] = iar;
         ininterrupt = (psu & PSU_SP);
@@ -3179,9 +3052,7 @@ EXPORT void checkinterrupt(void)
                 "This instruction causes the processor to clear address
                 bits #13 and #14, the page address bits." But at what
                 point are they cleared? */
-#ifndef GAMER
                 coverage[7] |= COVERAGE_ADDRESS;
-#endif
                 // "Interrupts always drive the processor to page zero." - S2650 CPU manual
                 ea = ((memory[7] * 256) + memory[8]) & NONPAGE;
                 // we should probably direct this through the mirroring subsystem
@@ -3255,9 +3126,6 @@ MODULE UBYTE cpuread_2650(int address)
     }
 #endif
 
-#ifdef GAMER
-    address = (int) mirror_r[address];
-#else
     coverage[address] |= COVERAGE_READ;
 
     if (mirror_r[address] != address)
@@ -3293,7 +3161,7 @@ MODULE UBYTE cpuread_2650(int address)
     {   return memory[address];
     }
 
-    if (memflags[address] & ASIC)
+    if (memflags[address] & ASIC) // we deliberately include attempted reads of write-only registers
     {   if (machine == ARCADIA)
         {   switch (address)
             {
@@ -3372,7 +3240,7 @@ MODULE UBYTE cpuread_2650(int address)
                 case  IE_P2RIGHTKEYS : asicreads[iar] |= ASIC_IE_P2KEYS;
     }   }   }   }
 
-    if (logreadwrites)
+    if (logreadwrites) // we deliberately include unsuccessful reads
     {   switch (machine)
         {
         case ARCADIA:
@@ -3409,7 +3277,6 @@ MODULE UBYTE cpuread_2650(int address)
                 );
                 set_pause(TYPE_LOG);
     }   }   }
-#endif
 
     if (memflags[address] & READONCE)
     {   t = memory[address];
@@ -3474,7 +3341,6 @@ MODULE UBYTE cpuread_2650(int address)
         adefault:
             t = 0; // not sure what unmapped PVI areas should return
         }
-#ifndef GAMER
         if (logreadwrites)
         {   DISCARD number_to_friendly(      iar    , friendly , TRUE, 0, 15, TRUE);
             DISCARD number_to_friendly((int) address, friendly2, TRUE, 0, 15, TRUE);
@@ -3490,9 +3356,8 @@ MODULE UBYTE cpuread_2650(int address)
                 friendly2
             );
             set_pause(TYPE_LOG);
-        }
-#endif
-    } elif (memflags[address] & BANKED)
+    }   }
+    elif (memflags[address] & BANKED)
     {   // assert(!(memflags & READONCE));
         switch (machine)
         {
@@ -3539,7 +3404,6 @@ MODULE UBYTE cpuread_2650(int address)
     {   t = memory[address];
     }
 
-#ifndef GAMER
     if (memflags[address] & WATCHPOINT)
     {   if
         (   watchreads
@@ -3586,7 +3450,8 @@ MODULE UBYTE cpuread_2650(int address)
          && (watchwrites == WATCH_ALL || machines[machine].readonce != memory[address])
          && conditional(&wp[address], machines[machine].readonce, TRUE, 0)
         )
-        {   zprintf
+        {   DISCARD number_to_friendly((int) address, (STRPTR) friendly, TRUE, 0, 15, TRUE);
+            zprintf
             (   TEXTPEN_LOG,
                 LLL(
                     MSG_ENGINE_READONCE,
@@ -3600,7 +3465,6 @@ MODULE UBYTE cpuread_2650(int address)
         } elif (printed)
         {   zprintf(TEXTPEN_LOG, "\n");
     }   }
-#endif
 
     return t;
 }
@@ -3622,9 +3486,6 @@ MODULE __inline void cpuwrite_2650(int address, UBYTE data)
            log to user
        5. Write the byte. */
 
-#ifdef GAMER
-    address = (int) mirror_w[address]; // but this won't work for BINBUG
-#else
     coverage[address] |= COVERAGE_WRITE;
     if (mirror_w[address] != address)
     {   if (logreadwrites)
@@ -3654,7 +3515,7 @@ MODULE __inline void cpuwrite_2650(int address, UBYTE data)
         return;
     }
 
-    if (memflags[address] & ASIC)
+    if (memflags[address] & ASIC) // we deliberately include attempted writes to read-only registers
     {   if (machine == ARCADIA)
         {   switch (address)
             {
@@ -3731,7 +3592,7 @@ MODULE __inline void cpuwrite_2650(int address, UBYTE data)
     }   }   }   }
 
     if
-    (   logreadwrites
+    (   logreadwrites // we deliberately include unsuccessful writes
      && machine == ARCADIA
      && memory[A_CHARLINE] <= 0xFC
      && ((memflags[address] & ASIC) || (address >= 0x1980 && address <= 0x19BF))
@@ -3748,12 +3609,9 @@ MODULE __inline void cpuwrite_2650(int address, UBYTE data)
         );
         set_pause(TYPE_LOG);
     }
-#endif
 
     if (memflags[address] & NOWRITE)
-    {
-#ifndef GAMER
-        if (logreadwrites && (memflags[address] & NOWRITE))
+    {   if (logreadwrites && (memflags[address] & NOWRITE))
         {   DISCARD number_to_friendly(iar    , (STRPTR) friendly , TRUE, 0, 15, TRUE);
             DISCARD number_to_friendly(address, (STRPTR) friendly2, TRUE, 0, 15, TRUE);
             zprintf
@@ -3769,12 +3627,10 @@ MODULE __inline void cpuwrite_2650(int address, UBYTE data)
             );
             set_pause(TYPE_LOG);
         }
-#endif
 
         return;
     }
 
-#ifndef GAMER
     if
     (   (memflags[address] & WATCHPOINT)
      && watchwrites != WATCH_NONE
@@ -3810,7 +3666,6 @@ MODULE __inline void cpuwrite_2650(int address, UBYTE data)
         );
         set_pause(TYPE_BP);
     }
-#endif
 
     if (memflags[address] & BANKED)
     {   switch (memmap)
@@ -3864,6 +3719,7 @@ EXPORT void do_tape(void)
     {   // assert(TAPABLE);
         prevsamplewhere =  samplewhere;
         cycles_since    =  cycles_2650 - cycles_prev;
+        // assert(tapespeed >= 1);
         samplewhere_f   += ((double) cycles_since / tapespeed); // this may lose some precision over time, but not enough to be significant
         samplewhere     =  (ULONG) samplewhere_f;
         cycles_prev     =  cycles_2650;
@@ -4091,7 +3947,6 @@ MODULE __inline UBYTE readreg(int whichreg)
 {   FAST UBYTE t;
 
     t = r[whichreg];
-#ifndef GAMER
     if (memflags[TOKEN_R0 + whichreg] & WATCHPOINT)
     {   if
         (   watchreads
@@ -4122,15 +3977,12 @@ MODULE __inline UBYTE readreg(int whichreg)
             zprintf(TEXTPEN_LOG, "\n");
             set_pause(TYPE_BP);
     }   }
-#endif
 
     return t;
 }
 
 MODULE __inline void writereg(int whichreg, UBYTE data)
-{
-#ifndef GAMER
-    if
+{   if
     (   (memflags[TOKEN_R0 + whichreg] & WATCHPOINT)
      && watchwrites != WATCH_NONE
      && (watchwrites == WATCH_ALL || data != r[whichreg])
@@ -4160,15 +4012,13 @@ MODULE __inline void writereg(int whichreg, UBYTE data)
         );
         set_pause(TYPE_BP);
     }
-#endif
 
     r[whichreg] = data;
 }
 
-#ifndef GAMER
 MODULE void checkabsbranch(void)
 {   if (loginefficient)
-    {   if (ea == (ULONG) WRAPMEM(3)) // any jump to the next opcode
+    {   if (ea == (ULONG) WRAPIAR(3)) // any jump to the next opcode
         {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
             zprintf
             (   TEXTPEN_LOG,
@@ -4178,8 +4028,8 @@ MODULE void checkabsbranch(void)
             );
             set_pause(TYPE_LOG);
         } elif
-        (   memory[ea] == opcode -  8 // BCTA,cc (28..31) -> RETC,cc (20..23): suggest RETC,cc
-         || memory[ea] ==          23 // BCTA,cc (28..31) -> RETC,UN (    23): suggest RETC,cc
+        (   memory[ea       ] == opcode -  8 // BCTA,cc (28..31) -> RETC,cc (20..23): suggest RETC,cc
+         || memory[WRAPEA(1)] ==          23 // BCTA,cc (28..31) -> RETC,UN (    23): suggest RETC,cc
         )
         {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
             zprintf
@@ -4191,8 +4041,8 @@ MODULE void checkabsbranch(void)
             );
             set_pause(TYPE_LOG);
         } elif
-        (   memory[ea] == opcode + 24 // BCTA,cc (28..31) -> RETE,cc (52..55): suggest RETE,cc
-         || memory[ea] ==          23 // BCTA,cc (28..31) -> RETE,UN (    55): suggest RETE,cc
+        (   memory[ea       ] == opcode + 24 // BCTA,cc (28..31) -> RETE,cc (52..55): suggest RETE,cc
+         || memory[WRAPEA(1)] ==          23 // BCTA,cc (28..31) -> RETE,UN (    55): suggest RETE,cc
         )
         {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
             zprintf
@@ -4207,7 +4057,7 @@ MODULE void checkabsbranch(void)
 
 MODULE void checkrelbranch(void)
 {   if (loginefficient)
-    {   if (ea == (ULONG) WRAPMEM(2)) // any jump to the next opcode
+    {   if (ea == (ULONG) WRAPIAR(2)) // any jump to the next opcode
         {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
             zprintf
             (   TEXTPEN_LOG,
@@ -4221,16 +4071,17 @@ MODULE void checkrelbranch(void)
             (   memory[ea] == 23 // ZBRR (155) -> RETC,un (23): suggest RETC,un (23)
              || memory[ea] == 55 // ZBRR (155) -> RETE,un (55): suggest RETE,un (55)
             )
-            DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
-            zprintf
-            (   TEXTPEN_LOG,
-                "Replace %s with %s at %s.\n\n",
-                opcodes[style][opcode    ].name,
-                opcodes[style][memory[ea]].name,
-                friendly
-            );
-            set_pause(TYPE_LOG);
-        } elif
+            {   DISCARD number_to_friendly(iar, (STRPTR) friendly, TRUE, 0, 15, TRUE);
+                zprintf
+                (   TEXTPEN_LOG,
+                    "Replace %s with %s at %s.\n\n",
+                    opcodes[style][opcode    ].name,
+                    opcodes[style][memory[ea]].name,
+                    friendly
+                );
+                set_pause(TYPE_LOG);
+        }   }
+        elif
         (   memory[ea] == opcode -  4 // BCTR,cc (24..27) -> RETC,cc (20..23): suggest RETC,cc
          || memory[ea] ==          23 // BCTR,cc (24..27) -> RETC,UN (    23): suggest RETC,cc
         )
@@ -4286,12 +4137,9 @@ MODULE void runto(void)
         aa_checkinput();
 #endif
 }   }
-#endif
 
 MODULE void logindirectbios(void)
-{
-#ifndef GAMER
-    if
+{   if
     (   (    machine == INSTRUCTOR
          || (machine == CD2650 && cd2650_dosver == DOS_P1DOS && (cd2650_biosver == CD2650_IPL10 || cd2650_biosver == CD2650_IPL11))
         )
@@ -4299,8 +4147,8 @@ MODULE void logindirectbios(void)
      && !(memflags[iar] & BIOS) // we don't log the monitor calling itself
      &&  (memflags[ea ] & BIOS)
     )
-    {   DISCARD number_to_friendly(ea, (STRPTR) friendly , TRUE, 0, 15, TRUE);
-        DISCARD number_to_friendly(ea, (STRPTR) friendly2, TRUE, 0, 15, TRUE);
+    {   DISCARD number_to_friendly(ea,  (STRPTR) friendly , TRUE, 0, 15, TRUE);
+        DISCARD number_to_friendly(iar, (STRPTR) friendly2, TRUE, 0, 15, TRUE);
         zprintf
         (   TEXTPEN_LOG,
             LLL(MSG_VECTORCALLED, "%s vector at %s was called by game code at %s.\n"),
@@ -4315,9 +4163,7 @@ MODULE void logindirectbios(void)
         }
         zprintf(TEXTPEN_LOG, "\n");
         set_pause(TYPE_LOG);
-    }
-#endif
-}
+}   }
 
 EXPORT void reset_2650(void)
 {   iar = 0;

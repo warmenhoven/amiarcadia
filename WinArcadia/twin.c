@@ -229,7 +229,6 @@ IMPORT       UWORD           iar,
                              ras[8];
 IMPORT       ULONG           curdrive,
                              cycles_2650,
-                             eachpage,
                              frames,
                              oldcycles,
                              papertapelength[2],
@@ -375,7 +374,8 @@ EXPORT void twin_setmemmap(void)
         }
         drive[i].track       =
         drive[i].sector      = 0;
-        drive[i].inserted    = FALSE;
+        drive[i].inserted    =
+        drive[i].headloaded  = FALSE;
     }
 
     diskblocksize = TWIN_BLOCKSIZE;
@@ -722,8 +722,12 @@ EXPORT void twin_writeport(int port, UBYTE data)
          */ acase OTD:
                 switch (drive_stage)
                 {
-                case  1: curdrive               = data; drive_stage = 2; // if (verbosedisk) zprintf(TEXTPEN_VERBOSE, "Drive is %d.\n" , data);
-                         viewingdrive = curdrive;
+                case  1: if (data >= machines[TWIN].drives)
+                         {   drive_stage = 0;
+                         } else
+                         {   curdrive = data; drive_stage = 2; // if (verbosedisk) zprintf(TEXTPEN_VERBOSE, "Drive is %d.\n" , data);
+                             viewingdrive = curdrive;
+                         }
                 acase 2: drive[curdrive].sector = data; drive_stage = 3; // if (verbosedisk) zprintf(TEXTPEN_VERBOSE, "Sector is %d.\n", data);
                 acase 3: drive[curdrive].track  = data; drive_stage = 4; // if (verbosedisk) zprintf(TEXTPEN_VERBOSE, "Track is %d.\n" , data);
                     generate_interrupt(11);
@@ -1238,6 +1242,7 @@ EXPORT void twin_dir_disk(FLAG quiet, int whichdrive)
                 {   zprintf(TEXTPEN_DISK, " ");
                 }
 
+                drive[whichdrive].firstcluster[i] = (UWORD) -1;
                 for (j = 0; j < 304; j++)
                 {   if (drive[whichdrive].contents[fileoffset[i] + (j / 8)] & (0x80 >> (j % 8)))
                     {   drive[whichdrive].firstcluster[i] = j;
@@ -1280,15 +1285,15 @@ EXPORT void twin_dir_disk(FLAG quiet, int whichdrive)
                 {   zprintf(TEXTPEN_DISK, "\n");
                 }
 
-                where = 4096 + (drive[whichdrive].firstcluster[i] * 1024);
-                if
-                (   verbosedisk
-                 && drive[whichdrive].contents[where    ] == 'M'
-                 && drive[whichdrive].contents[where + 1] == 'O'
-                 && drive[whichdrive].contents[where + 2] == 'D'
-                )
-                {   parse_mod(&drive[whichdrive].contents[where], TRUE, FALSE);
-        }   }   }
+                if (verbosedisk && drive[whichdrive].firstcluster[i] != (UWORD) -1)
+                {   where = 4096 + drive[whichdrive].firstcluster[i] * 1024;
+                    if
+                    (   drive[whichdrive].contents[where    ] == 'M'
+                     && drive[whichdrive].contents[where + 1] == 'O'
+                     && drive[whichdrive].contents[where + 2] == 'D'
+                    )
+                    {   parse_mod(&drive[whichdrive].contents[where], TRUE, FALSE);
+        }   }   }   }
 
         zprintf
         (   TEXTPEN_DISK,
@@ -1583,7 +1588,6 @@ EXPORT void twin_serialize_cos(void)
     {   serialize_byte(&other_r[i]);
     }
     serialize_byte(&other_ininterrupt);
-    // don't bother about halted
     serialize_long((ULONG*) &other_slice);
     serialize_byte((UBYTE*) &twin_escaped);
     for (i = 0; i < 32; i++)

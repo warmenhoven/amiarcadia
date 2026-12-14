@@ -496,6 +496,7 @@ MODULE void a_playerinput(int source, int dest)
         memory[A_P1MIDDLEKEYS + (dest * 4)] =
         memory[A_P1RIGHTKEYS  + (dest * 4)] =
         memory[A_P1PALLADIUM  + (dest * 4)] = 0;
+        // assert(totalframes >= 1);
         if
         (   (jg & (JOYFIRE1 | keytable[key1].dapter))
          || KeyDown(keytable[GUESTKEY_1ST].keypads[source])
@@ -1486,9 +1487,7 @@ MODULE __inline void do_sprites(void)
      && cpuy >= spr[spriteflip][0].y
      && cpuy <= endspry[0]
     )
-    {
-#ifndef GAMER
-        if (log_sprites)
+    {   if (log_sprites)
         {   if (cpux == spr[spriteflip][0].x && cpuy == spr[spriteflip][0].y)
             {   zprintf
                 (   TEXTPEN_LOG,
@@ -1504,7 +1503,6 @@ MODULE __inline void do_sprites(void)
                 );
                 set_pause(TYPE_LOG);
         }   }
-#endif
         if (sprimagedata[0] & (0x80 >> (cpux - spr[spriteflip][0].x)))
         {   sprpixel   |= 1;
             sprcolours |= spr[spriteflip][0].colour;
@@ -1517,9 +1515,7 @@ MODULE __inline void do_sprites(void)
      && cpuy >= spr[spriteflip][1].y
      && cpuy <= endspry[1]
     )
-    {
-#ifndef GAMER
-        if (log_sprites)
+    {   if (log_sprites)
         {   if (cpux == spr[spriteflip][1].x && cpuy == spr[spriteflip][1].y)
             {   zprintf
                 (   TEXTPEN_LOG,
@@ -1535,7 +1531,6 @@ MODULE __inline void do_sprites(void)
                 );
                 set_pause(TYPE_LOG);
         }   }
-#endif
         if (sprimagedata[1] & (0x80 >> (cpux - spr[spriteflip][1].x)))
         {   sprpixel   |= 2;
             sprcolours |= spr[spriteflip][1].colour;
@@ -1548,9 +1543,7 @@ MODULE __inline void do_sprites(void)
      && cpuy >= spr[spriteflip][2].y
      && cpuy <= endspry[2]
     )
-    {
-#ifndef GAMER
-        if (log_sprites)
+    {   if (log_sprites)
         {   if (cpux == spr[spriteflip][2].x && cpuy == spr[spriteflip][2].y)
             {   zprintf
                 (   TEXTPEN_LOG,
@@ -1566,7 +1559,6 @@ MODULE __inline void do_sprites(void)
                 );
                 set_pause(TYPE_LOG);
         }   }
-#endif
         if (sprimagedata[2] & (0x80 >> (cpux - spr[spriteflip][2].x)))
         {   sprpixel   |= 4;
             sprcolours |= spr[spriteflip][2].colour;
@@ -1579,9 +1571,7 @@ MODULE __inline void do_sprites(void)
      && cpuy >= spr[spriteflip][3].y
      && cpuy <= endspry[3]
     )
-    {
-#ifndef GAMER
-        if (log_sprites)
+    {   if (log_sprites)
         {   if (cpux == spr[spriteflip][3].x && cpuy == spr[spriteflip][3].y)
             {   zprintf
                 (   TEXTPEN_LOG,
@@ -1597,7 +1587,6 @@ MODULE __inline void do_sprites(void)
                 );
                 set_pause(TYPE_LOG);
         }   }
-#endif
         if (sprimagedata[3] & (0x80 >> (cpux - spr[spriteflip][3].x)))
         {   sprpixel   |= 8;
             sprcolours |= spr[spriteflip][3].colour;
@@ -1612,73 +1601,55 @@ MODULE __inline void do_sprites(void)
             {   sprcollisions |= 1;
                 if (p1sprcol[0]) p1rumble = p1sprcol[0];
                 if (p2sprcol[0]) p2rumble = p2sprcol[0];
-#ifndef GAMER
                 if (log_sprites)
                 {   zprintf(TEXTPEN_LOG, "%d,%d: Sprites #0 & #1 have collided!\n", cpux, cpuy);
                     set_pause(TYPE_LOG);
-                }
-#endif
-            }
+            }   }
 
             if ((sprpixel & 5) == 5) // %0101
             {   sprcollisions |= 2;
                 if (p1sprcol[1]) p1rumble = p1sprcol[1];
                 if (p2sprcol[1]) p2rumble = p2sprcol[1];
-#ifndef GAMER
                 if (log_sprites)
                 {   zprintf(TEXTPEN_LOG, "%d,%d: Sprites #0 & #2 have collided!\n", cpux, cpuy);
                     set_pause(TYPE_LOG);
-                }
-#endif
-            }
+            }   }
 
             if ((sprpixel & 9) == 9) // %1001
             {   sprcollisions |= 4;
                 if (p1sprcol[2]) p1rumble = p1sprcol[2];
                 if (p2sprcol[2]) p2rumble = p2sprcol[2];
-#ifndef GAMER
                 if (log_sprites)
                 {   zprintf(TEXTPEN_LOG, "%d,%d: Sprites #0 & #3 have collided!\n", cpux, cpuy);
                     set_pause(TYPE_LOG);
-                }
-#endif
-            }
+            }   }
 
             if ((sprpixel & 6) == 6) // %0110
             {   sprcollisions |= 8;
                 if (p1sprcol[3]) p1rumble = p1sprcol[3];
                 if (p2sprcol[3]) p2rumble = p2sprcol[3];
-#ifndef GAMER
                 if (log_sprites)
                 {   zprintf(TEXTPEN_LOG, "%d,%d: Sprites #1 & #2 have collided!\n", cpux, cpuy);
                     set_pause(TYPE_LOG);
-                }
-#endif
-            }
+            }   }
 
             if ((sprpixel & 10) == 10) // %1010
             {   sprcollisions |= 16;
                 if (p1sprcol[4]) p1rumble = p1sprcol[4];
                 if (p2sprcol[4]) p2rumble = p2sprcol[4];
-#ifndef GAMER
                 if (log_sprites)
                 {   zprintf(TEXTPEN_LOG, "%d,%d: Sprites #1 & #3 have collided!\n", cpux, cpuy);
                     set_pause(TYPE_LOG);
-                }
-#endif
-            }
+            }   }
 
             if ((sprpixel & 12) == 12) // %1100
             {   sprcollisions |= 32;
                 if (p1sprcol[5]) p1rumble = p1sprcol[5];
                 if (p2sprcol[5]) p2rumble = p2sprcol[5];
-#ifndef GAMER
                 if (log_sprites)
                 {   zprintf(TEXTPEN_LOG, "%d,%d: Sprites #2 & #3 have collided!\n", cpux, cpuy);
                     set_pause(TYPE_LOG);
-                }
-#endif
-            }
+            }   }
 
             // Are these written (a) now, or (b) at the end of the line, or (c) at the end of the frame?
             if (sprcollisions)
@@ -1702,13 +1673,10 @@ MODULE __inline void do_sprites(void)
                             } elif (p2bgcol[whichsprite] < 0)
                             {   p2rumble = -p2bgcol[whichsprite];
                         }   }
-#ifndef GAMER
                         if (log_sprites)
                         {   zprintf(TEXTPEN_LOG, "%d,%d: Sprite #%d has collided with background!\n", cpux, cpuy, whichsprite);
                             set_pause(TYPE_LOG);
-                        }
-#endif
-        }   }   }   }
+        }   }   }   }   }
 
         changethisfgpixel_slow(from_a[flag_cacheable][sprcolours]);
 }   }
@@ -1749,13 +1717,10 @@ MODULE void vblank(void)
 
     uviwrite((UWORD) A_CHARLINE, 0xFD);
 
-#ifndef GAMER
     if (log_sprites)
     {   zprintf(TEXTPEN_LOG, "%d,%d: Entered vertical blank.\n", cpux, cpuy);
         set_pause(TYPE_LOG);
-    }
-#endif
-}
+}   }
 
 MODULE void unvblank(void)
 {   FAST int whichsprite,
@@ -1830,13 +1795,10 @@ MODULE void unvblank(void)
         {   spr[spriteflip][whichsprite].imagery[y] = memory[A_OFFSET_SPRITES + (whichsprite * 8) + y];
     }   }
 
-#ifndef GAMER
     if (log_sprites)
     {   zprintf(TEXTPEN_LOG, "%d,%d: Vertical blank has ended.\n", cpux, cpuy);
         set_pause(TYPE_LOG);
-    }
-#endif
-}
+}   }
 
 MODULE void drawfakesprites(void)
 {   FAST FLAG  localflagging;
@@ -2056,7 +2018,7 @@ MODULE void newraster(void)
         sprimagedata[2] = spr[spriteflip][2].imagery[(cpuy - spr[spriteflip][2].y) >> (spr[spriteflip][2].tall ? 1 : 0)];
         sprimagedata[3] = spr[spriteflip][3].imagery[(cpuy - spr[spriteflip][3].y) >> (spr[spriteflip][3].tall ? 1 : 0)];
     }
-#ifndef GAMER
+
     if (log_sprites)
     {   for (whichsprite = 0; whichsprite < 4; whichsprite++)
         {   if
@@ -2075,7 +2037,6 @@ MODULE void newraster(void)
                 );
                 set_pause(TYPE_LOG);
     }   }   }
-#endif
 
     if (dejitter)
     {   if (whichgame != -1)

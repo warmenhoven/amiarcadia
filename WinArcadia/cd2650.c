@@ -50,8 +50,7 @@ IMPORT       FLAG                 capslock,
                                   inframe,
                                   multimode,
                                   yank;
-IMPORT       TEXT                 asciiname_short[259][3 + 1],
-                                  gtempstring[256 + 1],
+IMPORT       TEXT                 gtempstring[256 + 1],
                                   path_disks[MAX_PATH + 1];
 IMPORT       ASCREEN              screen[BOXWIDTH][BOXHEIGHT];
 IMPORT       UBYTE                cosversion,
@@ -94,7 +93,6 @@ IMPORT       int                  ambient,
                                   game,
                                   keymap,
                                   language,
-                                  log_illegal,
                                   logmonitor,
                                   lowercase,
                                   machine,
@@ -114,8 +112,6 @@ IMPORT       int                  ambient,
                                   tapemode,
                                   trace,
                                   verbosetape,
-                                  watchreads,
-                                  watchwrites,
                                   whichgame;
 IMPORT       FILE*                    MacroHandle;
 IMPORT       MEMFLAG                  memflags[ALLTOKENS];
@@ -294,7 +290,7 @@ EXPORT void cd2650_setmemmap(void)
         {
         case DOS_CDDOS:
             for (i = 0x6000; i <= 0x7AFF; i++)
-            {   memory[i] = cd2650_dos[i - 0x6000];
+            {   memory[i] = cd2650_dos[i - 0x6000];     //    $0..$1AFF on disk -> $6000..$7AFF in RAM
             }
         acase DOS_P1DOS:
             for (i = 0x6000; i <= 0x7AFF; i++)
@@ -328,9 +324,15 @@ EXPORT void cd2650_setmemmap(void)
         for (i = 0x6000; i <= 0x7AFF; i++)
         {   memflags[i] |= BIOS;
     }   }
-    for (i = machines[machine].firstcodecomment; i <= machines[machine].lastcodecomment; i++)
-    {   memflags[codecomment[i].address] |= COMMENTED;
-    }
+    elif (cd2650_dosver == DOS_CDDOS)
+    {   for (i = 0x6000; i <= 0x7AFF; i++)
+        {   memflags[i] |= BIOS;
+    }   }
+
+    if (machines[CD2650].firstcodecomment != -1)
+    {   for (i = machines[CD2650].firstcodecomment; i <= machines[CD2650].lastcodecomment; i++)
+        {   memflags[codecomment[i].address] |= COMMENTED;
+    }   }
     for (i = 0; i <= biosend; i++)
     {   memflags[i] |= BIOS;
     }
@@ -338,15 +340,15 @@ EXPORT void cd2650_setmemmap(void)
     cd2650_updatecharset();
 
     curdrive            = 0;
-    if (debugdrive >= machines[machine].drives)
-    {   debugdrive = machines[machine].drives - 1;
+    if (debugdrive >= machines[CD2650].drives)
+    {   debugdrive = machines[CD2650].drives - 1;
     }
 
     stepdir             = 0;
     drive_mode          = DRIVEMODE_IDLE;
     sectordone          = FALSE;
     timeoutat           = (ULONG) -1;
-    for (i = 0; i < machines[machine].drives; i++)
+    for (i = 0; i < machines[CD2650].drives; i++)
     {   for (j = 0; j < CD2650_DISKSIZE / 8; j++)
         {   drive[i].flags[j] = 0;
         }
@@ -354,7 +356,8 @@ EXPORT void cd2650_setmemmap(void)
         drive[i].blockoffset = 0;
         drive[i].sector      = 1;
         drive[i].spinning    =
-        drive[i].inserted    = FALSE;
+        drive[i].inserted    =
+        drive[i].headloaded  = FALSE;
     }
     trackreg = 0;
 
@@ -431,7 +434,7 @@ MODULE void cd2650_endofframe(void)
 
     if (editscreen)
     {   kx = (scrnaddr - 0x1000) / 16;
-        ky =  scrnaddr           % 16;
+        ky = (scrnaddr - 0x1000) % 16;
         x1 = (kx *  8) -  1;
         x2 = (kx *  8) +  8;
         y1 = (ky * 12) -  1;
@@ -530,14 +533,14 @@ EXPORT void cd2650_writeport(int port, UBYTE data)
         case  0x78: case 0x79: case 0x7A: case 0x7B:
         case  0x7C: case 0x7D: case 0x7E: case 0x7F:
             fd1771_step_out(data);
-        acase 0x80: // writing $D0 to port $80 (CD2650_FD1771_CMD) means "cancel any commands and disable all interrupts"
-        case  0x84:
-        case  0x88:
-        case  0x8C:
-        case  0x90:
-        case  0x94:
-        case  0x98:
-        case  0x9C:
+        acase 0x80: case 0x81: case 0x82: case 0x83:
+        case  0x84: case 0x85: case 0x86: case 0x87:
+        case  0x88: case 0x89: case 0x8A: case 0x8B:
+        case  0x8C: case 0x8D: case 0x8E: case 0x8F:
+        case  0x90: case 0x91: case 0x92: case 0x93:
+        case  0x94: case 0x95: case 0x96: case 0x97:
+        case  0x98: case 0x99: case 0x9A: case 0x9B:
+        case  0x9C: case 0x9D: case 0x9E: case 0x9F:
             fd1771_read_sector(data);
         acase 0xA0: case 0xA1: case 0xA2: case 0xA3:
         case  0xA4: case 0xA5: case 0xA6: case 0xA7:
@@ -550,7 +553,7 @@ EXPORT void cd2650_writeport(int port, UBYTE data)
             fd1771_write_sector(data);
         acase 0xC4:
             fd1771_read_address(data);
-        acase 0xD0:
+        acase 0xD0: // $D0 means "cancel any commands and disable all interrupts"
         case  0xD1:
         case  0xD2:
         case  0xD3:
@@ -602,16 +605,14 @@ EXPORT void cd2650_writeport(int port, UBYTE data)
                     {   zprintf(TEXTPEN_VERBOSE, "Spun down drive #%d due to drive change.\n", curdrive);
                 }   }
                 curdrive = data;
-                viewingdrive = curdrive;
-        }   }
+                if (viewingdrive != (int) curdrive)
+                {   viewingdrive = curdrive;
+                    update_floppydrive(TRUE, viewingdrive);
+        }   }   }
         elif (verbosedisk)
         {   zprintf(TEXTPEN_VERBOSE, "Code at $%X attempted to change drive unit from %d to %d!\n", iar, curdrive, data);
         }
         RESETTIMEOUT;
-        if (viewingdrive != (int) curdrive)
-        {   viewingdrive = curdrive;
-            update_floppydrive(TRUE, viewingdrive);
-        }
     acase 0xFC:
     case 0xFD:
         euy_printchar(data, TRUE);
@@ -834,7 +835,7 @@ EXPORT void cd2650_biosdetails2(int ea)
                                            "Type:      Subroutine\n"\
                                            "Input:     ParsedFilename/ParsedUnit/FileUnit = name of the file\n"\
                                            "Result:    CC = EQ on success, CC = LT if the file is not present in the\n"\
-                                           "           the Open Files Block\n");
+                                           "           Open Files Block\n");
         acase 0x6012: zprintf(TEXTPEN_LOG, "Function:  Test whether the current user has change permission on a file\n"\
         /* DOS_CkChangeCodeByFP         */ "Category:  Access permissions\n"\
                                            "Type:      Subroutine\n"\
@@ -891,7 +892,7 @@ EXPORT void cd2650_biosdetails2(int ea)
         acase 0x6020: zprintf(TEXTPEN_LOG, "Function:  Rename a file\n"\
         /* DOS_RenameFileByName         */ "Category:  File manipulation\n"\
                                            "Type:      Subroutine\n"\
-                                           "Input:     PFName2/PFTyp2/FileUnit/FileUnit = current name of the file\n"\
+                                           "Input:     PFName2/PFTyp2/FileUnit = current name of the file\n"\
                                            "           ParsedFilename/ParsedUnit/FileUnit = new name of the file\n"\
                                            "Result:    CC = EQ on success, CC = GT on error\n"\
                                            "           R1 = error code, on error\n");
@@ -940,26 +941,26 @@ EXPORT void cd2650_biosdetails2(int ea)
         /* DOS_DoBackspace              */ "Category:  Console I/O\n"\
                                            "Type:      Subroutine\n"\
                                            "Input:     None\n"\
-                                           "Returns:   None\n"\
+                                           "Result:    None\n"\
                                            "Preserves: R1, R2\n");
         acase 0x6030: zprintf(TEXTPEN_LOG, "Function:  Display a byte as two hex digits\n"\
         /* DOS_WriteHexByte             */ "Category:  Console I/O\n"\
                                            "Type:      Subroutine\n"\
                                            "Input:     R0 ($%02X) = byte to write\n"\
-                                           "Returns:   None\n"
+                                           "Result:    None\n"
                                            "Preserves: R2, R3\n", r[0]);
         acase 0x6032: zprintf(TEXTPEN_LOG, "Function:  Display a decimal value\n"\
         /* DOS_WriteDecimal             */ "Category:  Console I/O\n"\
                                            "Type:      Subroutine\n"\
                                            "Input:     R0 ($%02X) = number to write\n"\
-                                           "Returns:   None\n"\
+                                           "Result:    None\n"\
                                            "Preserves: R2, R3\n", r[0]);
         acase 0x6034: zprintf(TEXTPEN_LOG, "Function:  Move the cursor position\n"\
         /* DOS_SetCursor                */ "Category:  Console I/O\n"\
                                            "Type:      Subroutine\n"\
                                            "Input:     R2 ($%02X) = high byte of new address of the cursor\n"\
                                            "           R1 ($%02X) = low  byte of new address of the cursor\n"\
-                                           "Returns:   None\n"
+                                           "Result:    None\n"
                                            "Preserves: R1..R3\n"\
                                            "Extra:     Resolved screen coordinate is X=%d,Y=%d\n",
                                               r[2],         r[1],
@@ -969,19 +970,19 @@ EXPORT void cd2650_biosdetails2(int ea)
         /* DOS_Newline                  */ "Category:  Console I/O\n"\
                                            "Type:      Subroutine\n"\
                                            "Input:     None\n"\
-                                           "Returns:   None\n"
+                                           "Result:    None\n"
                                            "Preserves: R1\n");
         acase 0x6038: zprintf(TEXTPEN_LOG, "Function:  Read a single character without displaying it\n"\
         /* DOS_ReadKbdNoecho            */ "Category:  Console I/O\n"\
                                            "Type:      Subroutine\n"\
                                            "Input:     None\n"\
-                                           "Returns:   R0 = ASCII value of the key that was pressed\n"\
+                                           "Result:    R0 = ASCII value of the key that was pressed\n"\
                                            "Preserves: R1..R3\n");
         acase 0x603A: zprintf(TEXTPEN_LOG, "Function:  Read a single character from the keyboard\n"\
         /* DOS_ReadKbdEcho              */ "Category:  Console I/O\n"\
                                            "Type:      Subroutine\n"\
                                            "Input:     None\n"\
-                                           "Returns:   R0 = ASCII value of the key that was pressed\n"\
+                                           "Result:    R0 = ASCII value of the key that was pressed\n"\
                                            "Preserves: R1..R3\n");
         acase 0x603C: zprintf(TEXTPEN_LOG, "Function:  Read a string from the keyboard\n"\
         /* DOS_ReadKbdLine              */ "Category:  Console I/O\n"\
@@ -1020,13 +1021,13 @@ EXPORT void cd2650_biosdetails2(int ea)
         /* DOS_Print                    */ "Category:  Device I/O\n"\
                                            "Type:      Subroutine\n"\
                                            "Input:     R0 ($%02X) = Character to print\n"\
-                                           "Returns:   None\n"\
+                                           "Result:    None\n"\
                                            "Preserves: None\n", r[0]);
         acase 0x6048: zprintf(TEXTPEN_LOG, "Function:  Blank the entire screen\n"\
         /* DOS_ClearScreen              */ "Category:  Console I/O\n"\
                                            "Type:      Subroutine\n"\
                                            "Input:     None\n"\
-                                           "Returns:   None\n"\
+                                           "Result:    None\n"\
                                            "Preserves: None\n");
         acase 0x604A: zprintf(TEXTPEN_LOG, "Function:  Replace the contents of a file\n"\
         /* DOS_ReattachByName           */ "Category:  File manipulation\n"\
@@ -1044,9 +1045,9 @@ EXPORT void cd2650_biosdetails2(int ea)
         case  0x6006:
         case  0x6040:
             if
-            (   (opcode & 0xF0) == 0x30 // BSTx
-             || (opcode & 0xF0) == 0x70 // BSNx
-             || (opcode & 0xF0) == 0xB0 // BSFx/ZBSR/BSXA
+            (   (opcode & 0xF8) == 0x38 // BSTx
+             || (opcode & 0xF8) == 0x78 // BSNx
+             || (opcode & 0xF8) == 0xB8 // BSFx/ZBSR/BSXA
             )
             {   zprintf(TEXTPEN_LOG, "Code section vectored at $%X has been branched to as a subroutine!\n", ea);
             }
@@ -1084,9 +1085,9 @@ EXPORT void cd2650_biosdetails2(int ea)
         case  0x6048:
         case  0x604A:
             if
-            (   (opcode & 0xF0) != 0x30 // BSTx
-             && (opcode & 0xF0) != 0x70 // BSNx
-             && (opcode & 0xF0) != 0xB0 // BSFx/ZBSR/BSXA
+            (   (opcode & 0xF8) != 0x38 // BSTx
+             && (opcode & 0xF8) != 0x78 // BSNx
+             && (opcode & 0xF8) != 0xB8 // BSFx/ZBSR/BSXA
             )
             {   zprintf(TEXTPEN_LOG, "Subroutine vectored at $%X has been jumped to!\n", ea);
 }   }   }   }
@@ -1113,7 +1114,7 @@ EXPORT FLAG cd2650_edit_screen(UWORD code)
          kx, ky;
 
     kx = (scrnaddr - 0x1000) / 16;
-    ky =  scrnaddr           % 16;
+    ky = (scrnaddr - 0x1000) % 16;
 
     switch (code)
     {
@@ -1372,20 +1373,23 @@ EXPORT void cd2650_dir_disk(FLAG quiet, int whichdrive)
             endblock   = (drive[whichdrive].contents[(i * 64) + 30] * CD2650_SECTORS) // track
                        +  drive[whichdrive].contents[(i * 64) + 31] - 1;              // sector
             if
-            (   startblock                       >  endblock
+            (   startblock                                >  endblock
              || drive[whichdrive].contents[(i * 64) + 28] >= CD2650_TRACKS  // track
+             || drive[whichdrive].contents[(i * 64) + 29] == 0              // sector
              || drive[whichdrive].contents[(i * 64) + 29] >  CD2650_SECTORS // sector
              || drive[whichdrive].contents[(i * 64) + 30] >= CD2650_TRACKS  // track
+             || drive[whichdrive].contents[(i * 64) + 31] == 0              // sector
              || drive[whichdrive].contents[(i * 64) + 31] >  CD2650_SECTORS // sector
             )
             {   thesize = 0;
             } else
             {   thesize = (endblock - startblock + 1) * CD2650_BLOCKSIZE;
-            }
-            usedsize += thesize;
-            for (j = startblock; j <= endblock; j++)
-            {   drive[whichdrive].bam[j] = BAM_FILE;
-            }
+                usedsize += thesize; // will be too much if the same blocks are used by multiple files
+                for (j = startblock; j <= endblock; j++)
+                {   if (drive[whichdrive].bam[j] == BAM_FREE)
+                    {   drive[whichdrive].bam[j] = BAM_FILE;
+                    } // else complain to the user
+            }   }
 
             switch (drive[whichdrive].contents[(i * 64) + 20])
             {
@@ -1402,7 +1406,8 @@ EXPORT void cd2650_dir_disk(FLAG quiet, int whichdrive)
                     }
                     readlevel[13] = EOS;
             }   }
-            switch (drive[whichdrive].contents[(i * 64) + 20])
+
+            switch (drive[whichdrive].contents[(i * 64) + 12])
             {
             case    0: strcpy(writelevel, "Public");
             acase 255: strcpy(writelevel, "Supervisor");
@@ -1413,7 +1418,7 @@ EXPORT void cd2650_dir_disk(FLAG quiet, int whichdrive)
                 } else
                 {   strcpy(writelevel, "User ");
                     for (j = 0; j < 8; j++)
-                    {   writelevel[5 + j] = drive[whichdrive].contents[(i * 64) + 20 + j] & 0x7F;
+                    {   writelevel[5 + j] = drive[whichdrive].contents[(i * 64) + 12 + j] & 0x7F;
                     }
                     writelevel[13] = EOS;
             }   }
@@ -1500,12 +1505,22 @@ EXPORT void cd2650_dir_disk(FLAG quiet, int whichdrive)
             );
 
             for (i = 0; i < 64; i++)
-            {   if (drive[whichdrive].filename[i] && drive[whichdrive].filename[i][0])
-                {   startblock = (  drive[whichdrive].contents[(i * 64) + 28] * CD2650_SECTORS) // track
-                                  + drive[whichdrive].contents[(i * 64) + 29] - 1;              // sector
-                    endblock   = (  drive[whichdrive].contents[(i * 64) + 30] * CD2650_SECTORS) // track
-                                  + drive[whichdrive].contents[(i * 64) + 31] - 1;              // sector
-                    if (startblock == endblock)
+            {   if (drive[whichdrive].filename[i][0])
+                {   startblock = (drive[whichdrive].contents[(i * 64) + 28] * CD2650_SECTORS) // track
+                               +  drive[whichdrive].contents[(i * 64) + 29] - 1;              // sector
+                    endblock   = (drive[whichdrive].contents[(i * 64) + 30] * CD2650_SECTORS) // track
+                               +  drive[whichdrive].contents[(i * 64) + 31] - 1;              // sector
+                    if
+                    (   startblock                                >  endblock
+                     || drive[whichdrive].contents[(i * 64) + 28] >= CD2650_TRACKS  // track
+                     || drive[whichdrive].contents[(i * 64) + 29] == 0              // sector
+                     || drive[whichdrive].contents[(i * 64) + 29] >  CD2650_SECTORS // sector
+                     || drive[whichdrive].contents[(i * 64) + 30] >= CD2650_TRACKS  // track
+                     || drive[whichdrive].contents[(i * 64) + 31] >  CD2650_SECTORS // sector
+                     || drive[whichdrive].contents[(i * 64) + 31] == 0              // sector
+                    )
+                    {   ; // probably should complain to the user
+                    } elif (startblock == endblock)
                     {   zprintf
                         (   TEXTPEN_DISK,
                             "%-8s.%-4s      %3d\n",
@@ -1620,109 +1635,36 @@ EXPORT FLAG cd2650_extract_file(int whichfile)
 
     sprintf((char*) gtempstring, "%s.%s", drive[debugdrive].filename[whichfile], drive[debugdrive].fileext[whichfile]);
     startblock = (drive[debugdrive].contents[(whichfile * 64) + 28] * CD2650_SECTORS) // track
-               +  drive[debugdrive].contents[(whichfile * 64) + 29];                  // sector
+               +  drive[debugdrive].contents[(whichfile * 64) + 29] - 1;              // sector
     endblock   = (drive[debugdrive].contents[(whichfile * 64) + 30] * CD2650_SECTORS) // track
-               +  drive[debugdrive].contents[(whichfile * 64) + 31];                  // sector
+               +  drive[debugdrive].contents[(whichfile * 64) + 31] - 1;              // sector
+    if
+    (   startblock > endblock
+     || drive[debugdrive].contents[(whichfile * 64) + 28] >= CD2650_TRACKS
+     || drive[debugdrive].contents[(whichfile * 64) + 29] == 0
+     || drive[debugdrive].contents[(whichfile * 64) + 29] >  CD2650_SECTORS
+     || drive[debugdrive].contents[(whichfile * 64) + 30] >= CD2650_TRACKS
+     || drive[debugdrive].contents[(whichfile * 64) + 31] == 0
+     || drive[debugdrive].contents[(whichfile * 64) + 31] >  CD2650_SECTORS
+    )
+    {   return FALSE;
+    }
     startbyte  =  (startblock  ) * CD2650_BLOCKSIZE;
     endbyte    = ((endblock + 1) * CD2650_BLOCKSIZE) - 1;
 
     if ((TheLocalHandle = fopen((const char*) gtempstring, "wb")))
-    {   DISCARD fwrite(&drive[debugdrive].contents[startbyte], (size_t) (endbyte - startbyte + 1), 1, TheLocalHandle);
-        DISCARD fclose(TheLocalHandle);
-        // TheLocalHandle = NULL;
-        return TRUE;
-    } else
+    {   if (fwrite(&drive[debugdrive].contents[startbyte], (size_t) (endbyte - startbyte + 1), 1, TheLocalHandle) == 1)
+        {   DISCARD fclose(TheLocalHandle);
+            // TheLocalHandle = NULL;
+            return TRUE;
+        } else
+        {   DISCARD fclose(TheLocalHandle);
+            // TheLocalHandle = NULL;
+            return FALSE;
+    }   }
+    else
     {   return FALSE;
 }   }
-
-EXPORT FLAG load_imag(int localsize)
-{   int chunksize,
-        cursor,
-        i,
-        loadaddr;
-
-    cursor = 0;
-    while (cursor < localsize)
-    {   if (cursor + 4 > localsize)
-        {   zprintf(TEXTPEN_ERROR, "Warning: incomplete chunk header at end of file.\n");
-            zprintf(TEXTPEN_ERROR, "Warning: no end-of-file chunk found.\n\n");
-            return TRUE;
-        }
-        loadaddr  = (IOBuffer[cursor    ] * 256) + IOBuffer[cursor + 1];
-        chunksize = (IOBuffer[cursor + 2] * 256) + IOBuffer[cursor + 3];
-        if (loadaddr > 0x7FFF)
-        {   zprintf(TEXTPEN_ERROR, "Invalid chunk header (invalid chunk load address)!\n");
-            // don't return here, we will return just below
-        }
-        if (loadaddr + chunksize > 0x8000)
-        {   zprintf(TEXTPEN_ERROR, "Invalid chunk header (invalid chunk end address)!\n\n");
-            return FALSE;
-        }
-        if (chunksize == 0)
-        {   startaddr_h = loadaddr / 256;
-            startaddr_l = loadaddr % 256;
-            /* if (cursor + 3 < localsize)
-            {   zprintf(TEXTPEN_ERROR, "Warning: junk found after end-of-file chunk.\n\n"); // it's quite normal for this to be the case
-            } else */
-            {   zprintf(TEXTPEN_CLIOUTPUT, "Successfully loaded IMAG file.\n\n");
-            }
-            return TRUE;
-        } // implied else
-        if (chunksize > 32768)
-        {   zprintf(TEXTPEN_ERROR, "Warning: excessively long chunk.\n");
-        }
-        cursor += 4;
-        if (cursor + chunksize > localsize)
-        {   chunksize = localsize - cursor;
-            zprintf(TEXTPEN_ERROR, "Warning: truncated chunk.\n");
-        }
-        for (i = 0; i < chunksize; i++)
-        {   memory[loadaddr + i] = IOBuffer[cursor + i];
-        }
-        cursor += chunksize;
-    }
-
-    zprintf(TEXTPEN_ERROR, "Warning: no end-of-file chunk found.\n\n");
-    return TRUE;
-}
-
-EXPORT FLAG save_imag(STRPTR filename, int startaddr, int endaddr, int progstart)
-{   FILE* IMAGHandle;
-    UBYTE IMAGBuffer[4];
-    int   chunksize;
-
-    // assert(startaddr <= endaddr);
-
-#ifdef VERBOSE
-    zprintf(TEXTPEN_CLIOUTPUT, "Saving %s from $%X..$%X as IMAG...\n", filename, startaddr, endaddr);
-#endif
-
-    if (!(IMAGHandle = fopen(filename, "wb")))
-    {   zprintf(TEXTPEN_CLIOUTPUT, "Can't open \"%s\" for writing!\n", filename);
-        return FALSE;
-    } // implied else
-
-    chunksize = endaddr - startaddr + 1;
-
-    IMAGBuffer[0] = (UBYTE) (startaddr / 256);
-    IMAGBuffer[1] = (UBYTE) (startaddr % 256);
-    IMAGBuffer[2] = (UBYTE) (chunksize / 256);
-    IMAGBuffer[3] = (UBYTE) (chunksize % 256);
-    DISCARD fwrite(IMAGBuffer, 4, 1, IMAGHandle);
-
-    DISCARD fwrite(&memory[startaddr], (size_t) chunksize, 1, IMAGHandle);
-
-    IMAGBuffer[0] = (UBYTE) (progstart / 256);
-    IMAGBuffer[1] = (UBYTE) (progstart % 256);
-    IMAGBuffer[2] =
-    IMAGBuffer[3] = 0;
-    DISCARD fwrite(IMAGBuffer, 4, 1, IMAGHandle);
-
-    DISCARD fclose(IMAGHandle);
-    // IMAGHandle = NULL;
-
-    return TRUE;
-}
 
 EXPORT void cd2650_updatecharset(void)
 {   int i, j;
@@ -1778,19 +1720,32 @@ EXPORT void cd2650_changebios(void)
     reopen_subwindows();
 }
 
-EXPORT void cd2650_delete_file(int whichfile, int whichdrive)
+EXPORT FLAG cd2650_delete_file(int whichfile)
 {   int startblock, endblock,
         startbyte,  endbyte;
 
-    startblock = (drive[whichdrive].contents[(whichfile * 64) + 28] * CD2650_SECTORS) // track
-               +  drive[whichdrive].contents[(whichfile * 64) + 29];                  // sector
-    endblock   = (drive[whichdrive].contents[(whichfile * 64) + 30] * CD2650_SECTORS) // track
-               +  drive[whichdrive].contents[(whichfile * 64) + 31];                  // sector
+    startblock = (drive[debugdrive].contents[(whichfile * 64) + 28] * CD2650_SECTORS) // track
+               +  drive[debugdrive].contents[(whichfile * 64) + 29] - 1;              // sector
+    endblock   = (drive[debugdrive].contents[(whichfile * 64) + 30] * CD2650_SECTORS) // track
+               +  drive[debugdrive].contents[(whichfile * 64) + 31] - 1;              // sector
+    if
+    (   startblock > endblock
+     || drive[debugdrive].contents[(whichfile * 64) + 28] >= CD2650_TRACKS
+     || drive[debugdrive].contents[(whichfile * 64) + 29] == 0
+     || drive[debugdrive].contents[(whichfile * 64) + 29] >  CD2650_SECTORS
+     || drive[debugdrive].contents[(whichfile * 64) + 30] >= CD2650_TRACKS
+     || drive[debugdrive].contents[(whichfile * 64) + 31] == 0
+     || drive[debugdrive].contents[(whichfile * 64) + 31] >  CD2650_SECTORS
+    )
+    {   return FALSE;
+    }
     startbyte  =  (startblock  ) * CD2650_BLOCKSIZE;
     endbyte    = ((endblock + 1) * CD2650_BLOCKSIZE) - 1;
 
-    memset(&drive[whichdrive].contents[whichfile * 64], 0,           64                      ); // clear directory entry
-    memset(&drive[whichdrive].contents[startbyte     ], 0, (size_t) (endbyte - startbyte + 1)); // clear actual file
+    memset(&drive[debugdrive].contents[whichfile * 64], 0,           64                      ); // clear directory entry
+    memset(&drive[debugdrive].contents[startbyte     ], 0, (size_t) (endbyte - startbyte + 1)); // clear actual file
+
+    return TRUE;
 }
 
 EXPORT FLAG cd2650_rename_file(int whichfile, STRPTR newname)
@@ -1874,6 +1829,11 @@ EXPORT void cd2650_view_basic(void)
     // assert(machine == CD2650);
 
     i = memory[0x2004] * 256;
+    if (i > 0x7FFF)
+    {   zprintf(TEXTPEN_ERROR, "Variable table address is out of bounds!\n");
+        return;
+    }
+
     zprintf(TEXTPEN_CLIOUTPUT, "Addr. Name                  Contents = Value\n" \
             "----- --------------------- -------- = -----\n");
 
@@ -1884,9 +1844,13 @@ EXPORT void cd2650_view_basic(void)
             break;
         }
 
-        varnamelength =   memory[i] & 0x0F;
         next          =  (memory[i + 1] * 256) + memory[i + 2];
         here          =  i;
+        if (next <= here || next > 0x7FFF)
+        {   zprintf(TEXTPEN_ERROR, "Invalid variable table entry!\n");
+            return;
+        }
+        varnamelength =  memory[i] & 0x0F;
         i             += 3;
 
         for (j = 0; j < varnamelength; j++)
@@ -2027,7 +1991,7 @@ EXPORT void print_float(int start)
     if (memory[start] & 0x80)
     {   exponent -= 128;
     }
-    if (exponent > 31)
+    if (exponent < -31 || exponent > 31)
     {   if (memory[start + 1] & 0x80)
         {   zprintf(TEXTPEN_CLIOUTPUT, "        ~-2^%d\n", exponent);
         } else
@@ -2042,7 +2006,7 @@ EXPORT void print_float(int start)
     else
     {   value = basic_to_float(start);
 
-        if (value < 0.000001f)
+        if (value > -0.000001f && value < 0.000001f)
         {   if (memory[start + 1] & 0x80)
             {   zprintf(TEXTPEN_CLIOUTPUT, "       > -0.000001\n");
             } else
@@ -2172,11 +2136,12 @@ EXPORT void cd2650_serialize_cos(void)
 {   int i,
         whichdrive;
 
-    for (i =     0; i <= 0x7FFF; i++)
+    for (i = 0; i <= 0x7FFF; i++)
     {   serialize_byte(&memory[i]);
     }
+    // assert(machines[CD2650].drives == 4);
     if (serializemode == SERIALIZE_READ)
-    {   for (whichdrive = 0; whichdrive < machines[machine].drives; whichdrive++)
+    {   for (whichdrive = 0; whichdrive < 4; whichdrive++)
         {   for (i = 0; i < CD2650_DISKSIZE / 8; i++)
             {   drive[whichdrive].flags[i] = 0;
     }   }   }
@@ -2205,7 +2170,7 @@ EXPORT void cd2650_serialize_cos(void)
     if (stepdir == 0xFF)
     {   stepdir = -1;
     }
-    for (i = 0; i < machines[machine].drives; i++)
+    for (i = 0; i < 4; i++)
     {   serialize_byte((UBYTE*) &drive[i].spinning);
         serialize_byte((UBYTE*) &drive[i].headloaded);
     }
@@ -2221,7 +2186,7 @@ EXPORT void cd2650_serialize_cos(void)
     serialize_byte_int(&belling[0]);
 
     if (serializemode == SERIALIZE_READ)
-    {   for (whichdrive = 0; whichdrive < machines[machine].drives; whichdrive++)
+    {   for (whichdrive = 0; whichdrive < 4; whichdrive++)
         {   drive[whichdrive].fn_disk[0] = EOS;
             cd2650_dir_disk(TRUE, whichdrive);
 }   }   }
@@ -2322,7 +2287,7 @@ DONE2:
             {   startblock = i;
             }
             contiguous++;
-            if (contiguous >= thesize / CD2650_BLOCKSIZE)
+            if (contiguous >= (thesize + CD2650_BLOCKSIZE - 1) / CD2650_BLOCKSIZE)
             {   endblock = i;
                 goto DONE3;
         }   }

@@ -39,8 +39,7 @@ typedef BOOL (WINAPI* AttachConsole_t)(DWORD dwProcessId);
 EXPORT       FLAG                  ignoreghosting       = FALSE,
                                    repaintmemmap;
 EXPORT       TEXT                  datatip[1024 + 1];
-EXPORT       int                   candy[CANDIES]       = { TRUE, TRUE, TRUE, FALSE, TRUE },
-                                   sprviewcolour,
+EXPORT       int                   sprviewcolour,
                                    textcolour           = TEXTPEN_DEFAULT;
 EXPORT       HBRUSH                hSpriteBrush[9];
 EXPORT       HDC                   MusicRastPtr,
@@ -128,7 +127,6 @@ IMPORT       int                       autopause,
                                        climode,
                                        colourlog,
                                        colourset,
-                                       confine,
                                        consolebg,
                                        cpl,
                                        DisplayWidth,
@@ -153,7 +151,6 @@ IMPORT       int                       autopause,
                                        pvibase,
                                        regionstart,
                                        showlegend,
-                                       showmenubars[2],
                                        showpointers[2],
                                        showsidebars[2],
                                        size,
@@ -179,8 +176,7 @@ IMPORT       FLAG                      axes[2],
                                        resetdisabled,
                                        quitting,
                                        SampleOpened[SAMPLES];                                       
-IMPORT       TEXT                      controltip[5][64 + 1],
-                                       fn_game[MAX_PATH + 1], // the entire pathname (path and file)
+IMPORT       TEXT                      fn_game[MAX_PATH + 1], // the entire pathname (path and file)
                                        gtempstring[256 + 1],
                                        sprad[16][5 + 1],
                                        spritename[SPRITENAMELENGTH],

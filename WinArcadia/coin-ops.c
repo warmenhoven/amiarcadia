@@ -150,41 +150,37 @@ MODULE void drawminorrow(int whichpvi, int whichsprite)
     switch (memmap)
     {
     case  MEMMAP_ASTROWARS:
-        c  = (UBYTE) from_astrowars_spr[oldsprite[whichpvi][whichsprite].colour];
-        xx = oldsprite[whichpvi][whichsprite].x * 4 / 3; // 1 PVI = 1.3' non-PVI
+        c     = (UBYTE) from_astrowars_spr[oldsprite[whichpvi][whichsprite].colour];
+        xx    = oldsprite[whichpvi][whichsprite].x * 4 / 3; // 1 PVI = 1.3' non-PVI
+        rast2 = cpuy - 16;
     acase MEMMAP_GALAXIA:
-    case  MEMMAP_LASERBATTLE:
+        c     = (UBYTE) from_galaxia_spr[  oldsprite[whichpvi][whichsprite].colour];
+        xx    = oldsprite[whichpvi][whichsprite].x;
+        rast2 = cpuy - 16;
+    acase  MEMMAP_LASERBATTLE:
     case  MEMMAP_LAZARIAN:
-        c  = (UBYTE) from_galaxia_spr[  oldsprite[whichpvi][whichsprite].colour];
-        xx = oldsprite[whichpvi][whichsprite].x;
+        c     = (UBYTE) from_galaxia_spr[  oldsprite[whichpvi][whichsprite].colour];
+        xx    = oldsprite[whichpvi][whichsprite].x;
+        rast2 = cpuy - 14;
     acase MEMMAP_MALZAK1:
     acase MEMMAP_MALZAK2:
-        c  = (UBYTE) from_malzak_spr[   oldsprite[whichpvi][whichsprite].colour];
-        xx = oldsprite[whichpvi][whichsprite].x;
+        c     = (UBYTE) from_malzak_spr[   oldsprite[whichpvi][whichsprite].colour];
+        xx    = oldsprite[whichpvi][whichsprite].x;
+        rast2 = cpuy;
     }
 
     for (i = 0; i < 8; i++) // the 8 columns of the sprite imagery
     {   if (oldsprite[whichpvi][whichsprite].imagery & (128 >> i))
         {   expand = TRUE;
             for (x = 0; x < oldsprite[whichpvi][whichsprite].size; x++, xx++)
-            {   if (xx >= PVI_XSIZE)
+            {   if (xx < 0)
+                {   continue;
+                } // implied else
+                if (xx >= PVI_XSIZE)
                 {   goto DONE;
                 } // implied else
 
                 coinops_colltable[whichpvi][cpuy][xx] |= (0x10 << whichsprite);
-
-                switch (memmap)
-                {
-                case  MEMMAP_ASTROWARS:
-                case  MEMMAP_GALAXIA:
-                    rast2 = cpuy - 16;
-                acase MEMMAP_LASERBATTLE:
-                case  MEMMAP_LAZARIAN:
-                    rast2 = cpuy - 14;
-                acase MEMMAP_MALZAK1:
-                case  MEMMAP_MALZAK2:
-                    rast2 = cpuy;
-                }
 
                 if
                 (   rast2      >= 0
@@ -390,7 +386,7 @@ MODULE void oldpvi_endofframe(void)
 
     if (editscreen)
     {   // assert(machine == ZACCARIA);
-        kx =  scrnaddr           % 32;
+        kx = (scrnaddr - 0x1800) % 32;
         ky = (scrnaddr - 0x1800) / 32;
         x1 = (kx * 8) - 1     ;
         x2 = (kx * 8) + 8     ;
@@ -541,7 +537,6 @@ MODULE void oldspritedone(int whichpvi, int whichsprite)
     pviwrite(PVI_BGCOLLIDE_M4, (UBYTE) (pviread(PVI_BGCOLLIDE_M4) | (8 >> whichsprite)), TRUE);
 
     interrupt_2650 = TRUE;
-#ifndef GAMER
     if (log_interrupts)
     {   if (psu & PSU_II)
         {   zprintf
@@ -560,7 +555,6 @@ MODULE void oldspritedone(int whichpvi, int whichsprite)
         }
         set_pause(TYPE_LOG);
     }
-#endif
     checkinterrupt();
 }
 
@@ -584,9 +578,9 @@ MODULE void initsprites(void)
     }   }
 
     if (memmap == MEMMAP_ASTROWARS || memmap == MEMMAP_GALAXIA)
-    {   for (i = 0; i <= 2; i++)
+    {   for (i = 0; i < machines[ZACCARIA].pvis; i++)
         {   for (whichsprite = 0; whichsprite < 4; whichsprite++)
-            {    oldsprite[i][whichsprite].starty += 2;
+            {   oldsprite[i][whichsprite].starty += 2;
 }   }   }   }
 
 MODULE void oldpvi_collisions(void)

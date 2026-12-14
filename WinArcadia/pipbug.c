@@ -193,7 +193,6 @@ IMPORT       int                  absxmin, absymin,
                                   tt_kybdstate,
                                   tt_scrn,
                                   usemargins,
-                                  usespeech,
                                   whichgame,
                                   whichkeyrect;
 IMPORT       struct CanvasStruct  canvas[CANVASES];
@@ -435,7 +434,8 @@ EXPORT void pipbug_emulate(void)
         for (x = 0; x < vdu_columns; x++)
         {   for (y = 0; y < vdu_rows_visible; y++)
             {   if (pipbug_vdu == VDU_ELEKTERMINAL)
-                {   tempvdu = vdu[x][(vdu_scrolly + y) % vdu_rows_total];
+                {   // assert(vdu_rows_total);
+                    tempvdu = vdu[x][(vdu_scrolly + y) % vdu_rows_total];
                 } else
                 {   tempvdu = vdu[x][y];
                 }
@@ -502,7 +502,7 @@ EXPORT void pipbug_emulate(void)
 
                     firstbit = 0x01 << (pipbug_charwidth2 - 1);
                     for (xx = 0; xx < pipbug_charwidth2; xx++)
-                    {   if ((t & (firstbit >> xx)) && (x * pipbug_charwidth) + xx < machines[PIPBUG].width)
+                    {   if ((t & (firstbit >> xx)) && (x * pipbug_charwidth) + xx + ((pipbug_vdu == VDU_ELEKTERMINAL) ? 2 : 0) < machines[PIPBUG].width)
                         {   changefgpixel
                             (   (x * pipbug_charwidth ) + xx + ((pipbug_vdu == VDU_ELEKTERMINAL) ? 2 : 0) + absxmin,
                                 (y * pipbug_charheight) + yy + ((pipbug_vdu == VDU_ELEKTERMINAL) ? 2 : 0) + absymin,
@@ -665,6 +665,7 @@ EXPORT UBYTE pipbug_readport(int port)
 
     // assert(machine == PIPBUG);
 
+    t = 0;
     switch (port)
     {
     case 2:
@@ -801,22 +802,19 @@ EXPORT void pipbug_writeport(int port, UBYTE data)
             zprintf(TEXTPEN_VERBOSE, "Wrote $%02X to blade pitch motor speed.\n", data);
 #endif
         } elif (pipbug_periph == PERIPH_ROBOT) // guess
-        {   if
-            (   (data & 0x80) != (ioport[0].contents & 0x80)
-             || (data & 0x40) != (ioport[0].contents & 0x80)
-            )
+        {   if ((data & 0xC0) != (ioport[0].contents & 0xC0))
             {   hornpitch = (data & 0x80) ? TRUE : FALSE;
                 horn      = (data & 0x40) ? TRUE : FALSE;
                 playsound(FALSE);
             }
             pendown   = (data & 0x20) ? TRUE : FALSE;
             lampson   = (data & 0x10) ? TRUE : FALSE;
-            if (cycles_2650 >= lastpulse + 10000 && !(ioport[0].contents & 1) && (data & 1))
+            if (cycles_2650 - lastpulse >= 10000 && !(ioport[0].contents & 1) && (data & 1))
             {   robotwheel[0] = (data & 2) ? 2 : 0;
             } else
             {   robotwheel[0] = 1;
             }
-            if (cycles_2650 >= lastpulse + 10000 && !(ioport[0].contents & 4) && (data & 4))
+            if (cycles_2650 - lastpulse >= 10000 && !(ioport[0].contents & 4) && (data & 4))
             {   robotwheel[1] = (data & 8) ? 0 : 2;
             } else
             {   robotwheel[1] = 1;
@@ -973,6 +971,11 @@ EXPORT void pipbug_viewscreen(void)
 
     rowchars[16] = EOS;
 
+    // assert(vdu_columns % 16 == 0);
+    // assert(vdu_columns <= MAX_VDUCOLUMNS);
+    // assert(vdu_rows_total <= 99);
+    // assert(vdu_rows_total <= MAX_VDUROWS);
+
     for (y = 0; y < vdu_rows_total; y++)
     {   for (xx = 0; xx < vdu_columns; xx += 16)
         {   for (x = 0; x < 16; x++)
@@ -1105,7 +1108,7 @@ EXPORT void pipbin_biosdetails(int ea)
         }
     acase 0x21: // STRT
         if (machine == PIPBUG && pipbug_biosver == PIPBUG_PIPBUG2BIOS)
-        {   zprintf(TEXTPEN_LOG, ";Subr that stores double precision (R1,R2) into TEMP");
+        {   zprintf(TEXTPEN_LOG, ";Subr that stores double precision (R1,R2) into TEMP\n");
         }
     acase 0x26: // LKUP
         if (machine == PIPBUG && pipbug_biosver == PIPBUG_PIPBUG2BIOS)
@@ -1184,7 +1187,7 @@ EXPORT void pipbin_biosdetails(int ea)
                 ";BIOS:               PIPBUG and BINBUG\n"
             );
         }
-    acase 0x90: // HADD
+    acase 0x90: // PROM
         if (machine == PIPBUG && pipbug_biosver == PIPBUG_PIPBUG2BIOS)
         {   zprintf(TEXTPEN_LOG, ";PROM binary tape: 0=8-bit, 1=LSN, 2=MSN\n");
         }
@@ -1213,7 +1216,7 @@ EXPORT void pipbin_biosdetails(int ea)
                 ";Nesting depth:      1\n" \
                 ";BIOS:               BINBUG only\n"
             );
-        } else // ALTE
+        } elif (pipbug_biosver != PIPBUG_PIPBUG2BIOS) // ALTE
         {   zprintf
             (   TEXTPEN_LOG,
                 ";Long name:          Display and alter memory\n" \
@@ -1463,7 +1466,7 @@ EXPORT void pipbin_biosdetails(int ea)
                 ";Long name:          Clear breakpoint\n" \
                 ";Notes:\n" \
                 ";MARK indicates if set\n" \
-                ";HADR+LADR is bpkt address, HDAT+LDAT is two by...\n"
+                ";HADR+LADR is bkpt address, HDAT+LDAT is two by...\n"
             );
         }
     acase 0x224: // BIN
@@ -1534,7 +1537,7 @@ EXPORT void pipbin_biosdetails(int ea)
         {   zprintf
             (   TEXTPEN_LOG,
                 ";Long name:          Output byte in R1 in hex\n" \
-                ";Input register:     None\n" \
+                ";Input register:     R1\n" \
                 ";Return code:        None\n" \
                 ";Registers used:     R0, R1\n" \
                 ";Subroutines called: CBCC, COUT\n" \
@@ -1709,7 +1712,7 @@ EXPORT void pipbin_biosdetails(int ea)
                 ";Input register:     None\n" \
                 ";Return code:        None\n" \
                 ";Registers used:     R0..R3\n" \
-                ";Subroutines called: GNUM, STRT, GAP, CRLF, COUT, BOUT, STRT\n" \
+                ";Subroutines called: GNUM, STRT, GAP, CRLF, COUT, BOUT\n" \
                 ";BIOS:               PIPBUG only\n"
             );
         }
@@ -1733,7 +1736,7 @@ EXPORT void pipbin_biosdetails(int ea)
                 ";Long name:          Extended command processor\n" \
                 ";BIOS:               BINBUG 6.1 only\n" \
                 ";Notes:\n" \
-                ";To check for existence of VHS data DOS\n" \
+                ";To check for existence of VHS DOS\n" \
                 ";and implement W and K commands.\n"
             );
         }
@@ -1791,1098 +1794,1128 @@ EXPORT void pipbin_biosdetails(int ea)
             );
         }
     acase 0x40E: // MAIN
-        // assert(machine == PIPBUG && pipbug_biosver == PIPBUG_PIPBUG2BIOS);
-        zprintf(TEXTPEN_LOG, ";Restart after error here\n");
+        if (machine == PIPBUG && pipbug_biosver == PIPBUG_PIPBUG2BIOS)
+        {   zprintf(TEXTPEN_LOG, ";Restart after error here\n");
+        }
     acase 0x49F: // OPCD
-        // assert(machine == PIPBUG && pipbug_biosver == PIPBUG_PIPBUG2BIOS);
-        zprintf(TEXTPEN_LOG, ";Have instruction - not pseudo-op\n");
+        if (machine == PIPBUG && pipbug_biosver == PIPBUG_PIPBUG2BIOS)
+        {   zprintf(TEXTPEN_LOG, ";Have instruction - not pseudo-op\n");
+        }
     acase 0x4D5: // ARLOOP
-        // assert(machine == PIPBUG && pipbug_biosver == PIPBUG_PIPBUG2BIOS);
-        zprintf(TEXTPEN_LOG, ";Check for index and/or indirect\n");
+        if (machine == PIPBUG && pipbug_biosver == PIPBUG_PIPBUG2BIOS)
+        {   zprintf(TEXTPEN_LOG, ";Check for index and/or indirect\n");
+        }
     acase 0x4F9: // CHKBYT
-        // assert(machine == PIPBUG && pipbug_biosver == PIPBUG_PIPBUG2BIOS);
-        zprintf(TEXTPEN_LOG, ";Check for label as address\n");
+        if (machine == PIPBUG && pipbug_biosver == PIPBUG_PIPBUG2BIOS)
+        {   zprintf(TEXTPEN_LOG, ";Check for label as address\n");
+        }
     acase 0x569: // DEBLK
-        // assert(machine == PIPBUG && pipbug_biosver == PIPBUG_PIPBUG2BIOS);
-        zprintf(TEXTPEN_LOG, ";Bypass blanks in buff\n");
+        if (machine == PIPBUG && pipbug_biosver == PIPBUG_PIPBUG2BIOS)
+        {   zprintf(TEXTPEN_LOG, ";Bypass blanks in buff\n");
+        }
     acase 0x579: // FNDS
-        // assert(machine == PIPBUG && pipbug_biosver == PIPBUG_PIPBUG2BIOS);
-        zprintf(TEXTPEN_LOG, ";Find symbol pointed to by R3\n");
+        if (machine == PIPBUG && pipbug_biosver == PIPBUG_PIPBUG2BIOS)
+        {   zprintf(TEXTPEN_LOG, ";Find symbol pointed to by R3\n");
+        }
     acase 0x6400:
-        // assert(machine == BINBUG);
-        zprintf
-        (   TEXTPEN_LOG,
-            ";Description:        Normal entry point\n" \
-            ";BIOS:               Graphics driver\n" \
-            ";Notes:              Assumes all necessary values have\n" \
-            "                     been poked into storage locations.\n"
-        );
-    acase 0x645B:
-        // assert(machine == BINBUG);
-        zprintf
-        (   TEXTPEN_LOG,
-            ";Description:        Reserved function handler\n" \
-            ";BIOS:               Graphics driver\n"
-        );
-    acase 0x645D:
-        // assert(machine == BINBUG);
-        zprintf
-        (   TEXTPEN_LOG,
-            ";Description:        Screen window function\n" \
-            ";BIOS:               Graphics driver\n" \
-            ";Notes:\n" \
-            ";Uses (X1,Y1) & (X2,Y2) to define opposite corners\n" \
-            ";of a screen area to be set, cleared, or inverted.\n"
-        );
-    acase 0x6485:
-        // assert(machine == BINBUG);
-        zprintf
-        (   TEXTPEN_LOG,
-            ";Description:        Screen clear and protect\n" \
-            ";BIOS:               Graphics driver\n"
-        );
-    acase 0x64B6:
-        // assert(machine == BINBUG);
-        zprintf
-        (   TEXTPEN_LOG,
-            ";Description:        Set a point on screen @ R1,R2\n" \
-            ";BIOS:               Graphics driver\n"
-        );
-    acase 0x64BE:
-        // assert(machine == BINBUG);
-        zprintf
-        (   TEXTPEN_LOG,
-            ";Description:        Clear point on screen\n" \
-            ";BIOS:               Graphics driver\n"
-        );
-    acase 0x64C8:
-        // assert(machine == BINBUG);
-        zprintf
-        (   TEXTPEN_LOG,
-            ";Description:        Invert a point on screen (reverse it)\n" \
-            ";BIOS:               Graphics driver\n"
-        );
-    acase 0x64D0:
-        // assert(machine == BINBUG);
-        zprintf
-        (   TEXTPEN_LOG,
-            ";Description:        Test state of point on screen\n" \
-            ";BIOS:               Graphics driver\n" \
-            ";Return code:\n" \
-            ";If point \"on\" returns R0=$FF, CC=LT\n" \
-            ";If point \"off\" returns R0=$00, CC=EQ\n" \
-            ";If point out of range, returns \"off\" state conditions.\n"
-        );
-    acase 0x64E3:
-        // assert(machine == BINBUG);
-        zprintf
-        (   TEXTPEN_LOG,
-            ";Description:        Coordinate to address conversion\n" \
-            ";BIOS:               Graphics driver\n" \
-            ";Notes:\n" \
-            ";Converts X,Y coords in R1,R2 to VDU memory address & bitmask.\n" \
-            ";Coordinates 0,0 are at bottom-left of VDU.\n" \
-            ";Coords greater than XMAX & YMAX return a bitmask of $00 & CC=EQ.\n"
-        );
-    acase 0x6534:
-        // assert(machine == BINBUG);
-        zprintf
-        (   TEXTPEN_LOG,
-            ";Description:        Direction test subroutine\n" \
-            ";BIOS:               Graphics driver\n" \
-            ";Notes:\n" \
-            ";Used by WINDOW, LINE & RECTANGLE functions\n" \
-            ";Tests X1 against X2 to give DELTAX & XINCR\n" \
-            ";Tests Y1 against Y2 to give DELTAY & YINCR\n" \
-            ";Returns with (X1,Y1) in R1,R2\n"
-        );
-    acase 0x656D:
-        // assert(machine == BINBUG);
-        zprintf
-        (   TEXTPEN_LOG,
-            ";Description:        Line function\n" \
-            ";BIOS:               Graphics driver\n" \
-            ";Notes:\n" \
-            ";Plots straight lines from (X1,Y1) to (X2,Y2)\n" \
-            ";Maximum X or Y coordinate = 127\n"
-        );
-    acase 0x65F1:
-        // assert(machine == BINBUG);
-        zprintf
-        (   TEXTPEN_LOG,
-            ";Description:        Rectangle function\n" \
-            ";BIOS:               Graphics driver\n" \
-            ";Notes:\n" \
-            ";Plots a rectangle using coords (X1,Y1) &\n" \
-            ";(X2,Y2) as diagonally opposite corners\n"
-        );
-    acase 0x662A:
-        // assert(machine == BINBUG);
-        zprintf
-        (   TEXTPEN_LOG,
-            ";Description:        Ellipse and circle function\n" \
-            ";BIOS:               Graphics driver\n" \
-            ";Inputs:\n" \
-            ";R1 contains X1 centre co-ordinate\n" \
-            ";R2 contains Y1 centre co-ordinate\n" \
-            ";X2 contains horiz width/2\n" \
-            ";Y2 contains vert height/2\n"
-        );
-    acase 0x66F0:
-        // assert(machine == BINBUG);
-        zprintf
-        (   TEXTPEN_LOG,
-            ";Description:        Divide by 128 subroutine\n" \
-            ";BIOS:               Graphics driver\n"
-        );
-    acase 0x6707:
-        // assert(machine == BINBUG);
-        zprintf
-        (   TEXTPEN_LOG,
-            ";Description:        16 bit * 8 bit binary multiplication subroutine\n" \
-            ";BIOS:               Graphics driver\n" \
-            ";Inputs:\n" \
-            ";R0    = OPR1 = Multiplier\n" \
-            ";R1,R2 = OPR2 = Multiplicand\n"
-        );
-    acase 0x683D: // DOS
-        // assert(machine == BINBUG);
-        zprintf
-        (   TEXTPEN_LOG,
-            ";Description:        Cold entry point - initializes RAM\n" \
-            ";BIOS:               MicroDOS and VHS DOS\n"
-        );
-    acase 0x686D: // VDU0
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Initialize VDU stream 0\n" \
-                ";BIOS:               MicroDOS\n"
-            );
-        }
-    acase 0x6879: // SBFP
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Initialize stream buffer pointers\n" \
-                ";BIOS:               MicroDOS\n"
-            );
-        }
-    acase 0x6893: // ENTER
-        // assert(machine == BINBUG);
-        LOGMICRODOS
+        if (machine == BINBUG)
         {   zprintf
             (   TEXTPEN_LOG,
                 ";Description:        Normal entry point\n" \
-                ";BIOS:               MicroDOS\n"
+                ";BIOS:               Graphics driver\n" \
+                ";Notes:              Assumes all necessary values have\n" \
+                "                     been poked into storage locations.\n"
             );
         }
+    acase 0x645B:
+        if (machine == BINBUG)
+        {   zprintf
+            (   TEXTPEN_LOG,
+                ";Description:        Reserved function handler\n" \
+                ";BIOS:               Graphics driver\n"
+            );
+        }
+    acase 0x645D:
+        if (machine == BINBUG)
+        {   zprintf
+            (   TEXTPEN_LOG,
+                ";Description:        Screen window function\n" \
+                ";BIOS:               Graphics driver\n" \
+                ";Notes:\n" \
+                ";Uses (X1,Y1) & (X2,Y2) to define opposite corners\n" \
+                ";of a screen area to be set, cleared, or inverted.\n"
+            );
+        }
+    acase 0x6485:
+        if (machine == BINBUG)
+        {   zprintf
+            (   TEXTPEN_LOG,
+                ";Description:        Screen clear and protect\n" \
+                ";BIOS:               Graphics driver\n"
+            );
+        }
+    acase 0x64B6:
+        if (machine == BINBUG)
+        {   zprintf
+            (   TEXTPEN_LOG,
+                ";Description:        Set a point on screen @ R1,R2\n" \
+                ";BIOS:               Graphics driver\n"
+            );
+        }
+    acase 0x64BE:
+        if (machine == BINBUG)
+        {   zprintf
+            (   TEXTPEN_LOG,
+                ";Description:        Clear point on screen\n" \
+                ";BIOS:               Graphics driver\n"
+            );
+        }
+    acase 0x64C8:
+        if (machine == BINBUG)
+        {   zprintf
+            (   TEXTPEN_LOG,
+                ";Description:        Invert a point on screen (reverse it)\n" \
+                ";BIOS:               Graphics driver\n"
+            );
+        }
+    acase 0x64D0:
+        if (machine == BINBUG)
+        {   zprintf
+            (   TEXTPEN_LOG,
+                ";Description:        Test state of point on screen\n" \
+                ";BIOS:               Graphics driver\n" \
+                ";Return code:\n" \
+                ";If point \"on\" returns R0=$FF, CC=LT\n" \
+                ";If point \"off\" returns R0=$00, CC=EQ\n" \
+                ";If point out of range, returns \"off\" state conditions.\n"
+            );
+        }
+    acase 0x64E3:
+        if (machine == BINBUG)
+        {   zprintf
+            (   TEXTPEN_LOG,
+                ";Description:        Coordinate to address conversion\n" \
+                ";BIOS:               Graphics driver\n" \
+                ";Notes:\n" \
+                ";Converts X,Y coords in R1,R2 to VDU memory address & bitmask.\n" \
+                ";Coordinates 0,0 are at bottom-left of VDU.\n" \
+                ";Coords greater than XMAX or YMAX return a bitmask of $00 & CC=EQ.\n"
+            );
+        }
+    acase 0x6534:
+        if (machine == BINBUG)
+        {   zprintf
+            (   TEXTPEN_LOG,
+                ";Description:        Direction test subroutine\n" \
+                ";BIOS:               Graphics driver\n" \
+                ";Notes:\n" \
+                ";Used by WINDOW, LINE & RECTANGLE functions\n" \
+                ";Tests X1 against X2 to give DELTAX & XINCR\n" \
+                ";Tests Y1 against Y2 to give DELTAY & YINCR\n" \
+                ";Returns with (X1,Y1) in R1,R2\n"
+            );
+        }
+    acase 0x656D:
+        if (machine == BINBUG)
+        {   zprintf
+            (   TEXTPEN_LOG,
+                ";Description:        Line function\n" \
+                ";BIOS:               Graphics driver\n" \
+                ";Notes:\n" \
+                ";Plots straight lines from (X1,Y1) to (X2,Y2)\n" \
+                ";Maximum X or Y coordinate = 127\n"
+            );
+        }
+    acase 0x65F1:
+        if (machine == BINBUG)
+        {   zprintf
+            (   TEXTPEN_LOG,
+                ";Description:        Rectangle function\n" \
+                ";BIOS:               Graphics driver\n" \
+                ";Notes:\n" \
+                ";Plots a rectangle using coords (X1,Y1) &\n" \
+                ";(X2,Y2) as diagonally opposite corners\n"
+            );
+        }
+    acase 0x662A:
+        if (machine == BINBUG)
+        {   zprintf
+            (   TEXTPEN_LOG,
+                ";Description:        Ellipse and circle function\n" \
+                ";BIOS:               Graphics driver\n" \
+                ";Inputs:\n" \
+                ";R1 contains X1 centre co-ordinate\n" \
+                ";R2 contains Y1 centre co-ordinate\n" \
+                ";X2 contains horiz width/2\n" \
+                ";Y2 contains vert height/2\n"
+            );
+        }
+    acase 0x66F0:
+        if (machine == BINBUG)
+        {   zprintf
+            (   TEXTPEN_LOG,
+                ";Description:        Divide by 128 subroutine\n" \
+                ";BIOS:               Graphics driver\n"
+            );
+        }
+    acase 0x6707:
+        if (machine == BINBUG)
+        {   zprintf
+            (   TEXTPEN_LOG,
+                ";Description:        16 bit * 8 bit binary multiplication subroutine\n" \
+                ";BIOS:               Graphics driver\n" \
+                ";Inputs:\n" \
+                ";R0    = OPR1 = Multiplier\n" \
+                ";R1,R2 = OPR2 = Multiplicand\n"
+            );
+        }
+    acase 0x683D: // DOS
+        if (machine == BINBUG)
+        {   zprintf
+            (   TEXTPEN_LOG,
+                ";Description:        Cold entry point - initializes RAM\n" \
+                ";BIOS:               MicroDOS and VHS DOS\n"
+            );
+        }
+    acase 0x686D: // VDU0
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Initialize VDU stream 0\n" \
+                    ";BIOS:               MicroDOS\n"
+                );
+        }   }
+    acase 0x6879: // SBFP
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Initialize stream buffer pointers\n" \
+                    ";BIOS:               MicroDOS\n"
+                );
+        }   }
+    acase 0x6893: // ENTER
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Normal entry point\n" \
+                    ";BIOS:               MicroDOS\n"
+                );
+        }   }
     acase 0x68BA: // CHAIN
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Find file, load & execute it\n" \
-                ";Nesting depth:      4\n" \
-                ";Notes:              Uses stream 20\n" \
-                ";BIOS:               MicroDOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Find file, load & execute it\n" \
+                    ";Nesting depth:      4\n" \
+                    ";Notes:              Uses stream 20\n" \
+                    ";BIOS:               MicroDOS\n"
+                );
+        }   }
     acase 0x6917: // OPNR
-        // assert(machine == BINBUG);
-        LOGVHSDOS
-        {   getdosname();
-            zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Open a file for read\n" \
-                ";Input:              Name is at *BUFF_DOS; use stream in R1\n" \
-                ";Registers:          Saves R1..R3\n" \
-                ";Nesting depth:      5\n" \
-                ";BIOS:               VHS DOS\n" \
-                ";Name:               \"%s\"\n" \
-                ";Stream:             %d\n",
-                dosname,
-                r[1] / 16
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGVHSDOS
+            {   getdosname();
+                zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Open a file for read\n" \
+                    ";Input:              Name is at *BUFF_DOS; use stream in R1\n" \
+                    ";Registers:          Saves R1..R3\n" \
+                    ";Nesting depth:      5\n" \
+                    ";BIOS:               VHS DOS\n" \
+                    ";Name:               \"%s\"\n" \
+                    ";Stream:             %d\n",
+                    dosname,
+                    r[1] / 16
+                );
+        }   }
     acase 0x692A: // ASGN
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   getdosname();
-            zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Assign filespec (eg. LPT: or n:NAME.EXT) to a stream\n" \
-                ";Input:              Spec is at *BUFF_DOS; stream # is in R1\n" \
-                ";Registers:          Only R1 saved\n" \
-                ";Nesting depth:      2\n" \
-                ";Notes:              Clear stream buffer; set IDNT, DRV, DBPT, (CODE non-disc)\n" \
-                ";BIOS:               MicroDOS\n" \
-                ";Name:               \"%s\"\n" \
-                ";Stream:             %d\n",
-                dosname,
-                r[1] / 16
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   getdosname();
+                zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Assign filespec (eg. LPT: or n:NAME.EXT) to a stream\n" \
+                    ";Input:              Spec is at *BUFF_DOS; stream # is in R1\n" \
+                    ";Registers:          Only R1 saved\n" \
+                    ";Nesting depth:      2\n" \
+                    ";Notes:              Clear stream buffer; set IDNT, DRV, DBPT, (CODE non-disc)\n" \
+                    ";BIOS:               MicroDOS\n" \
+                    ";Name:               \"%s\"\n" \
+                    ";Stream:             %d\n",
+                    dosname,
+                    r[1] / 16
+                );
+        }   }
     acase 0x694C: // ASGN
-        // assert(machine == BINBUG);
-        LOGVHSDOS
-        {   getdosname();
-            zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Assign filespec (eg. LPT: or NAME.EXT) to a stream\n" \
-                ";Input:              Spec is at *BUFF_DOS; stream # is in R1\n" \
-                ";Registers:          Only R1 saved\n" \
-                ";Nesting depth:      2\n" \
-                ";BIOS:               VHS DOS\n" \
-                ";Name:               \"%s\"\n" \
-                ";Stream:             %d\n",
-                dosname,
-                r[1] / 16
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGVHSDOS
+            {   getdosname();
+                zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Assign filespec (eg. LPT: or NAME.EXT) to a stream\n" \
+                    ";Input:              Spec is at *BUFF_DOS; stream # is in R1\n" \
+                    ";Registers:          Only R1 saved\n" \
+                    ";Nesting depth:      2\n" \
+                    ";BIOS:               VHS DOS\n" \
+                    ";Name:               \"%s\"\n" \
+                    ";Stream:             %d\n",
+                    dosname,
+                    r[1] / 16
+                );
+        }   }
     acase 0x699B: // ASDRV
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Assign drive R0 or explicitly specified drive\n" \
-                ";BIOS:               MicroDOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Assign drive R0 or explicitly specified drive\n" \
+                    ";BIOS:               MicroDOS\n"
+                );
+        }   }
     acase 0x69B4: // ASNAME
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Parse name into buffer\n" \
-                ";BIOS:               MicroDOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Parse name into buffer\n" \
+                    ";BIOS:               MicroDOS\n"
+                );
+        }   }
     acase 0x69C0: // PSN
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Subr to parse filespec\n" \
-                ";BIOS:               MicroDOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Subr to parse filespec\n" \
+                    ";BIOS:               MicroDOS\n"
+                );
+        }   }
     acase 0x69CF: // OPNW
-        // assert(machine == BINBUG);
-        LOGVHSDOS
-        {   getdosname();
-            zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Open a file for writes\n" \
-                ";Input:              Name is at *BUFF_DOS; stream # is in R1\n" \
-                ";Registers:          Saves R1..R3\n" \
-                ";Nesting depth:      5\n" \
-                ";Notes:              Can't open >1 file for writes (yet)\n" \
-                ";BIOS:               VHS DOS\n" \
-                ";Name:               \"%s\"\n" \
-                ";Stream:             %d\n",
-                dosname,
-                r[1] / 16
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGVHSDOS
+            {   getdosname();
+                zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Open a file for writes\n" \
+                    ";Input:              Name is at *BUFF_DOS; stream # is in R1\n" \
+                    ";Registers:          Saves R1..R3\n" \
+                    ";Nesting depth:      5\n" \
+                    ";Notes:              Can't open >1 file for writes (yet)\n" \
+                    ";BIOS:               VHS DOS\n" \
+                    ";Name:               \"%s\"\n" \
+                    ";Stream:             %d\n",
+                    dosname,
+                    r[1] / 16
+                );
+        }   }
     acase 0x69F5: // PSED
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Default extension\n" \
-                ";BIOS:               MicroDOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Default extension\n" \
+                    ";BIOS:               MicroDOS\n"
+                );
+        }   }
     acase 0x6A01: // GETSEP
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Get char; test if separator\n" \
-                ";BIOS:               MicroDOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Get char; test if separator\n" \
+                    ";BIOS:               MicroDOS\n"
+                );
+        }   }
     acase 0x6A16: // OPNR
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   getdosname();
-            zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Open a file for read\n" \
-                ";Input:              Name is at *BUFF_DOS; use stream in R1\n" \
-                ";Registers:          Saves R1..R3\n" \
-                ";BIOS:               MicroDOS\n" \
-                ";Name:               \"%s\"\n" \
-                ";Stream:             %d\n",
-                dosname,
-                r[1] / 16
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   getdosname();
+                zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Open a file for read\n" \
+                    ";Input:              Name is at *BUFF_DOS; use stream in R1\n" \
+                    ";Registers:          Saves R1..R3\n" \
+                    ";BIOS:               MicroDOS\n" \
+                    ";Name:               \"%s\"\n" \
+                    ";Stream:             %d\n",
+                    dosname,
+                    r[1] / 16
+                );
+        }   }
     acase 0x6A26: // OPNRF
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Open after successful FIND\n" \
-                ";BIOS:               MicroDOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Open after successful FIND\n" \
+                    ";BIOS:               MicroDOS\n"
+                );
+        }   }
     acase 0x6A41: // OPNW
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   getdosname();
-            zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Open a file for writes\n" \
-                ";Input:              Name is at *BUFF_DOS; stream # is in R1\n" \
-                ";Registers:          Saves R1..R3\n" \
-                ";Nesting depth:      4\n" \
-                ";Notes:              Can't open >1 file for writes\n" \
-                ";BIOS:               MicroDOS\n" \
-                ";Name:               \"%s\"\n" \
-                ";Stream:             %d\n",
-                dosname,
-                r[1] / 16
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   getdosname();
+                zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Open a file for writes\n" \
+                    ";Input:              Name is at *BUFF_DOS; stream # is in R1\n" \
+                    ";Registers:          Saves R1..R3\n" \
+                    ";Nesting depth:      4\n" \
+                    ";Notes:              Can't open >1 file for writes\n" \
+                    ";BIOS:               MicroDOS\n" \
+                    ";Name:               \"%s\"\n" \
+                    ";Stream:             %d\n",
+                    dosname,
+                    r[1] / 16
+                );
+        }   }
     acase 0x6A4C: // OPREM
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        File already exists - remove\n" \
-                ";BIOS:               MicroDOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        File already exists - remove\n" \
+                    ";BIOS:               MicroDOS\n"
+                );
+        }   }
     acase 0x6A82: // OPREM
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        File already exists - remove\n" \
-                ";BIOS:               MicroDOS\n"
-            );
-        }
-    acase 0x6ABA: // NDAT
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Transfer DENT to directory buffer\n" \
-                ";BIOS:               MicroDOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        File already exists - remove\n" \
+                    ";BIOS:               MicroDOS\n"
+                );
+        }   }
     acase 0x6AB1: // PUTCH
-        // assert(machine == BINBUG);
-        LOGVHSDOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Put one byte to a file opened for writes\n" \
-                ";Input:              Byte is in R0; R1 has str #\n" \
-                ";Registers:          Saves R0..R3\n" \
-                ";Nesting depth:      3 if disk\n" \
-                ";BIOS:               VHS DOS\n" \
-                ";Output byte:        $%02X (%s)\n" \
-                ";Stream:             %d\n",
-                r[0], asciiname_short[r[0]],
-                r[1] / 16
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGVHSDOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Put one byte to a file opened for writes\n" \
+                    ";Input:              Byte is in R0; R1 has str #\n" \
+                    ";Registers:          Saves R0..R3\n" \
+                    ";Nesting depth:      3 if disk\n" \
+                    ";BIOS:               VHS DOS\n" \
+                    ";Output byte:        $%02X (%s)\n" \
+                    ";Stream:             %d\n",
+                    r[0], asciiname_short[r[0]],
+                    r[1] / 16
+                );
+        }   }
+    acase 0x6ABA: // NDAT
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Transfer DENT to directory buffer\n" \
+                    ";BIOS:               MicroDOS\n"
+                );
+        }   }
     acase 0x6AD9: // PUTCH
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Put one byte to a file opened for writes\n" \
-                ";Input:              Byte is in R0; R1 has str #\n" \
-                ";Registers:          Saves R0..R3\n" \
-                ";Nesting depth:      3 if disk\n" \
-                ";BIOS:               MicroDOS\n"
-                ";Output byte:        $%02X (%s)\n" \
-                ";Stream:             %d\n",
-                r[0], asciiname_short[r[0]],
-                r[1] / 16
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Put one byte to a file opened for writes\n" \
+                    ";Input:              Byte is in R0; R1 has str #\n" \
+                    ";Registers:          Saves R0..R3\n" \
+                    ";Nesting depth:      3 if disk\n" \
+                    ";BIOS:               MicroDOS\n"
+                    ";Output byte:        $%02X (%s)\n" \
+                    ";Stream:             %d\n",
+                    r[0], asciiname_short[r[0]],
+                    r[1] / 16
+                );
+        }   }
     acase 0x6AF1: // CLSW
-        // assert(machine == BINBUG);
-        LOGVHSDOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Close a file that was opened for writes\n" \
-                ";Input:              First puts one char from R0\n" \
-                ";Registers:          Only R1 saved\n" \
-                ";Nesting depth:      4 if disk\n" \
-                ";BIOS:               VHS DOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGVHSDOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Close a file that was opened for writes\n" \
+                    ";Input:              First puts one char from R0\n" \
+                    ";Registers:          Only R1 saved\n" \
+                    ";Nesting depth:      4 if disk\n" \
+                    ";BIOS:               VHS DOS\n"
+                );
+        }   }
     acase 0x6B16: // GETCH
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Get one byte from file opened for reads or writes\n" \
-                ";Input:              Stream # must be in R1\n" \
-                ";Return code:        Returns byte in R0\n" \
-                ";Registers:          Saves R1..R3\n" \
-                ";Nesting depth:      3 if disk\n" \
-                ";BIOS:               MicroDOS\n" \
-                ";Stream:             %d\n",
-                r[1] / 16
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Get one byte from file opened for reads or writes\n" \
+                    ";Input:              Stream # must be in R1\n" \
+                    ";Return code:        Returns byte in R0\n" \
+                    ";Registers:          Saves R1..R3\n" \
+                    ";Nesting depth:      3 if disk\n" \
+                    ";BIOS:               MicroDOS\n" \
+                    ";Stream:             %d\n",
+                    r[1] / 16
+                );
+        }   }
     acase 0x6B2B: // CLSW
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Close a file that was opened for writes\n" \
-                ";Registers:          Only R1 saved\n" \
-                ";Nesting depth:      3 if disk\n" \
-                ";BIOS:               MicroDOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Close a file that was opened for writes\n" \
+                    ";Registers:          Only R1 saved\n" \
+                    ";Nesting depth:      3 if disk\n" \
+                    ";BIOS:               MicroDOS\n"
+                );
+        }   }
     acase 0x6B7A: // CLSR
-        // assert(machine == BINBUG);
-        LOGVHSDOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Close a file that was opened for reads\n" \
-                ";BIOS:               VHS DOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGVHSDOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Close a file that was opened for reads\n" \
+                    ";BIOS:               VHS DOS\n"
+                );
+        }   }
     acase 0x6B7F: // GETCH
-        // assert(machine == BINBUG);
-        LOGVHSDOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Get one byte from file opened for reads or writes\n" \
-                ";Input:              Stream # must be in R1\n" \
-                ";Return code:        Returns byte in R0\n" \
-                ";Registers:          Saves R1..R3\n" \
-                ";Nesting depth:      3\n" \
-                ";BIOS:               VHS DOS\n" \
-                ";Stream:             %d\n",
-                r[1] / 16
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGVHSDOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Get one byte from file opened for reads or writes\n" \
+                    ";Input:              Stream # must be in R1\n" \
+                    ";Return code:        Returns byte in R0\n" \
+                    ";Registers:          Saves R1..R3\n" \
+                    ";Nesting depth:      3\n" \
+                    ";BIOS:               VHS DOS\n" \
+                    ";Stream:             %d\n",
+                    r[1] / 16
+                );
+        }   }
     acase 0x6B96: // CHAIN
-        // assert(machine == BINBUG);
-        LOGVHSDOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Find file, load & execute it\n" \
-                ";Nesting depth:      5\n" \
-                ";Notes:              MUST use stream 2\n" \
-                ";BIOS:               VHS DOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGVHSDOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Find file, load & execute it\n" \
+                    ";Nesting depth:      5\n" \
+                    ";Notes:              MUST use stream 2\n" \
+                    ";BIOS:               VHS DOS\n"
+                );
+        }   }
     acase 0x6BA3: // CLSR
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Close a file that was opened for reads\n" \
-                ";BIOS:               MicroDOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Close a file that was opened for reads\n" \
+                    ";BIOS:               MicroDOS\n"
+                );
+        }   }
     acase 0x6BA8: // DELENT
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Delete directory entry just found\n" \
-                ";Registers:          Only R1 saved\n" \
-                ";Nesting depth:      3\n" \
-                ";Notes:              CAUTION - doesn't check for open file yet!\n" \
-                ";BIOS:               MicroDOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Delete directory entry just found\n" \
+                    ";Registers:          Only R1 saved\n" \
+                    ";Nesting depth:      3\n" \
+                    ";Notes:              CAUTION - doesn't check for open file yet!\n" \
+                    ";BIOS:               MicroDOS\n"
+                );
+        }   }
     acase 0x6BE8: // GDEN
-        // assert(machine == BINBUG);
-        LOGVHSDOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Get directory entry\n" \
-                ";BIOS:               VHS DOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGVHSDOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Get directory entry\n" \
+                    ";BIOS:               VHS DOS\n"
+                );
+        }   }
     acase 0x6BF8: // SWAP
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Swap start or end sectors in freelist and DENT\n" \
-                ";BIOS:               MicroDOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Swap start or end sectors in freelist and DENT\n" \
+                    ";BIOS:               MicroDOS\n"
+                );
+        }   }
     acase 0x6C0B: // WRSC
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Write a sector from buffer to disk\n" \
-                ";Registers:          Saves R1..R3\n" \
-                ";Nesting depth:      2 if disk, or M+1 if non-disk,\n" \
-                ";                    where M is level of service routine\n" \
-                ";BIOS:               MicroDOS\n"
-                ";Stream:             %d\n" \
-                ";Desired track:      %d\n" \
-                ";Desired sector:     %d\n",
-                r[1] / 16,
-                memory[0x7007 + r[1]],
-                memory[0x7008 + r[1]]
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Write a sector from buffer to disk\n" \
+                    ";Registers:          Saves R1..R3\n" \
+                    ";Nesting depth:      2 if disk, or M+1 if non-disk,\n" \
+                    ";                    where M is level of service routine\n" \
+                    ";BIOS:               MicroDOS\n" \
+                    ";Stream:             %d\n" \
+                    ";Desired track:      %d\n" \
+                    ";Desired sector:     %d\n",
+                    r[1] / 16,
+                    memory[0x7007 + r[1]],
+                    memory[0x7008 + r[1]]
+                );
+        }   }
     acase 0x6C0C: // FNEXT
-        // assert(machine == BINBUG);
-        LOGVHSDOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Find next file satisfying a wildcard spec\n" \
-                ";Registers:          Only R1 preserved\n" \
-                ";Nesting depth:      4\n" \
-                ";BIOS:               VHS DOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGVHSDOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Find next file satisfying a wildcard spec\n" \
+                    ";Registers:          Only R1 preserved\n" \
+                    ";Nesting depth:      4\n" \
+                    ";BIOS:               VHS DOS\n"
+                );
+        }   }
     acase 0x6C15: // FIND
-        // assert(machine == BINBUG);
-        LOGVHSDOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Find first file satisfying a wildcard spec\n" \
-                ";Registers:          Only R1 preserved\n" \
-                ";Nesting depth:      4\n" \
-                ";BIOS:               VHS DOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGVHSDOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Find first file satisfying a wildcard spec\n" \
+                    ";Registers:          Only R1 preserved\n" \
+                    ";Nesting depth:      4\n" \
+                    ";BIOS:               VHS DOS\n"
+                );
+        }   }
     acase 0x6C66: // STDR
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Move to start of directory\n" \
-                ";Registers:          Saves R1..R3\n" \
-                ";Nesting depth:      2\n" \
-                ";BIOS:               MicroDOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Move to start of directory\n" \
+                    ";Registers:          Saves R1..R3\n" \
+                    ";Nesting depth:      2\n" \
+                    ";BIOS:               MicroDOS\n"
+                );
+        }   }
     acase 0x6C6C: // FIRST
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Get first sector of found file to buffer\n" \
-                ";BIOS:               MicroDOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Get first sector of found file to buffer\n" \
+                    ";BIOS:               MicroDOS\n"
+                );
+        }   }
     acase 0x6C72: // RDS1
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Move to track R2, sector R3\n" \
-                ";BIOS:               MicroDOS\n" \
-                ";Desired track:      %d\n" \
-                ";Desired sector:     %d\n",
-                r[2],
-                r[3]
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Move to track R2, sector R3\n" \
+                    ";BIOS:               MicroDOS\n" \
+                    ";Desired track:      %d\n" \
+                    ";Desired sector:     %d\n",
+                    r[2],
+                    r[3]
+                );
+        }   }
     acase 0x6C79: // RDNXSC
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Read next sector\n" \
-                ";Registers:          Saves R1..R3\n" \
-                ";Nesting depth:      2\n" \
-                ";BIOS:               MicroDOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Read next sector\n" \
+                    ";Registers:          Saves R1..R3\n" \
+                    ";Nesting depth:      2\n" \
+                    ";BIOS:               MicroDOS\n"
+                );
+        }   }
     acase 0x6C84: // RDND
-        // assert(machine == BINBUG);
-        LOGVHSDOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Read non-disk device\n" \
-                ";BIOS:               VHS DOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGVHSDOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Read non-disk device\n" \
+                    ";BIOS:               VHS DOS\n"
+                );
+        }   }
     acase 0x6C8E: // RDSC
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Read one sector from disk to buffer\n" \
-                ";Registers:          Saves R1..R3\n" \
-                ";Nesting depth:      2 if disk, or M+1 if non-disk,\n" \
-                ";                    where M is level of service routine\n" \
-                ";BIOS:               MicroDOS\n" \
-                ";Stream:             %d\n" \
-                ";Desired track:      %d\n" \
-                ";Desired sector:     %d\n",
-                r[1] / 16,
-                memory[0x7007 + r[1]],
-                memory[0x7008 + r[1]]
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Read one sector from disk to buffer\n" \
+                    ";Registers:          Saves R1..R3\n" \
+                    ";Nesting depth:      2 if disk, or M+1 if non-disk,\n" \
+                    ";                    where M is level of service routine\n" \
+                    ";BIOS:               MicroDOS\n" \
+                    ";Stream:             %d\n" \
+                    ";Desired track:      %d\n" \
+                    ";Desired sector:     %d\n",
+                    r[1] / 16,
+                    memory[0x7007 + r[1]],
+                    memory[0x7008 + r[1]]
+                );
+        }   }
     acase 0x6C92: // STDR
-        // assert(machine == BINBUG);
-        LOGVHSDOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Move to start of directory\n" \
-                ";Registers:          Only R1 preserved\n" \
-                ";Nesting depth:      2\n" \
-                ";BIOS:               VHS DOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGVHSDOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Move to start of directory\n" \
+                    ";Registers:          Only R1 preserved\n" \
+                    ";Nesting depth:      2\n" \
+                    ";BIOS:               VHS DOS\n"
+                );
+        }   }
     acase 0x6C98: // FIRST
-        // assert(machine == BINBUG);
-        LOGVHSDOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Get first sector of found file to buffer\n" \
-                ";BIOS:               VHS DOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGVHSDOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Get first sector of found file to buffer\n" \
+                    ";BIOS:               VHS DOS\n"
+                );
+        }   }
     acase 0x6CA2: // STD1
-        // assert(machine == BINBUG);
-        LOGVHSDOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Move to track R2, sector R3\n" \
-                ";BIOS:               VHS DOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGVHSDOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Move to track R2, sector R3\n" \
+                    ";BIOS:               VHS DOS\n"
+                );
+        }   }
     acase 0x6CAE: // RDNXSC
-        // assert(machine == BINBUG);
-        LOGVHSDOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Read next sector\n" \
-                ";Input:              TMP must be pointing to buffer links\n" \
-                ";Registers:          Saves R1..R3\n" \
-                ";Nesting depth:      2\n" \
-                ";BIOS:               VHS DOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGVHSDOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Read next sector\n" \
+                    ";Input:              TMP must be pointing to buffer links\n" \
+                    ";Registers:          Saves R1..R3\n" \
+                    ";Nesting depth:      2\n" \
+                    ";BIOS:               VHS DOS\n"
+                );
+        }   }
     acase 0x6CBB: // RDSC
-        // assert(machine == BINBUG);
-        LOGVHSDOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Read one sector from disk to buffer\n" \
-                ";Registers:          Saves R1..R3\n" \
-                ";Nesting depth:      2 if disk, or M+1 if non-disk,\n" \
-                ";                    where M is level of service routine\n" \
-                ";BIOS:               VHS DOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGVHSDOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Read one sector from disk to buffer\n" \
+                    ";Registers:          Saves R1..R3\n" \
+                    ";Nesting depth:      2 if disk, or M+1 if non-disk,\n" \
+                    ";                    where M is level of service routine\n" \
+                    ";BIOS:               VHS DOS\n"
+                );
+        }   }
     acase 0x6CC6: // WBSY
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Wait for drive not busy\n" \
-                ";BIOS:               MicroDOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Wait for drive not busy\n" \
+                    ";BIOS:               MicroDOS\n"
+                );
+        }   }
     acase 0x6CDB: // DRIVE
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Select drive given in R0 on str R1\n" \
-                ";Registers:          Saves R1\n" \
-                ";Nesting depth:      1\n" \
-                ";BIOS:               MicroDOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Select drive given in R0 on str R1\n" \
+                    ";Registers:          Saves R1\n" \
+                    ";Nesting depth:      1\n" \
+                    ";BIOS:               MicroDOS\n"
+                );
+        }   }
     acase 0x6CF4: // WBSY
-        // assert(machine == BINBUG);
-        LOGVHSDOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Wait for drive not busy\n" \
-                ";BIOS:               VHS DOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGVHSDOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Wait for drive not busy\n" \
+                    ";BIOS:               VHS DOS\n"
+                );
+        }   }
     acase 0x6CF6: // SK
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Seek to requested track\n" \
-                ";BIOS:               MicroDOS\n" \
-                ";Requested track:    %d\n",
-                memory[0x7007 + r[1]]
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Seek to requested track\n" \
+                    ";BIOS:               MicroDOS\n" \
+                    ";Requested track:    %d\n",
+                    memory[0x7007 + r[1]]
+                );
+        }   }
     acase 0x6CFB: // WRSC
-        // assert(machine == BINBUG);
-        LOGVHSDOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Write a sector from buffer to disk\n" \
-                ";Registers:          Saves R1..R3\n" \
-                ";Nesting depth:      2 if disk, or M+1 if non-disk,\n" \
-                ";                    where M is level of service routine\n" \
-                ";BIOS:               VHS DOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGVHSDOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Write a sector from buffer to disk\n" \
+                    ";Registers:          Saves R1..R3\n" \
+                    ";Nesting depth:      2 if disk, or M+1 if non-disk,\n" \
+                    ";                    where M is level of service routine\n" \
+                    ";BIOS:               VHS DOS\n" \
+                    ";Stream:             %d\n" \
+                    ";Desired track:      %d\n" \
+                    ";Desired sector:     %d\n",
+                    r[1] / 16,
+                    memory[0x7007 + r[1]],
+                    memory[0x7008 + r[1]]
+                );
+        }   }
     acase 0x6D65: // DRIVE
-        // assert(machine == BINBUG);
-        LOGVHSDOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Select drive given in R0\n" \
-                ";Registers:          Saves R1..R3\n" \
-                ";Nesting depth:      1\n" \
-                ";BIOS:               VHS DOS\n" \
-                ";Desired drive:      %d",
-                r[0]
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGVHSDOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Select drive given in R0\n" \
+                    ";Registers:          Saves R1..R3\n" \
+                    ";Nesting depth:      1\n" \
+                    ";BIOS:               VHS DOS\n" \
+                    ";Desired drive:      %d\n",
+                    r[0]
+                );
+        }   }
     acase 0x6D6B: // FIND
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   getdosname();
-            zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Find first file satisfying a spec at *BUFF_DOS\n" \
-                ";Returns:            R0 = 0 non-disc; -1 not found; 1 found\n" \
-                ";Registers:          Only R1 preserved\n" \
-                ";Nesting depth:      3\n" \
-                ";BIOS:               MicroDOS\n" \
-                ";Name:               \"%s\"\n" \
-                ";Stream:             %d\n",
-                dosname,
-                r[1] / 16
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   getdosname();
+                zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Find first file satisfying a spec at *BUFF_DOS\n" \
+                    ";Returns:            R0 = 0 non-disc; -1 not found; 1 found\n" \
+                    ";Registers:          Only R1 preserved\n" \
+                    ";Nesting depth:      3\n" \
+                    ";BIOS:               MicroDOS\n" \
+                    ";Name:               \"%s\"\n" \
+                    ";Stream:             %d\n",
+                    dosname,
+                    r[1] / 16
+                );
+        }   }
     acase 0x6D82: // FNEXT
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Find next file satisfying a wildcard spec\n" \
-                ";Returns:            R0 = -1 non-disc or not found; 1 found\n" \
-                ";Registers:          Only R1 preserved\n" \
-                ";Nesting depth:      3\n" \
-                ";BIOS:               MicroDOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Find next file satisfying a wildcard spec\n" \
+                    ";Returns:            R0 = -1 non-disc or not found; 1 found\n" \
+                    ";Registers:          Only R1 preserved\n" \
+                    ";Nesting depth:      3\n" \
+                    ";BIOS:               MicroDOS\n"
+                );
+        }   }
     acase 0x6D86: // NFD
-        // assert(machine == BINBUG);
-        LOGVHSDOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Print \"Not found...\", return if Escape typed\n" \
-                ";Registers:          Saves R1, R2\n" \
-                ";Nesting depth:      M+2, where M is level of service routine\n" \
-                ";BIOS:               VHS DOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGVHSDOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Print \"Not found...\", return if Escape typed\n" \
+                    ";Registers:          Saves R1, R2\n" \
+                    ";Nesting depth:      M+2, where M is level of service routine\n" \
+                    ";BIOS:               VHS DOS\n"
+                );
+        }   }
     acase 0x6D90: // GDEN
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Get next non-deleted directory entry\n" \
-                ";BIOS:               MicroDOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Get next non-deleted directory entry\n" \
+                    ";BIOS:               MicroDOS\n"
+                );
+        }   }
     acase 0x6D9B: // SK
-        // assert(machine == BINBUG);
-        LOGVHSDOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Seek to requested track\n" \
-                ";BIOS:               VHS DOS\n" \
-                ";Stream:             %d\n" \
-                ";Desired track:      %d",
-                r[1] / 16,
-                memory[0x7007 + r[1]]
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGVHSDOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Seek to requested track\n" \
+                    ";BIOS:               VHS DOS\n" \
+                    ";Stream:             %d\n" \
+                    ";Desired track:      %d\n",
+                    r[1] / 16,
+                    memory[0x7007 + r[1]]
+                );
+        }   }
     acase 0x6DBC: // ERR
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Error handling routine\n" \
-                ";BIOS:               MicroDOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Error handling routine\n" \
+                    ";BIOS:               MicroDOS\n"
+                );
+        }   }
     acase 0x6DF7: // PNAM
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Print filename from DENT (Directory ENTry)\n" \
-                ";Input:              Use str in R1 (can write to disk, etc.)\n" \
-                ";Registers:          Saves R1, R2\n" \
-                ";Nesting depth:      M+1, where M is level of service routine\n" \
-                ";BIOS:               MicroDOS\n" \
-                ";Stream:             %d\n",
-                r[1] / 16
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Print filename from DENT (Directory ENTry)\n" \
+                    ";Input:              Use str in R1 (can write to disk, etc.)\n" \
+                    ";Registers:          Saves R1, R2\n" \
+                    ";Nesting depth:      M+1, where M is level of service routine\n" \
+                    ";BIOS:               MicroDOS\n" \
+                    ";Stream:             %d\n",
+                    r[1] / 16
+                );
+        }   }
     acase 0x6E01: // WRND
-        // assert(machine == BINBUG);
-        LOGVHSDOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Write buffer to non-disk dev\n" \
-                ";BIOS:               VHS DOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGVHSDOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Write buffer to non-disk dev\n" \
+                    ";BIOS:               VHS DOS\n"
+                );
+        }   }
     acase 0x6E0F: // DOUT
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Print R2&R3 as decimal to stream R1\n" \
-                ";Registers:          R2&R3 NOT preserved\n" \
-                ";Nesting depth:      M+2, where M is level of service routine\n" \
-                ";BIOS:               MicroDOS\n" \
-                ";Stream:             %d\n",
-                ";Output bytes:       $%02X%02X (%d)\n",
-                r[1] / 16,
-                r[2], r[3], (int) ((r[2] * 256) + r[3])
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Print R2&R3 as decimal to stream R1\n" \
+                    ";Registers:          R2&R3 NOT preserved\n" \
+                    ";Nesting depth:      M+2, where M is level of service routine\n" \
+                    ";BIOS:               MicroDOS\n" \
+                    ";Stream:             %d\n" \
+                    ";Output bytes:       $%02X%02X (%d)\n",
+                    r[1] / 16,
+                    r[2], r[3], (int) ((r[2] * 256) + r[3])
+                );
+        }   }
     acase 0x6E12: // PNAM
-        // assert(machine == BINBUG);
-        LOGVHSDOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Print filename from DENT (Directory ENTry)\n" \
-                ";Input:              Use str in R1 (can write to disk, etc.)\n" \
-                ";Registers:          Saves R1, R2\n" \
-                ";Nesting depth:      M+1, where M is level of service routine\n" \
-                ";BIOS:               VHS DOS\n" \
-                ";Stream:             %d\n",
-                r[1] / 16
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGVHSDOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Print filename from DENT (Directory ENTry)\n" \
+                    ";Input:              Use str in R1 (can write to disk, etc.)\n" \
+                    ";Registers:          Saves R1, R2\n" \
+                    ";Nesting depth:      M+1, where M is level of service routine\n" \
+                    ";BIOS:               VHS DOS\n" \
+                    ";Stream:             %d\n",
+                    r[1] / 16
+                );
+        }   }
     acase 0x6E29: // DOUT
-        // assert(machine == BINBUG);
-        LOGVHSDOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Print R2&R3 as decimal to stream R1\n" \
-                ";Registers:          R2&R3 NOT preserved\n" \
-                ";Nesting depth:      M+2, where M is level of service routine\n" \
-                ";BIOS:               VHS DOS\n",
-                r[1] / 16,
-                r[2], r[3], (int) ((r[2] * 256) + r[3])
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGVHSDOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Print R2&R3 as decimal to stream R1\n" \
+                    ";Registers:          R2&R3 NOT preserved\n" \
+                    ";Nesting depth:      M+2, where M is level of service routine\n" \
+                    ";BIOS:               VHS DOS\n" \
+                    ";Stream:             %d\n" \
+                    ";Output bytes:       $%02X%02X (%d)\n",
+                    r[1] / 16,
+                    r[2], r[3], (int) ((r[2] * 256) + r[3])
+                );
+        }   }
     acase 0x6E45: // ITEM
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Locate next item in buffer\n" \
-                ";Registers:          Saves R1, R2\n" \
-                ";Nesting depth:      1\n" \
-                ";BIOS:               MicroDOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Locate next item in buffer\n" \
+                    ";Registers:          Saves R1, R2\n" \
+                    ";Nesting depth:      1\n" \
+                    ";BIOS:               MicroDOS\n"
+                );
+        }   }
     acase 0x6E5F: // DEC
-        // assert(machine == BINBUG);
-        LOGVHSDOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Return CC=EQ if R0 dec char\n" \
-                ";Registers:          Returns R0 unchanged\n" \
-                ";BIOS:               VHS DOS\n" \
-                ";Input byte:         %s\n",
-                asciiname_long[r[0]]
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGVHSDOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Return CC=EQ if R0 is a decimal character\n" \
+                    ";Registers:          Returns R0 unchanged\n" \
+                    ";BIOS:               VHS DOS\n" \
+                    ";Input byte:         %s\n",
+                    asciiname_long[r[0]]
+                );
+        }   }
     acase 0x6E67: // ITEM
-        // assert(machine == BINBUG);
-        LOGVHSDOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Locate next item in buffer\n" \
-                ";Registers:          Saves R1, R2\n" \
-                ";Nesting depth:      1\n" \
-                ";BIOS:               VHS DOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGVHSDOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Locate next item in buffer\n" \
+                    ";Registers:          Saves R1, R2\n" \
+                    ";Nesting depth:      1\n" \
+                    ";BIOS:               VHS DOS\n"
+                );
+        }   }
     acase 0x6E6B: // PRT
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Accept line of chars, put to BUF\n" \
-                ";Registers:          No regs saved\n" \
-                ";Nesting depth:      M+2, where M is levels of COUT (normally M=3)\n" \
-                ";Notes:              Handles various control chars\n" \
-                ";                    Converts to upper case in buffer\n" \
-                ";BIOS:               MicroDOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Accept line of chars, put to BUF\n" \
+                    ";Registers:          No regs saved\n" \
+                    ";Nesting depth:      M+2, where M is levels of COUT (normally M=3)\n" \
+                    ";Notes:              Handles various control chars\n" \
+                    ";                    Converts to upper case in buffer\n" \
+                    ";BIOS:               MicroDOS\n"
+                );
+        }   }
     acase 0x6E8D: // PRT
-        // assert(machine == BINBUG);
-        LOGVHSDOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Accept line of chars, put to BUF\n" \
-                ";Registers:          No regs saved\n" \
-                ";Nesting depth:      M+2, where M is levels of COUT (M=3 in CBUG)\n" \
-                ";Notes:              Handles various control chars\n" \
-                ";                    Converts to upper case in buffer\n" \
-                ";BIOS:               VHS DOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGVHSDOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Accept line of chars, put to BUF\n" \
+                    ";Registers:          No regs saved\n" \
+                    ";Nesting depth:      M+2, where M is levels of COUT (M=3 in CBUG)\n" \
+                    ";Notes:              Handles various control chars\n" \
+                    ";                    Converts to upper case in buffer\n" \
+                    ";BIOS:               VHS DOS\n"
+                );
+        }   }
     acase 0x6EB9: // CRLF
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Put CR,LF on stream R1\n" \
-                ";BIOS:               MicroDOS\n" \
-                ";Stream:             %d",
-                r[1] / 16
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Put CR,LF on stream R1\n" \
+                    ";BIOS:               MicroDOS\n" \
+                    ";Stream:             %d\n",
+                    r[1] / 16
+                );
+        }   }
     acase 0x6EBF: // IO
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Do one byte of I/O on stream R1\n" \
-                ";Registers:          Saves R1..R3\n" \
-                ";Nesting depth:      Same as service routine\n" \
-                ";BIOS:               MicroDOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Do one byte of I/O on stream R1\n" \
+                    ";Registers:          Saves R1..R3\n" \
+                    ";Nesting depth:      Same as service routine\n" \
+                    ";BIOS:               MicroDOS\n"
+                );
+        }   }
     acase 0x6EDC: // CRLF
-        // assert(machine == BINBUG);
-        LOGVHSDOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Put CR,LF on stream R1\n" \
-                ";BIOS:               VHS DOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGVHSDOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Put CR,LF on stream R1\n" \
+                    ";BIOS:               VHS DOS\n"
+                );
+        }   }
     acase 0x6EE2: // IO
-        // assert(machine == BINBUG);
-        LOGVHSDOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Do one byte of I/O on stream R1\n" \
-                ";Registers:          Saves R1..R3\n" \
-                ";Nesting depth:      Same as service routine\n" \
-                ";BIOS:               VHS DOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGVHSDOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Do one byte of I/O on stream R1\n" \
+                    ";Registers:          Saves R1..R3\n" \
+                    ";Nesting depth:      Same as service routine\n" \
+                    ";BIOS:               VHS DOS\n"
+                );
+        }   }
     acase 0x6EEE: // RDND
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Read non-disk device\n" \
-                ";BIOS:               MicroDOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Read non-disk device\n" \
+                    ";BIOS:               MicroDOS\n"
+                );
+        }   }
     acase 0x6EFC: // WRND
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Write buffer to non-disk dev\n" \
-                ";BIOS:               MicroDOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Write buffer to non-disk dev\n" \
+                    ";BIOS:               MicroDOS\n"
+                );
+        }   }
     acase 0x6F0D:
-        // assert(machine == BINBUG);
-        switch (binbug_dosver)
-        {
-        case DOS_MICRODOS: // HXOUT
-            zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Print R0 as hex on str R1\n" \
-                ";Registers:          Saves R1..R3\n" \
-                ";Nesting depth:      M+1, where M is level of service routine\n" \
-                ";Notes:              Equivalent to monitor BOUT\n" \
-                ";BIOS:               MicroDOS\n" \
-                ";Output byte:        $%02X\n" \
-                ";Stream:             %d",
-                r[0],
-                r[1] / 16
-            );
-        acase DOS_VHSDOS: // PADR
-            zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Print R0&R2 as hex address\n" \
-                ";Registers:          Saves R1, R3\n" \
-                ";Nesting depth:      M+2, where M is level of service routine\n" \
-                ";BIOS:               VHS DOS\n" \
-                ";Output bytes:       $%02X%02X\n",
-                r[0], r[2]
-            );
-        }
+        if (machine == BINBUG)
+        {   switch (binbug_dosver)
+            {
+            case DOS_MICRODOS: // HXOUT
+                zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Print R0 as hex on str R1\n" \
+                    ";Registers:          Saves R1..R3\n" \
+                    ";Nesting depth:      M+1, where M is level of service routine\n" \
+                    ";Notes:              Equivalent to monitor BOUT\n" \
+                    ";BIOS:               MicroDOS\n" \
+                    ";Output byte:        $%02X\n" \
+                    ";Stream:             %d\n",
+                    r[0],
+                    r[1] / 16
+                );
+            acase DOS_VHSDOS: // PADR
+                zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Print R0&R2 as hex address\n" \
+                    ";Registers:          Saves R1, R3\n" \
+                    ";Nesting depth:      M+2, where M is level of service routine\n" \
+                    ";BIOS:               VHS DOS\n" \
+                    ";Output bytes:       $%02X%02X\n",
+                    r[0], r[2]
+                );
+        }   }
     acase 0x6F10: // HXOUT
-        // assert(machine == BINBUG);
-        LOGVHSDOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Print R0 as hex on str R1\n" \
-                ";Registers:          Saves R1..R3\n" \
-                ";Nesting depth:      M+1, where M is level of service routine\n" \
-                ";Notes:              Equivalent to monitor BOUT\n" \
-                ";BIOS:               VHS DOS\n" \
-                ";Stream:             %d" \
-                ";Output bytes:       $%02X%02X\n",
-                r[1] / 16,
-                r[0], r[2]
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGVHSDOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Print R0 as hex on str R1\n" \
+                    ";Registers:          Saves R1..R3\n" \
+                    ";Nesting depth:      M+1, where M is level of service routine\n" \
+                    ";Notes:              Equivalent to monitor BOUT\n" \
+                    ";BIOS:               VHS DOS\n" \
+                    ";Stream:             %d\n" \
+                    ";Output bytes:       $%02X%02X\n",
+                    r[1] / 16,
+                    r[0], r[2]
+                );
+        }   }
     acase 0x6F26: // GNMB
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Get number from buffer to XGOTO\n" \
-                ";Returns:            CC = EQ if valid HEX number\n" \
-                ";Registers:          Saves R1..R3\n" \
-                ";Nesting depth:      2\n" \
-                ";Notes:              Equivalent to monitor GNUM\n" \
-                ";BIOS:               MicroDOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Get number from buffer to XGOTO\n" \
+                    ";Returns:            CC = EQ if valid HEX number\n" \
+                    ";Registers:          Saves R1..R3\n" \
+                    ";Nesting depth:      2\n" \
+                    ";Notes:              Equivalent to monitor GNUM\n" \
+                    ";BIOS:               MicroDOS\n"
+                );
+        }   }
     acase 0x6F29: // GNMB
-        // assert(machine == BINBUG);
-        LOGVHSDOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Get number from buffer to XGOTO\n" \
-                ";Registers:          Saves R1..R3\n" \
-                ";Nesting depth:      2\n" \
-                ";Notes:              Equivalent to monitor GNUM\n" \
-                ";BIOS:               VHS DOS\n"
-            );
-        }
+        if (machine == BINBUG)
+        {   LOGVHSDOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Get number from buffer to XGOTO\n" \
+                    ";Registers:          Saves R1..R3\n" \
+                    ";Nesting depth:      2\n" \
+                    ";Notes:              Equivalent to monitor GNUM\n" \
+                    ";BIOS:               VHS DOS\n"
+                );
+        }   }
     acase 0x6F7A: // DVRS
-        // assert(machine == BINBUG);
-        LOGMICRODOS
-        {   zprintf
-            (   TEXTPEN_LOG,
-                ";Description:        Return version number\n" \
-                ";Notes:              CC = GT\n" \
-                ";BIOS:               MicroDOS\n"
-            );
-}   }   }
+        if (machine == BINBUG)
+        {   LOGMICRODOS
+            {   zprintf
+                (   TEXTPEN_LOG,
+                    ";Description:        Return version number\n" \
+                    ";Notes:              CC = GT\n" \
+                    ";BIOS:               MicroDOS\n"
+                );
+}   }   }   }
 
 MODULE void getdosname(void)
 {   int addr,
@@ -2891,7 +2924,12 @@ MODULE void getdosname(void)
     addr = (memory[0x7070] * 256)
          +  memory[0x7071];
     i = 0;
-    while (i < 14 && memory[addr + i] != 0x0D && memory[addr + i] != 0)
+    while
+    (   i < 14
+     && addr + i < 32 * KILOBYTE
+     && memory[addr + i] != 0x0D
+     && memory[addr + i] != 0
+    )
     {   dosname[i] = memory[addr + i];
         i++;
     }
@@ -2936,7 +2974,8 @@ EXPORT void pipbug_changebios(FLAG user)
     switch (pipbug_biosver)
     {
     case PIPBUG_ARTEMIS:
-        memcpy(memory, artemis, 4089); // $0..$FF8
+        memcpy(memory, artemis, 4089); //   $0..$FF8
+        memset(&memory[0xFF9], 0, 7);  // $FF9..$FFF
         machines[PIPBUG].firstequiv       =
         machines[PIPBUG].lastequiv        =
         machines[PIPBUG].firstcodecomment =
@@ -3095,7 +3134,9 @@ EXPORT void pipbug_serialize_cos(void)
     }
     serialize_byte_int(&pipbug_biosver);
     serialize_byte_int(&pipbug_baudrate);
-    pipbug_changebaud();
+    if (serializemode == SERIALIZE_READ)
+    {   pipbug_changebaud();
+    }
     serialize_byte(&ioport[0].contents);
     serialize_byte(&ioport[1].contents);
     serialize_byte(&ioport[2].contents);
@@ -3663,7 +3704,7 @@ MODULE void update_wind(void)
             } else // anticlockwise
             {   yawsensordir--; // underflow is OK
     }   }   }
-    yaw_error_deg = (double) ((winddirection / 255.0) * 360.0) - (double) ((yawsensordir / 255.0) * 360.0);
+    yaw_error_deg = (double) ((winddirection / 256.0) * 360.0) - (double) ((yawsensordir / 256.0) * 360.0);
     // assert(yaw_error_deg >= -360);
     // assert(yaw_error_deg <=  360);
     if   (yaw_error_deg < -180.0) yaw_error_deg += 360.0; // -360..-180 ->    0..180
@@ -3709,6 +3750,7 @@ MODULE void update_wind(void)
 
 MODULE void pulse_robot(void)
 {   FAST double c, c2, s, s2,
+                candraw,
                 dtheta,
                 front, right;
 
@@ -3723,7 +3765,7 @@ MODULE void pulse_robot(void)
         {   motion = 0; // go forwards
             robotx += (s / 10);
             roboty += (c / 10);
-            if (pendown) robotscreen[(int) roboty][(int) robotx] = TRUE;
+            candraw = TRUE;
         } elif (robotwheel[1] == 2) // right backwards
         {   motion = 5; // rotate right (clockwise)
             robotangle_deg = robotangle_rad * 180.0 / PI;
@@ -3732,14 +3774,18 @@ MODULE void pulse_robot(void)
             {   robotangle_deg += 360.0;
             }
             robotangle_rad = robotangle_deg * PI / 180.0;
+            candraw = FALSE;
         } else // right neutral
         {   motion = 2; // pivot clock about right
             robotangle_rad -= dtheta;
+            if (robotangle_rad < 0.0)
+            {   robotangle_rad += 2.0 * PI;
+            }
             s2 = sin(robotangle_rad);
             c2 = cos(robotangle_rad);
             robotx += (WHEELBASE / 2.0) * (c2 - c);
             roboty += (WHEELBASE / 2.0) * (s - s2);
-            if (pendown) robotscreen[(int) roboty][(int) robotx] = TRUE;
+            candraw = TRUE;
     }   }
     elif (robotwheel[0] == 2) // left backwards
     {   if (robotwheel[1] == 0) // right forwards
@@ -3750,39 +3796,50 @@ MODULE void pulse_robot(void)
             {   robotangle_deg -= 360.0;
             }
             robotangle_rad = robotangle_deg * PI / 180.0;
+            candraw = FALSE;
         } elif (robotwheel[1] == 2) // both backwards
         {   motion = 8; // go backwards
             robotx -= (s / 10);
             roboty -= (c / 10);
-            if (pendown) robotscreen[(int) roboty][(int) robotx] = TRUE;
+            candraw = TRUE;
         } else // right neutral
         {   motion = 6; // pivot anti about right
             robotangle_rad += dtheta;
+            if (robotangle_rad >= 2.0 * PI)
+            {   robotangle_rad -= 2.0 * PI;
+            }
             s2 = sin(robotangle_rad);
             c2 = cos(robotangle_rad);
             robotx += (WHEELBASE / 2.0) * (c2 - c);
             roboty += (WHEELBASE / 2.0) * (s - s2);
-            if (pendown) robotscreen[(int) roboty][(int) robotx] = TRUE;
+            candraw = TRUE;
     }   }
     else // left neutral
     {   if (robotwheel[1] == 0) // right forwards
         {   motion = 1; // pivot anti about left
             robotangle_rad += dtheta;
+            if (robotangle_rad >= 2.0 * PI)
+            {   robotangle_rad -= 2.0 * PI;
+            }
             s2 = sin(robotangle_rad);
             c2 = cos(robotangle_rad);
             robotx += (WHEELBASE / 2.0) * (c - c2);
             roboty += (WHEELBASE / 2.0) * (s2 - s);
-            if (pendown) robotscreen[(int) roboty][(int) robotx] = TRUE;
+            candraw = TRUE;
         } elif (robotwheel[1] == 2) // right backwards
         {   motion = 7; // pivot clock about left
             robotangle_rad -= dtheta;
+            if (robotangle_rad < 0.0)
+            {   robotangle_rad += 2.0 * PI;
+            }
             s2 = sin(robotangle_rad);
             c2 = cos(robotangle_rad);
             robotx += (WHEELBASE / 2.0) * (c - c2);
             roboty += (WHEELBASE / 2.0) * (s2 - s);
-            if (pendown) robotscreen[(int) roboty][(int) robotx] = TRUE;
+            candraw = TRUE;
         } else // both neutral
         {   motion = 4; // stopped
+            candraw = FALSE;
     }   }
 
     ioport[2].contents = 0;
@@ -3823,7 +3880,10 @@ MODULE void pulse_robot(void)
         {   ioport[2].contents |= (right >= 0) ? HIT_RIGHT : HIT_LEFT;
     }   }
     ioport[2].contents = 255 - ioport[2].contents;
-}
+
+    if (pendown && candraw)
+    {   robotscreen[(int) roboty][(int) robotx] = TRUE;
+}   }
 
 EXPORT void update_industrial(FLAG force)
 {   PERSIST UBYTE  oldfieldcurrent,
@@ -3904,7 +3964,7 @@ EXPORT void update_industrial(FLAG force)
         }
         oldyawmotor = ioport[1].contents;
 
-        if ((ioport[4].contents & 1) != oldyawmotormode || force)
+        if ((ioport[4].contents & 1) != (oldyawmotormode & 1) || force)
         {   ch_set(SUBWINDOW_INDUSTRIAL, IDC_YAWMOTORMODE, (ioport[4].contents & 0x01) ? 1 : 0);
         }
         oldyawmotormode = ioport[4].contents;
@@ -4086,7 +4146,8 @@ EXPORT void update_industrial(FLAG force)
             } elif (earthz > POLESTRENGTH)
             {   latitude_deg =  90.0; // 90 degrees north
             } else
-            {   latitude_rad = asin(earthz / POLESTRENGTH); // argument to asin() must be in -1..+1 range
+            {   // assert(POLESTRENGTH != 0);
+                latitude_rad = asin(earthz / POLESTRENGTH); // argument to asin() must be in -1..+1 range
                 latitude_deg = latitude_rad * 180.0 / PI;
             }
             if (latitude_deg > 0)
@@ -4259,7 +4320,7 @@ PERSIST const TEXT captions[5][5][29 + 1] = { {
 
         a1_deg    = angle_deg + 270.0;
         a1_rad    = a1_deg * PI / 180.0;
-        arrowlen  = (rotorspeed / MAX_RPM) * 24.0;
+        arrowlen  = ((double) rotorspeed / MAX_RPM) * 24.0;
         x1        = FURNACECENTREX;
         y1        = FURNACECENTREY;
         x2        = FURNACECENTREX + (int) (arrowlen * cos(a1_rad));
@@ -4382,14 +4443,14 @@ PERSIST const TEXT captions[5][5][29 + 1] = { {
 
         for (y1 = -2; y1 <= 2; y1++)
         {   for (x1 = -2; x1 <= 2; x1++)
-            {   x2 = LINEARCENTREX + x1 + (int) ((linearx - 2048.0) / (4096 / (INDUSTRIALWIDTH  - 6)));
-                y2 = LINEARCENTREY + y1 - (int) ((lineary - 2048.0) / (4096 / (INDUSTRIALHEIGHT - 6)));
+            {   x2 = LINEARCENTREX + x1 + (int) ((linearx - 2048.0) * (INDUSTRIALWIDTH - 6) / 4096.0);
+                y2 = LINEARCENTREX + y1 - (int) ((lineary - 2048.0) * (INDUSTRIALWIDTH - 6) / 4096.0);
                 DRAWINDUSTRIAL(x2, y2, EMURGBPEN_RED);
         }   }
         for (y1 = -2; y1 <= 2; y1++)
         {   for (x1 = -2; x1 <= 2; x1++)
-            {   x2 = LINEARCENTREX + x1 + (int) ((linearu - 2048.0) / (4096 / (INDUSTRIALWIDTH  - 6)));
-                y2 = LINEARCENTREY + y1 - (int) ((linearv - 2048.0) / (4096 / (INDUSTRIALHEIGHT - 6)));
+            {   x2 = LINEARCENTREX + x1 + (int) ((linearu - 2048.0) * (INDUSTRIALWIDTH - 6) / 4096.0);
+                y2 = LINEARCENTREX + y1 - (int) ((linearv - 2048.0) * (INDUSTRIALWIDTH - 6) / 4096.0);
                 DRAWINDUSTRIAL(x2, y2, EMURGBPEN_BLUE);
         }   }
     acase PERIPH_ROBOT:
@@ -4440,11 +4501,11 @@ PERSIST const TEXT captions[5][5][29 + 1] = { {
             {   DRAWINDUSTRIAL(x1, y1, EMURGBPEN_BLACK);
         }   }
         for (y1 = INDUSTRIALHEIGHT * 2 / 3; y1 < INDUSTRIALHEIGHT * 5 / 6; y1++)
-        {   for (x1 = 0; x1 < INDUSTRIALHEIGHT / 3; x1++)
+        {   for (x1 = 0; x1 < INDUSTRIALWIDTH / 3; x1++)
             {   DRAWINDUSTRIAL(x1, y1, EMURGBPEN_DARKBLUE);
         }   }
         for (y1 = INDUSTRIALHEIGHT * 5 / 6; y1 < INDUSTRIALHEIGHT; y1++)
-        {   for (x1 = 0; x1 < INDUSTRIALHEIGHT / 3; x1++)
+        {   for (x1 = 0; x1 < INDUSTRIALWIDTH / 3; x1++)
             {   DRAWINDUSTRIAL(x1, y1, EMURGBPEN_DARKORANGE);
         }   }
         for (y1 = INDUSTRIALHEIGHT * 2 / 3; y1 < INDUSTRIALHEIGHT; y1++)
@@ -4732,8 +4793,11 @@ MODULE void rotate_vector(void)
     earthz = -sin_theta * planex + cos_theta * (sin_phi * planey + cos_phi * planez);
 
     if (declinate)
-    {   earthx = (earthx * cos(TILT_RAD)) - (earthy * sin(TILT_RAD));
-        earthy = (earthx * sin(TILT_RAD)) + (earthy * cos(TILT_RAD));
+    {   double oldearthx = earthx,
+               oldearthy = earthy;
+
+        earthx = (oldearthx * cos(TILT_RAD)) - (oldearthy * sin(TILT_RAD));
+        earthy = (oldearthx * sin(TILT_RAD)) + (oldearthy * cos(TILT_RAD));
 }   }
 
 EXPORT void pipbug_one_instruction(void)
@@ -4747,6 +4811,10 @@ MODULE void circle(int cx, int cy, int r, ULONG whichpen)
 {   int x = 0,
         y = r,
         d = 3 - 2 * r;
+
+    if (r < 0)
+    {   return;
+    }
 
     while (x <= y)
     {   DRAWINDUSTRIAL(cx - x, cy - y, whichpen);
@@ -4771,6 +4839,10 @@ MODULE void robotcircle(int cx, int cy, int r)
 {   int x = 0,
         y = r,
         d = 3 - 2 * r;
+
+    if (r < 0)
+    {   return;
+    }
 
     while (x <= y)
     {   DRAWINDUSTRIAL(cx - x, cy - y, robotcirclepen(cx - x, cy - y, cx, cy));
@@ -4798,10 +4870,10 @@ MODULE ULONG robotcirclepen(int px, int py, int cx, int cy)
     FAST UBYTE  hit;
     FAST double forward, right;
 
-    dx      = px - cx,
+    dx      = px - cx;
     dy      = py - cy;
-    forward = dx * sin(robotangle_rad) + dy * cos(robotangle_rad),
-    right   = dx * cos(robotangle_rad) - dy * sin(robotangle_rad);
+    forward = (dx * sin(robotangle_rad)) + (dy * cos(robotangle_rad));
+    right   = (dx * cos(robotangle_rad)) - (dy * sin(robotangle_rad));
 
     hit = 255 - ioport[2].contents;
     if (fabs(forward) >= fabs(right))

@@ -1,8 +1,8 @@
 // INCLUDES---------------------------------------------------------------
 
 #define MAJORVERSION   0x04
-#define MINORVERSION   0x79
-#define INTEGERVERSION "4.79" // for RetroAchievements
+#define MINORVERSION   0x80
+#define INTEGERVERSION "4.80" // for RetroAchievements
 
 #include <jni.h>
 
@@ -145,6 +145,7 @@ typedef unsigned char  ASCREEN;
 #define HOMERUNPOS            456
 #define KOTONOHAPOS           458
 #define WINDWORLDPOS          466
+#define BLOCKBUSTERPOS        475
 // Interton
 #define SHOOTOUTPOS           130
 #define SUPERINVPOS           131
@@ -256,9 +257,8 @@ typedef unsigned char  ASCREEN;
 #define AGGRESSORPOS1         450
 #define AGGRESSORPOS2         451
 // all
-#define KNOWNGAMES           (474 + 1)
+#define KNOWNGAMES           (479 + 1)
 
-#define OVERLAYS             (291 + 1)
 #define     ARCADIA_OVERLAY     0
 #define     ELEKTOR_OVERLAY     1
 #define    INTERTON_OVERLAY    15
@@ -268,6 +268,7 @@ typedef unsigned char  ASCREEN;
 #define     MALZAK2_OVERLAY   173
 #define LASERBATTLE_OVERLAY   197
 #define     GALAXIA_OVERLAY   231
+#define OVERLAYS             (295 + 1)
 
 #define NUMKEYS                28 // counting from 1 (last array index is NUMKEYS-1)
 

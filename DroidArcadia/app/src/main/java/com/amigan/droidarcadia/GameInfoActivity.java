@@ -348,13 +348,15 @@ public class GameInfoActivity extends Activity
         case 60 + 37: img = ResourcesCompat.getDrawable(getResources(), R.drawable.box_49              , null); break;
         case 60 + 38: img = ResourcesCompat.getDrawable(getResources(), R.drawable.box_50              , null); break;
         case 60 + 39: img = ResourcesCompat.getDrawable(getResources(), R.drawable.box_51              , null); break;
+        case 60 + 40: img = ResourcesCompat.getDrawable(getResources(), R.drawable.box_52              , null); break;
+        case 60 + 41: img = ResourcesCompat.getDrawable(getResources(), R.drawable.box_53              , null); break;
 
         // ELEKTOR
-        case 60 + 40 + 0: img = ResourcesCompat.getDrawable(getResources(), R.drawable.box_essrecord   , null); break;
-        case 60 + 40 + 1: img = ResourcesCompat.getDrawable(getResources(), R.drawable.box_esstape     , null); break;
-        case 60 + 40 + 2: img = ResourcesCompat.getDrawable(getResources(), R.drawable.box_book        , null); break;
-        case 60 + 40 + 3: img = ResourcesCompat.getDrawable(getResources(), R.drawable.box_hocosoft    , null); break;
-        case 60 + 40 + 4: img = ResourcesCompat.getDrawable(getResources(), R.drawable.box_hobbymodule , null); break;
+        case 60 + 42 + 0: img = ResourcesCompat.getDrawable(getResources(), R.drawable.box_essrecord   , null); break;
+        case 60 + 42 + 1: img = ResourcesCompat.getDrawable(getResources(), R.drawable.box_esstape     , null); break;
+        case 60 + 42 + 2: img = ResourcesCompat.getDrawable(getResources(), R.drawable.box_book        , null); break;
+        case 60 + 42 + 3: img = ResourcesCompat.getDrawable(getResources(), R.drawable.box_hocosoft    , null); break;
+        case 60 + 42 + 4: img = ResourcesCompat.getDrawable(getResources(), R.drawable.box_hobbymodule , null); break;
 
         // all
         default:          img = null;

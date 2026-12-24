@@ -2712,6 +2712,8 @@ EXPORT void patchrom(void)
         case A_GOLFPOS2:
         case A_GOLFODPOS:
             memory[ 0xDC1] = trainer_time          ? 0x00 : 0x01; // ADDI,r0 1             -> ADDI,r0 0
+        acase BLOCKBUSTERPOS:
+            memory[ 0x7E0] = trainer_lives         ? 0x00 : 0x01; // SUBI,r0 1             -> SUBI,r0 0
         acase BREAKAWAYPOS:
             memory[ 0x356] = trainer_lives         ? 0x00 : 0xFF; // ADDI,r0 $FF           -> ADDI,r0 0
         acase BREAKOUTPOS:
@@ -4808,7 +4810,10 @@ JNIEXPORT jint JNICALL Java_com_amigan_droidarcadia_GameInfoActivity_getbox(JNIE
     acase MOLEPOS:           rc = ARCADIABOXES + 37;
     acase GRIDPOS:           rc = ARCADIABOXES + 38;
     acase TOMBPOS:           rc = ARCADIABOXES + 39;
-
+    acase 477:
+    case  478:               rc = ARCADIABOXES + 40;
+    acase 479:               rc = ARCADIABOXES + 41;
+    
     // Elektor
     acase 255:   // Keyboard Painting aka Play with the PVI               ESS-003-1
     case  256:   // Clock                                                 ESS-003-2

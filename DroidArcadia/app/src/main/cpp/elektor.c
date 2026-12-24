@@ -353,7 +353,7 @@ E_LINEOUT4, E_LINEOUT5, E_LINEOUT6, E_LINEOUT7  // $1DFC..$1DFF
         if (mirror_r[address] >= 0x1D80 && mirror_r[address] <= 0x1DBF)
         {   mirror_r[address] = mirrors_input[mirror_r[address] - 0x1D80];
         }
-        if (mirror_w[address] >= 0x1DC0 && mirror_r[address] <= 0x1DFF)
+        if (mirror_w[address] >= 0x1DC0 && mirror_w[address] <= 0x1DFF)
         {   mirror_w[address] = mirrors_output[mirror_w[address] - 0x1DC0];
     }   }
 

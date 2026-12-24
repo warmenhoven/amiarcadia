@@ -1,13 +1,9 @@
 // INCLUDES---------------------------------------------------------------
 
 #include "ibm.h"
-
 #include <commctrl.h>
 #include <richedit.h>
-
 #include "resource.h"
-
-typedef unsigned char bool;
 #include "RA_Interface.h"
 
 #include <stdio.h>
@@ -176,8 +172,7 @@ IMPORT       FLAG                      axes[2],
                                        resetdisabled,
                                        quitting,
                                        SampleOpened[SAMPLES];                                       
-IMPORT       TEXT                      fn_game[MAX_PATH + 1], // the entire pathname (path and file)
-                                       gtempstring[256 + 1],
+IMPORT       TEXT                      gtempstring[1024],
                                        sprad[16][5 + 1],
                                        spritename[SPRITENAMELENGTH],
                                        titlebartext[MAX_PATH + TITLEBARTEXTLENGTH];
@@ -3261,8 +3256,7 @@ MODULE INT_PTR CALLBACK OutputDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LP
           | WS_VISIBLE
           | WS_EX_LEFT
           | ES_MULTILINE
-          | ES_READONLY
-          | WS_EX_CLIENTEDGE,
+          | ES_READONLY,
             10,
             10,
             650,

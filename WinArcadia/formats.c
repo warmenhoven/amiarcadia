@@ -8,8 +8,6 @@
     #include <io.h>
     #include <fcntl.h>
     #include <sys/stat.h>
-
-    typedef unsigned char bool;
     #include "RA_Interface.h"
 #endif
 
@@ -100,8 +98,6 @@ typedef struct
 
 EXPORT FLAG                     midiplaying[GUESTCHANNELS];
 EXPORT TEXT                     fn_oldgame[MAX_PATH + 1] = "", // complete pathname
-                                fn_project[MAX_PATH + 1] = "", // complete pathname
-                                fn_screenshot[MAX_PATH + 1],   // complete pathname
                                 ProjectBuffer[PROJECTSIZE];
 EXPORT UBYTE                    smusnote[GUESTCHANNELS],
                                 smusplaying[GUESTCHANNELS],
@@ -134,8 +130,7 @@ EXPORT FILE                    *ANIMHandle      = NULL,
                                *SMUSTrackHandle[GUESTCHANNELS],
                                *TapeHandle      = NULL;
 #ifdef WIN32
-    EXPORT TEXT                 file_bkgrnd[MAX_PATH + 1],
-                                path_bkgrnd[MAX_PATH + 1];
+    EXPORT TEXT                 file_bkgrnd[MAX_PATH + 1];
 #endif
 
 EXPORT const struct VolumeStruct volume_3to16[8] = {
@@ -208,14 +203,9 @@ IMPORT double                   samplewhere_f;
 IMPORT FLAG                     tr_underline[8];
 IMPORT TEXT                     autotext[GAMEINFOLINES][80 + 1],
                                 file_game[MAX_PATH + 1],
-                                fn_game[MAX_PATH + 1], // the entire pathname (path and file)
                                 fn_save[MAX_PATH + 1],
                                 fn_tape[4][MAX_PATH + 1],
                                 letters[8 + 1],
-                                path_games[MAX_PATH + 1],
-                                path_projects[MAX_PATH + 1],
-                                path_screenshots[MAX_PATH + 1],
-                                path_tapes[MAX_PATH + 1],
                                 tr_digits[8 + 1];
 IMPORT UBYTE                    banked,
                                 blank,
@@ -246,6 +236,7 @@ IMPORT struct HostMachineStruct hostmachines[MACHINES];
 IMPORT struct KindStruct        filekind[KINDS];
 IMPORT struct MachineStruct     machines[MACHINES];
 IMPORT struct MemMapInfoStruct  memmapinfo[MEMMAPS];
+IMPORT struct PathStruct        paths[PATHS];
 IMPORT struct PrinterStruct     printer[2];
 IMPORT struct SampleStruct      samp[SAMPLES];
 IMPORT const TEXT               arcadia_chars[64 + 1],
@@ -257,7 +248,6 @@ IMPORT const TEXT               arcadia_chars[64 + 1],
 #ifdef WIN32
     IMPORT int                  CatalogPtr, // APTR doesn't work
                                 cheevos;
-    IMPORT TEXT                 fn_bkgrnd[MAX_PATH + 1];
     IMPORT UBYTE                SilenceBuffer16[MAXSAMPLERATE * 2];
 #endif
 
@@ -768,24 +758,24 @@ PERSIST UBYTE anim_header[12] =
 
     if (wantasl)
     {   if (game)
-        {   strcpy((char*) fn_screenshot, (const char*) file_game);
+        {   strcpy((char*) paths[PATHS_SCREENSHOTS].filename, (const char*) file_game);
         } else
-        {   fn_screenshot[0] = EOS;
+        {   paths[PATHS_SCREENSHOTS].filename[0] = EOS;
         }
-        fixextension(filekind[kind].extension[0], (STRPTR) fn_screenshot, TRUE, ""); // so we have extension in ASL requester
+        fixextension(filekind[kind].extension[0], (STRPTR) paths[PATHS_SCREENSHOTS].filename, TRUE, ""); // so we have extension in ASL requester
         if (asl
         (   filekind[kind].hail,
             filekind[kind].pattern,
             TRUE,
-            (STRPTR) path_screenshots,
-            (STRPTR) fn_screenshot, // this fortunately doesn't contain the path right now
-            (STRPTR) fn_screenshot
+            (STRPTR) paths[PATHS_SCREENSHOTS].path,
+            (STRPTR) paths[PATHS_SCREENSHOTS].filename, // this fortunately doesn't contain the path right now
+            (STRPTR) paths[PATHS_SCREENSHOTS].filename
         ) != EXIT_SUCCESS)
         {   return;
         }
-        fixextension(filekind[kind].extension[0], (STRPTR) fn_screenshot, TRUE, ""); // so we have extension even if user overtypes it in ASL requester
+        fixextension(filekind[kind].extension[0], (STRPTR) paths[PATHS_SCREENSHOTS].filename, TRUE, ""); // so we have extension even if user overtypes it in ASL requester
 #ifdef SETPATHS
-        break_pathname((STRPTR) fn_screenshot, (STRPTR) path_screenshots, NULL);
+        break_pathname((STRPTR) paths[PATHS_SCREENSHOTS].filename, (STRPTR) paths[PATHS_SCREENSHOTS].path, NULL);
 #endif
     }
 
@@ -817,7 +807,7 @@ PERSIST UBYTE anim_header[12] =
     if (clip)
     {   clip_open(TRUE);
     } else
-    {   if (!(TheLocalHandle = fopen((const char*) fn_screenshot, "wb")))
+    {   if (!(TheLocalHandle = fopen((const char*) paths[PATHS_SCREENSHOTS].filename, "wb")))
         {   beep();
             return;
     }   }
@@ -1392,7 +1382,7 @@ PERSIST UBYTE anim_header[12] =
     }
 
 #ifdef AMIGA
-    writeicon(kind, (STRPTR) fn_screenshot);
+    writeicon(kind, (STRPTR) paths[PATHS_SCREENSHOTS].filename);
 #endif
 }
 
@@ -1945,7 +1935,7 @@ EXPORT void finalize_anim(FILE* filehandle)
 
     if (esvxfile && bitrate == 8) // because probably only 8SVX (not 16SV) are supported in ANIMs
     {   ok = FALSE;
-        strcpy((char*) fn_save, (const char*) fn_game);
+        strcpy((char*) fn_save, (const char*) paths[PATHS_GAMES].filename);
         fixextension(filekind[KIND_8SVX].extension[0], (STRPTR) fn_save, TRUE, "");
         esvxsize = getsize((STRPTR) fn_save);
         if (esvxsize && (ESVXBuffer = malloc(esvxsize)))
@@ -1957,7 +1947,7 @@ EXPORT void finalize_anim(FILE* filehandle)
             }
             if (ok)
             {   ok = FALSE;
-                strcpy((char*) fn_save, (const char*) fn_game);
+                strcpy((char*) fn_save, (const char*) paths[PATHS_GAMES].filename);
                 fixextension(filekind[KIND_IFFANIM].extension[0], (STRPTR) fn_save, TRUE, "");
                 animsize = getsize((STRPTR) fn_save);
                 if (animsize && (ANIMBuffer = malloc(animsize)))
@@ -2584,7 +2574,7 @@ MODULE void combine(int kind, ULONG smallest)
                 goto DONE;
     }   }   }
 
-    strcpy((char*) fn_save, (const char*) fn_game);
+    strcpy((char*) fn_save, (const char*) paths[PATHS_GAMES].filename);
     if (bitrate == 16 && kind == KIND_8SVX)
     {   fixextension(filekind[KIND_16SV].extension[0], (STRPTR) fn_save, TRUE, "");
     } else
@@ -2701,7 +2691,7 @@ DONE:
     }   }
 
 #ifdef AMIGA
-    writeicon(kind, (STRPTR) fn_game);
+    writeicon(kind, (STRPTR) paths[PATHS_GAMES].filename);
 #endif
 }
 
@@ -3002,7 +2992,7 @@ EXPORT void create_papertape(int whichunit)
     (   filekind[KIND_PAP].hail,
         filekind[KIND_PAP].pattern,
         TRUE,
-        (STRPTR) path_tapes,
+        (STRPTR) paths[PATHS_TAPES].path,
         (STRPTR) fn_tape[2 + whichunit], // this fortunately doesn't contain the path right now
         (STRPTR) fn_tape[2 + whichunit]
     ) != EXIT_SUCCESS)
@@ -3010,7 +3000,7 @@ EXPORT void create_papertape(int whichunit)
     }
     fixextension(filekind[KIND_PAP].extension[0], (STRPTR) fn_tape[2 + whichunit], TRUE, ""); // so we have extension even if user overtypes it in ASL requester
 #ifdef SETPATHS
-    break_pathname((STRPTR) fn_tape[2 + whichunit], (STRPTR) path_tapes, NULL);
+    break_pathname((STRPTR) fn_tape[2 + whichunit], (STRPTR) paths[PATHS_TAPES].path, NULL);
 #endif
 
     if (!(PapertapeHandle[whichunit] = fopen((const char*) fn_tape[2 + whichunit], "wb+")))
@@ -3039,7 +3029,7 @@ EXPORT void create_tape(void)
     (   filekind[tapekind].hail,
         filekind[tapekind].pattern,
         TRUE,
-        (STRPTR) path_tapes,
+        (STRPTR) paths[PATHS_TAPES].path,
         (STRPTR) fn_tape[0], // this fortunately doesn't contain the path right now
         (STRPTR) fn_tape[0]
     ) != EXIT_SUCCESS)
@@ -3047,7 +3037,7 @@ EXPORT void create_tape(void)
     }
     fixextension(filekind[tapekind].extension[0], (STRPTR) fn_tape[0], TRUE, ""); // so we have extension even if user overtypes it in ASL requester
 #ifdef SETPATHS
-    break_pathname((STRPTR) fn_tape[0], (STRPTR) path_tapes, NULL);
+    break_pathname((STRPTR) fn_tape[0], (STRPTR) paths[PATHS_TAPES].path, NULL);
 #endif
 
     if (!(TapeHandle = fopen((const char*) fn_tape[0], "wb+")))
@@ -3115,7 +3105,7 @@ EXPORT FLAG load_papertape(FLAG wantasl, int whichunit)
             "#?",
 #endif
             FALSE,
-            (STRPTR) path_tapes,    // starting directory
+            (STRPTR) paths[PATHS_TAPES].path, // starting directory
 #ifdef WIN32
             fn_tape[2 + whichunit], // starting filename
 #endif
@@ -3131,7 +3121,7 @@ EXPORT FLAG load_papertape(FLAG wantasl, int whichunit)
         {   return FALSE;
         }
 #ifdef SETPATHS
-        break_pathname((STRPTR) fn_tape[2 + whichunit], (STRPTR) path_tapes, NULL);
+        break_pathname((STRPTR) fn_tape[2 + whichunit], (STRPTR) paths[PATHS_TAPES].path, NULL);
 #endif
     }
 
@@ -3184,9 +3174,9 @@ EXPORT FLAG load_tape(FLAG wantasl)
             "#?.(IFF|8SVX|8SV|AIFF|AIF|WAV)",
 #endif
             FALSE,
-            (STRPTR) path_tapes,  // starting directory
+            (STRPTR) paths[PATHS_TAPES].path, // starting directory
 #ifdef WIN32
-            fn_tape[0],           // starting filename
+            fn_tape[0], // starting filename
 #endif
 #ifdef AMIGA
     #ifdef __amigaos4__
@@ -3195,12 +3185,12 @@ EXPORT FLAG load_tape(FLAG wantasl)
             (STRPTR) FilePart((const char* ) fn_tape[0]), // starting filename
     #endif
 #endif
-            (STRPTR) fn_tape[0]   // where to store complete result pathname
+            (STRPTR) fn_tape[0] // where to store complete result pathname
         ) != EXIT_SUCCESS)
         {   return FALSE;
         }
 #ifdef SETPATHS
-        break_pathname((STRPTR) fn_tape[0], (STRPTR) path_tapes, NULL);
+        break_pathname((STRPTR) fn_tape[0], (STRPTR) paths[PATHS_TAPES].path, NULL);
 #endif
     }
 
@@ -3658,7 +3648,7 @@ PERSIST UBYTE MIDIHeader[14] =
 
     // assert(midifile);
 
-    strcpy((char*) fn_save, (const char*) fn_game);
+    strcpy((char*) fn_save, (const char*) paths[PATHS_GAMES].filename);
     fixextension(filekind[KIND_MIDI].extension[0], (STRPTR) fn_save, TRUE, "");
     length = (int) strlen((const char*) fn_save);
     MIDIHeader[11] = 0;
@@ -3693,7 +3683,7 @@ EXPORT void finalize_midi(void)
     // assert(midifile);
     // assert(MIDIHandle);
 
-    strcpy((char*) fn_save, (const char*) fn_game);
+    strcpy((char*) fn_save, (const char*) paths[PATHS_GAMES].filename);
     fixextension(filekind[KIND_MIDI].extension[0], (STRPTR) fn_save, TRUE, "");
     length = (int) strlen((const char*) fn_save);
 
@@ -3751,7 +3741,7 @@ PERSIST UBYTE SMUSHeader[24] =
 
     // assert(smusfile);
 
-    strcpy((char*) fn_save, (const char*) fn_game);
+    strcpy((char*) fn_save, (const char*) paths[PATHS_GAMES].filename);
     fixextension(filekind[KIND_SMUS].extension[0], (STRPTR) fn_save, TRUE, "");
     length = (int) strlen((const char*) fn_save);
 
@@ -3823,7 +3813,7 @@ EXPORT void finalize_smus(void)
 #endif
     }   }   }
 
-    strcpy((char*) fn_save, (const char*) fn_game);
+    strcpy((char*) fn_save, (const char*) paths[PATHS_GAMES].filename);
     fixextension(filekind[KIND_SMUS].extension[0], (STRPTR) fn_save, TRUE, "");
     length = (int) strlen((const char*) fn_save);
 
@@ -4058,42 +4048,42 @@ PERSIST UBYTE prtbmp_header[78] =
     else
     {   if (wantasl)
         {   if (game)
-            {   strcpy((char*) fn_screenshot, (const char*) file_game);
+            {   strcpy((char*) paths[PATHS_SCREENSHOTS].filename, (const char*) file_game);
             } else
-            {   fn_screenshot[0] = EOS;
+            {   paths[PATHS_SCREENSHOTS].filename[0] = EOS;
             }
-            fixextension(filekind[kind].extension[0], (STRPTR) fn_screenshot, TRUE, ""); // so we have extension in ASL requester
+            fixextension(filekind[kind].extension[0], (STRPTR) paths[PATHS_SCREENSHOTS].filename, TRUE, ""); // so we have extension in ASL requester
             if (asl
             (   filekind[kind].hail,
                 filekind[kind].pattern,
                 TRUE,
-                (STRPTR) path_screenshots,
-                (STRPTR) fn_screenshot, // this fortunately doesn't contain the path right now
-                (STRPTR) fn_screenshot
+                (STRPTR) paths[PATHS_SCREENSHOTS].path,
+                (STRPTR) paths[PATHS_SCREENSHOTS].filename, // this fortunately doesn't contain the path right now
+                (STRPTR) paths[PATHS_SCREENSHOTS].filename
             ) != EXIT_SUCCESS)
             {   return;
             }
-            fixextension(filekind[kind].extension[0], (STRPTR) fn_screenshot, TRUE, ""); // so we have extension even if user overtypes it in ASL requester
+            fixextension(filekind[kind].extension[0], (STRPTR) paths[PATHS_SCREENSHOTS].filename, TRUE, ""); // so we have extension even if user overtypes it in ASL requester
 #ifdef SETPATHS
-            break_pathname((STRPTR) fn_screenshot, (STRPTR) path_screenshots, NULL);
+            break_pathname((STRPTR) paths[PATHS_SCREENSHOTS].filename, (STRPTR) paths[PATHS_SCREENSHOTS].path, NULL);
 #endif
         } else
         {   if (game)
-            {   strcpy(fn_screenshot, file_game);
+            {   strcpy(paths[PATHS_SCREENSHOTS].filename, file_game);
             } else
             {   if (machine == TWIN)
-                {   if (whichprinter == 0) strcpy(fn_screenshot, "LPT1");
-                    else                   strcpy(fn_screenshot, "LPT2");
+                {   if (whichprinter == 0) strcpy(paths[PATHS_SCREENSHOTS].filename, "LPT1");
+                    else                   strcpy(paths[PATHS_SCREENSHOTS].filename, "LPT2");
                 } else
-                {                          strcpy(fn_screenshot, "Printer");
+                {                          strcpy(paths[PATHS_SCREENSHOTS].filename, "Printer");
             }   }
             suffix[0] = '-';
             sprintf(&suffix[1], "%d", printer[whichprinter].page);
-            fixextension(filekind[kind].extension[0], fn_screenshot, TRUE, suffix);
+            fixextension(filekind[kind].extension[0], paths[PATHS_SCREENSHOTS].filename, TRUE, suffix);
             cd_screenshots();
         }
 
-        if (!(TheLocalHandle = fopen((const char*) fn_screenshot, "wb")))
+        if (!(TheLocalHandle = fopen((const char*) paths[PATHS_SCREENSHOTS].filename, "wb")))
         {   beep();
             if (!wantasl)
             {   cd_progdir();
@@ -4200,7 +4190,7 @@ PERSIST UBYTE prtbmp_header[78] =
         // TheLocalHandle = NULL;
 
 #ifdef VERBOSE
-        zprintf(TEXTPEN_VERBOSE, "Saved page %d of printer %d graphics as \"%s\".\n", printer[whichprinter].page, whichprinter, fn_screenshot);
+        zprintf(TEXTPEN_VERBOSE, "Saved page %d of printer %d graphics as \"%s\".\n", printer[whichprinter].page, whichprinter, paths[PATHS_SCREENSHOTS].filename);
 #endif
 
         if (!wantasl)
@@ -4556,59 +4546,59 @@ DONE:
     } else
     {   if (wantasl)
         {   if (game)
-            {   strcpy((char*) fn_project, (const char*) fn_game);
+            {   strcpy((char*) paths[PATHS_PROJECTS].filename, (const char*) paths[PATHS_GAMES].filename);
             } else
-            {   fn_project[0] = EOS;
+            {   paths[PATHS_PROJECTS].filename[0] = EOS;
             }
-            fixextension(filekind[KIND_ASCII].extension[0], (STRPTR) fn_project, TRUE, ""); // so we have extension in ASL requester
+            fixextension(filekind[KIND_ASCII].extension[0], (STRPTR) paths[PATHS_PROJECTS].filename, TRUE, ""); // so we have extension in ASL requester
             if (asl
             (   filekind[KIND_ASCII].hail,
                 filekind[KIND_ASCII].pattern,
                 TRUE,
-                (STRPTR) path_projects,
-                (STRPTR) fn_project, // this fortunately doesn't contain the path right now
-                (STRPTR) fn_project
+                (STRPTR) paths[PATHS_PROJECTS].path,
+                (STRPTR) paths[PATHS_PROJECTS].filename, // this fortunately doesn't contain the path right now
+                (STRPTR) paths[PATHS_PROJECTS].filename
             ) != EXIT_SUCCESS)
             {   return;
             }
-            fixextension(filekind[KIND_ASCII].extension[0], (STRPTR) fn_project, TRUE, ""); // so we have extension even if user overtypes it in ASL requester
+            fixextension(filekind[KIND_ASCII].extension[0], (STRPTR) paths[PATHS_PROJECTS].filename, TRUE, ""); // so we have extension even if user overtypes it in ASL requester
 #ifdef SETPATHS
-            break_pathname((STRPTR) fn_project, (STRPTR) path_projects, NULL);
+            break_pathname((STRPTR) paths[PATHS_PROJECTS].filename, (STRPTR) paths[PATHS_PROJECTS].path, NULL);
 #endif
-            if (!((TheLocalHandle = fopen((const char*) fn_project, "wt"))))
+            if (!((TheLocalHandle = fopen((const char*) paths[PATHS_PROJECTS].filename, "wt"))))
             {   say("Can't open file for output!");
                 return;
         }   }
         else
         {   if (game)
-            {   strcpy(fn_project, file_game);
+            {   strcpy(paths[PATHS_PROJECTS].filename, file_game);
             } else
             {   if (machine == TWIN)
-                {   if (whichprinter == 0) strcpy(fn_project, "LPT1");
-                    else                   strcpy(fn_project, "LPT2");
+                {   if (whichprinter == 0) strcpy(paths[PATHS_PROJECTS].filename, "LPT1");
+                    else                   strcpy(paths[PATHS_PROJECTS].filename, "LPT2");
                 } else
-                {                          strcpy(fn_project, "Printer");
+                {                          strcpy(paths[PATHS_PROJECTS].filename, "Printer");
             }   }
-            fixextension(filekind[KIND_ASCII].extension[0], fn_project, TRUE, "");
+            fixextension(filekind[KIND_ASCII].extension[0], paths[PATHS_PROJECTS].filename, TRUE, "");
             cd_projects();
             if (printer[whichprinter].page == 1)
-            {   if (!((TheLocalHandle = fopen((const char*) fn_project, "wb"))))
+            {   if (!((TheLocalHandle = fopen((const char*) paths[PATHS_PROJECTS].filename, "wb"))))
                 {   say("Can't open file for output!");
                     cd_progdir();
                     return;
                 }
 #ifdef VERBOSE
-                zprintf(TEXTPEN_VERBOSE, "Opened \"%s\" for overwriting.\n", fn_project);
+                zprintf(TEXTPEN_VERBOSE, "Opened \"%s\" for overwriting.\n", paths[PATHS_PROJECTS].filename);
 #endif
             }
             else
-            {   if (!((TheLocalHandle = fopen((const char*) fn_project, "ab"))))
+            {   if (!((TheLocalHandle = fopen((const char*) paths[PATHS_PROJECTS].filename, "ab"))))
                 {   say("Can't open file for appending!");
                     cd_progdir();
                     return;
                 }
 #ifdef VERBOSE
-                zprintf(TEXTPEN_VERBOSE, "Opened \"%s\" for appending.\n", fn_project);
+                zprintf(TEXTPEN_VERBOSE, "Opened \"%s\" for appending.\n", paths[PATHS_PROJECTS].filename);
 #endif
         }   }
 
@@ -4618,9 +4608,9 @@ DONE:
 
 #ifdef VERBOSE
         if (partial)
-        {   zprintf(TEXTPEN_VERBOSE, "Saved partial page %d of printer %d text as \"%s\".\n", printer[whichprinter].page, whichprinter, fn_project);
+        {   zprintf(TEXTPEN_VERBOSE, "Saved partial page %d of printer %d text as \"%s\".\n", printer[whichprinter].page, whichprinter, paths[PATHS_PROJECTS].filename);
         } else
-        {   zprintf(TEXTPEN_VERBOSE, "Saved full page %d of printer %d text as \"%s\".\n", printer[whichprinter].page, whichprinter, fn_project);
+        {   zprintf(TEXTPEN_VERBOSE, "Saved full page %d of printer %d text as \"%s\".\n", printer[whichprinter].page, whichprinter, paths[PATHS_PROJECTS].filename);
         }
 #endif
 
@@ -4632,28 +4622,28 @@ EXPORT void saveasmscrnshot(void)
 {   int i, j;
 
     if (game)
-    {   strcpy((char*) fn_project, (const char*) file_game);
+    {   strcpy((char*) paths[PATHS_PROJECTS].filename, (const char*) file_game);
     } else
-    {   fn_project[0] = EOS;
+    {   paths[PATHS_PROJECTS].filename[0] = EOS;
     }
-    fixextension(filekind[KIND_ASM].extension[0], (STRPTR) fn_project, TRUE, ""); // so we have extension in ASL requester
+    fixextension(filekind[KIND_ASM].extension[0], (STRPTR) paths[PATHS_PROJECTS].filename, TRUE, ""); // so we have extension in ASL requester
     if (asl
     (   filekind[KIND_ASM].hail,
         filekind[KIND_ASM].pattern,
         TRUE,
-        (STRPTR) path_projects,
-        (STRPTR) fn_project, // this fortunately doesn't contain the path right now
-        (STRPTR) fn_project
+        (STRPTR) paths[PATHS_PROJECTS].path,
+        (STRPTR) paths[PATHS_PROJECTS].filename, // this fortunately doesn't contain the path right now
+        (STRPTR) paths[PATHS_PROJECTS].filename
     ) != EXIT_SUCCESS)
     {   return;
     }
-    fixextension(filekind[KIND_ASM].extension[0], (STRPTR) fn_project, TRUE, ""); // so we have extension even if user overtypes it in ASL requester
+    fixextension(filekind[KIND_ASM].extension[0], (STRPTR) paths[PATHS_PROJECTS].filename, TRUE, ""); // so we have extension even if user overtypes it in ASL requester
 #ifdef SETPATHS
-    break_pathname((STRPTR) fn_project, (STRPTR) path_projects, NULL);
+    break_pathname((STRPTR) paths[PATHS_PROJECTS].filename, (STRPTR) paths[PATHS_PROJECTS].path, NULL);
 #endif
 
     // assert(!DisHandle);
-    if (!(DisHandle = fopen((const char*) fn_project, "wb")))
+    if (!(DisHandle = fopen((const char*) paths[PATHS_PROJECTS].filename, "wb")))
     {   beep();
         return;
     }
@@ -4727,7 +4717,7 @@ EXPORT void saveasmscrnshot(void)
     DisHandle = NULL;
 
 #ifdef AMIGA
-    writeicon(KIND_ASM, (STRPTR) fn_project);
+    writeicon(KIND_ASM, (STRPTR) paths[PATHS_PROJECTS].filename);
 #endif
 }
 
@@ -5126,10 +5116,10 @@ EXPORT void project_save(int kind)
     {   return;
     }
 
-    if (recmode == RECMODE_PLAY && kind == KIND_COR && (MacroHandle = fopen((const char*) fn_game, "wb")))
+    if (recmode == RECMODE_PLAY && kind == KIND_COR && (MacroHandle = fopen((const char*) paths[PATHS_GAMES].filename, "wb")))
     {   DISCARD fwrite(IOBuffer, offset, 1, MacroHandle);
 #ifdef VERBOSE
-        zprintf(TEXTPEN_VERBOSE, "Wrote file %s, offset is %d...\n", fn_game, offset);
+        zprintf(TEXTPEN_VERBOSE, "Wrote file %s, offset is %d...\n", paths[PATHS_GAMES].filename, offset);
 #endif
         recmode = RECMODE_RECORD;
         update_toolbar();
@@ -5142,24 +5132,24 @@ EXPORT void project_save(int kind)
     {   macro_stop();
     }
 
-    strcpy((char*) fn_oldgame, (const char*) fn_game);
-    fixextension(filekind[kind].extension[0], (STRPTR) fn_game, TRUE, "");
-    break_pathname((STRPTR) fn_game, (STRPTR) path_games, (STRPTR) file_game);
+    strcpy((char*) fn_oldgame, (const char*) paths[PATHS_GAMES].filename);
+    fixextension(filekind[kind].extension[0], (STRPTR) paths[PATHS_GAMES].filename, TRUE, "");
+    break_pathname((STRPTR) paths[PATHS_GAMES].filename, (STRPTR) paths[PATHS_GAMES].path, (STRPTR) file_game);
     if (asl
     (   filekind[kind].hail,
         filekind[kind].pattern,
         TRUE,
-        (STRPTR) path_games,
+        (STRPTR) paths[PATHS_GAMES].path,
         (STRPTR) file_game,
-        (STRPTR) fn_game
+        (STRPTR) paths[PATHS_GAMES].filename
     ) != EXIT_SUCCESS)
     {   updatesmlgad(GADPOS_RECORD, 0, TRUE);
         updatesmlgad(GADPOS_PLAY,   0, TRUE);
         updatesmlgad(GADPOS_STOP,   0, TRUE);
         return;
     }
-    fixextension(filekind[kind].extension[0], (STRPTR) fn_game, FALSE, "");
-    break_pathname((STRPTR) fn_game, (STRPTR) path_games, (STRPTR) file_game);
+    fixextension(filekind[kind].extension[0], (STRPTR) paths[PATHS_GAMES].filename, FALSE, "");
+    break_pathname((STRPTR) paths[PATHS_GAMES].filename, (STRPTR) paths[PATHS_GAMES].path, (STRPTR) file_game);
     engine_save(kind, TRUE);
     add_recent();
 
@@ -5202,7 +5192,7 @@ EXPORT void engine_save(int kind, FLAG updatetitle)
 
     serialize_cos(); // bytes 4+
 
-    if ((TheLocalHandle = fopen((const char*) fn_game, "wb")))
+    if ((TheLocalHandle = fopen((const char*) paths[PATHS_GAMES].filename, "wb")))
     {   DISCARD fwrite(IOBuffer, (size_t) offset, 1, TheLocalHandle);
         DISCARD fclose(TheLocalHandle);
         // TheLocalHandle = NULL;
@@ -5214,14 +5204,14 @@ EXPORT void engine_save(int kind, FLAG updatetitle)
     free_iobuffer();
 
 #ifdef AMIGA
-    writeicon(kind, (STRPTR) fn_game);
+    writeicon(kind, (STRPTR) paths[PATHS_GAMES].filename);
 #endif
 
     game = TRUE;
 
     if (kind != KIND_COR)
     {   if (recmode == RECMODE_RECORD)
-        {   strcpy((char*) fn_game, (const char*) fn_oldgame);
+        {   strcpy((char*) paths[PATHS_GAMES].filename, (const char*) fn_oldgame);
         }
         if (updatetitle)
         {   settitle();
@@ -5229,7 +5219,7 @@ EXPORT void engine_save(int kind, FLAG updatetitle)
         return;
     }
 
-    if (!(MacroHandle = fopen((const char*) fn_game, "a+b")))
+    if (!(MacroHandle = fopen((const char*) paths[PATHS_GAMES].filename, "a+b")))
     {   beep();
         return;
     }
@@ -5243,9 +5233,9 @@ EXPORT void engine_save(int kind, FLAG updatetitle)
     if (cheevos)
     {
 #ifdef LOGCHEEVOS
-        zprintf(TEXTPEN_VERBOSE, "RA_OnSaveState(%s)\n", fn_game);
+        zprintf(TEXTPEN_VERBOSE, "RA_OnSaveState(%s)\n", paths[PATHS_GAMES].filename);
 #endif
-        RA_OnSaveState(fn_game);
+        RA_OnSaveState(paths[PATHS_GAMES].filename);
     }
 #endif
 }
@@ -5328,7 +5318,7 @@ EXPORT int load_bmp(const char* thefilename)
 
     fclose(file);
 
-    break_pathname((STRPTR) fn_bkgrnd, (STRPTR) path_bkgrnd, (STRPTR) file_bkgrnd);
+    break_pathname((STRPTR) paths[PATHS_BKGRNDS].filename, (STRPTR) paths[PATHS_BKGRNDS].path, (STRPTR) file_bkgrnd);
 
     return 0;
 }
@@ -5372,20 +5362,20 @@ EXPORT void macro_start(void)
             }
             PSGBuffer[16] = 0xFF;
 
-            strcpy((char*) fn_save, (const char*) fn_game);
+            strcpy((char*) fn_save, (const char*) paths[PATHS_GAMES].filename);
             fixextension(filekind[KIND_PSG].extension[0], (STRPTR) fn_save, TRUE, "-1");
             if ((PSGHandle[0] = fopen((const char*) fn_save, "wb")))
             {   DISCARD fwrite(PSGBuffer, 17, 1, PSGHandle[0]);
             }
 
-            strcpy((char*) fn_save, (const char*) fn_game);
+            strcpy((char*) fn_save, (const char*) paths[PATHS_GAMES].filename);
             fixextension(filekind[KIND_PSG].extension[0], (STRPTR) fn_save, TRUE, "-2");
             if ((PSGHandle[1] = fopen((const char*) fn_save, "wb")))
             {   DISCARD fwrite(PSGBuffer, 17, 1, PSGHandle[1]);
         }   }
 
         if (ymfile)
-        {   strcpy((char*) fn_save, (const char*) fn_game);
+        {   strcpy((char*) fn_save, (const char*) paths[PATHS_GAMES].filename);
             fixextension(filekind[KIND_YM].extension[0],  (STRPTR) fn_save, TRUE, "-1");
             if ((YMHandle[0] = fopen((const char*) fn_save, "w+b")))
             {   DISCARD fwrite(YMHeader,                                                                              34, 1, YMHandle[0]); // header
@@ -5397,7 +5387,7 @@ EXPORT void macro_start(void)
 
             datastart = ftell(YMHandle[0]); // this will be the same for both YM files
 
-            strcpy((char*) fn_save, (const char*) fn_game);
+            strcpy((char*) fn_save, (const char*) paths[PATHS_GAMES].filename);
             fixextension(filekind[KIND_YM].extension[0],  (STRPTR) fn_save, TRUE, "-2");
             if ((YMHandle[1] = fopen((const char*) fn_save, "w+b")))
             {   DISCARD fwrite(YMHeader,                                                                              34, 1, YMHandle[1]); // header
@@ -5418,30 +5408,30 @@ EXPORT void macro_start(void)
     }
 
     if (mnganims || apnganims || gifanims || iffanims)
-    {   strcpy((char*) fn_oldscreenshot, (const char*) fn_screenshot);
+    {   strcpy((char*) fn_oldscreenshot, (const char*) paths[PATHS_SCREENSHOTS].filename);
     }
     if (mnganims)
-    {   strcpy((char*) fn_screenshot, (const char*) fn_game);
-        fixextension(filekind[KIND_MNG].extension[0], (STRPTR) fn_screenshot, TRUE, "");
+    {   strcpy((char*) paths[PATHS_SCREENSHOTS].filename, (const char*) paths[PATHS_GAMES].filename);
+        fixextension(filekind[KIND_MNG].extension[0], (STRPTR) paths[PATHS_SCREENSHOTS].filename, TRUE, "");
         savescreenshot(KIND_MNG, FALSE, FALSE, TRUE);
     }
     if (apnganims)
-    {   strcpy((char*) fn_screenshot, (const char*) fn_game);
-        fixextension(filekind[KIND_PNG].extension[0], (STRPTR) fn_screenshot, TRUE, "");
+    {   strcpy((char*) paths[PATHS_SCREENSHOTS].filename, (const char*) paths[PATHS_GAMES].filename);
+        fixextension(filekind[KIND_PNG].extension[0], (STRPTR) paths[PATHS_SCREENSHOTS].filename, TRUE, "");
         savescreenshot(KIND_PNG, FALSE, FALSE, TRUE);
     }
     if (gifanims)
-    {   strcpy((char*) fn_screenshot, (const char*) fn_game);
-        fixextension(filekind[KIND_GIF].extension[0], (STRPTR) fn_screenshot, TRUE, "");
+    {   strcpy((char*) paths[PATHS_SCREENSHOTS].filename, (const char*) paths[PATHS_GAMES].filename);
+        fixextension(filekind[KIND_GIF].extension[0], (STRPTR) paths[PATHS_SCREENSHOTS].filename, TRUE, "");
         savescreenshot(KIND_GIF, FALSE, FALSE, TRUE);
     }
     if (iffanims)
-    {   strcpy((char*) fn_screenshot, (const char*) fn_game);
-        fixextension(filekind[KIND_IFFANIM].extension[0], (STRPTR) fn_screenshot, TRUE, "");
+    {   strcpy((char*) paths[PATHS_SCREENSHOTS].filename, (const char*) paths[PATHS_GAMES].filename);
+        fixextension(filekind[KIND_IFFANIM].extension[0], (STRPTR) paths[PATHS_SCREENSHOTS].filename, TRUE, "");
         savescreenshot(KIND_IFFANIM, FALSE, FALSE, TRUE);
     }
     if (mnganims || apnganims || gifanims || iffanims)
-    {   strcpy((char*) fn_screenshot, (const char*) fn_oldscreenshot);
+    {   strcpy((char*) paths[PATHS_SCREENSHOTS].filename, (const char*) fn_oldscreenshot);
 }   }
 
 MODULE void set_volume(int guestvolume)

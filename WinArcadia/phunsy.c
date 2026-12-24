@@ -79,8 +79,7 @@ IMPORT       UBYTE                    digitleds[DIGITLEDS],
                                       vdu_fgc,
                                       vdu_bgc;
 IMPORT       TEXT                     file_game[MAX_PATH + 1],
-                                      fn_tape[4][MAX_PATH + 1],
-                                      path_tapes[MAX_PATH + 1];
+                                      fn_tape[4][MAX_PATH + 1];
 IMPORT       UBYTE*                   IOBuffer;
 IMPORT       ASCREEN                  screen[BOXWIDTH][BOXHEIGHT];
 IMPORT       UWORD                    iar,
@@ -125,6 +124,7 @@ IMPORT       struct KeyTableStruct    keytable[NUMKEYS];
 IMPORT       struct KindStruct        filekind[KINDS];
 IMPORT const struct KnownStruct       known[KNOWNGAMES];
 IMPORT       struct MachineStruct     machines[MACHINES];
+IMPORT       struct PathStruct        paths[PATHS];
 IMPORT const TEXT                     led_chars[128 + 1];
 IMPORT const struct CodeCommentStruct codecomment[];
 
@@ -1160,7 +1160,7 @@ EXPORT void create_mdcr(void)
     (   filekind[KIND_MDCR].hail,
         filekind[KIND_MDCR].pattern,
         TRUE,
-        (STRPTR) path_tapes,
+        (STRPTR) paths[PATHS_TAPES].path,
         (STRPTR) fn_tape[1], // this fortunately doesn't contain the path right now
         (STRPTR) fn_tape[1]
     ) != EXIT_SUCCESS)
@@ -1168,7 +1168,7 @@ EXPORT void create_mdcr(void)
     }
     fixextension(filekind[KIND_MDCR].extension[0], (STRPTR) fn_tape[1], TRUE, ""); // so we have extension even if user overtypes it in ASL requester
 #ifdef SETPATHS
-    break_pathname((STRPTR) fn_tape[1], (STRPTR) path_tapes, NULL);
+    break_pathname((STRPTR) fn_tape[1], (STRPTR) paths[PATHS_TAPES].path, NULL);
 #endif
 
     if (!(MDCRHandle = fopen((const char*) fn_tape[1], "wb+")))
@@ -1209,9 +1209,9 @@ EXPORT FLAG insert_mdcr(FLAG wantasl)
             "#?.MDCR",
 #endif
             FALSE,
-            (STRPTR) path_tapes,  // starting directory
+            (STRPTR) paths[PATHS_TAPES].path, // starting directory
 #ifdef WIN32
-            fn_tape[1],           // starting filename
+            fn_tape[1], // starting filename
 #endif
 #ifdef AMIGA
     #ifdef __amigaos4__
@@ -1225,7 +1225,7 @@ EXPORT FLAG insert_mdcr(FLAG wantasl)
         {   return FALSE;
         }
 #ifdef SETPATHS
-        break_pathname((STRPTR) fn_tape[1], (STRPTR) path_tapes, NULL);
+        break_pathname((STRPTR) fn_tape[1], (STRPTR) paths[PATHS_TAPES].path, NULL);
 #endif
     }
 

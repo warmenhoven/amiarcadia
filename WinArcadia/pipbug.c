@@ -207,10 +207,7 @@ IMPORT       struct PrinterStruct printer[2];
 IMPORT       struct SubWindowStruct subwin[SUBWINDOWS];
 IMPORT       TEXT                 asciiname_long[259][9 + 1],
                                   asciiname_short[259][3 + 1],
-                                  fn_game[MAX_PATH + 1],
-                                  fn_project[MAX_PATH + 1], // complete pathname of the ASCII file
-                                  gtempstring[256 + 1],
-                                  path_projects[MAX_PATH + 1],
+                                  gtempstring[1024],
                                   ProjectBuffer[PROJECTSIZE],
                                   thequeue[QUEUESIZE];
 IMPORT const TEXT                 led_chars[128 + 1];

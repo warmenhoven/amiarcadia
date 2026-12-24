@@ -5,7 +5,6 @@
     #define EXEC_TYPES_H
     #include "resource.h"
     #include <commctrl.h>
-    typedef unsigned char bool;
     #include "RA_Interface.h"
 #endif
 
@@ -85,7 +84,7 @@ EXPORT FLAG    paperreaderenabled,
 EXPORT TEXT    controltip[5][64 + 1],
                fn_tape[4][MAX_PATH + 1] = { "", "", "" },
                groupsep                 = ',',
-               gtempstring[256 + 1],
+               gtempstring[1024],
                papertapetitlestring[40 + MAX_PATH + 1],
                sprad[16][5 + 1],
                spritename[SPRITENAMELENGTH],
@@ -304,12 +303,8 @@ IMPORT       TEXT                     asciiname_short[259][3 + 1],
                                       asciiname_long[259][9 + 1],
                                       file_game[MAX_PATH + 1],
                                       fn_asm[MAX_PATH + 1],
-                                      fn_game[MAX_PATH + 1],
                                       MemoryStr[MEMGADGETS][2 + 1],
                                       olduserinput[HISTORYLINES][MAX_PATH + 80 + 1],
-                                      path_disks[MAX_PATH + 1],
-                                      path_games[MAX_PATH + 1],
-                                      path_projects[MAX_PATH + 1],
                                       thequeue[QUEUESIZE],
                                       userinput[MAX_PATH + 80 + 1];
 IMPORT       STRPTR                   colournames[GUESTCOLOURS + 1];
@@ -329,6 +324,7 @@ IMPORT       struct KeyNameStruct     keyname[SCANCODES];
 IMPORT       struct MachineStruct     machines[MACHINES];
 IMPORT       struct MemMapInfoStruct  memmapinfo[MEMMAPS];
 IMPORT       struct OpcodeStruct      opcodes_2650[2][256];
+IMPORT       struct PathStruct        paths[PATHS];
 IMPORT       struct RTCStruct         rtc;
 IMPORT       struct SubWindowStruct   subwin[SUBWINDOWS];
 IMPORT       struct VariantStruct     variantinfo[VARIANTS];
@@ -800,26 +796,26 @@ EXPORT int engine_load(FLAG silent)
     FILE* TheLocalHandle /* = NULL */ ; // LocalHandle is a variable of winbase.h
 
 #ifdef VERBOSE
-    zprintf(TEXTPEN_VERBOSE, "Engine is attempting to load \"%s\"...\n", fn_game);
+    zprintf(TEXTPEN_VERBOSE, "Engine is attempting to load \"%s\"...\n", paths[PATHS_GAMES].filename);
 #endif
 
-    if (IsZip((STRPTR) fn_game))
-    {   if (!loadzip((STRPTR) fn_game, FALSE, silent))
+    if (IsZip((STRPTR) paths[PATHS_GAMES].filename))
+    {   if (!loadzip((STRPTR) paths[PATHS_GAMES].filename, FALSE, silent))
         {   return 0;
         }
         filesize = ZIPBufferSize;
         IOBuffer = (UBYTE*) ZIPBufferPtr;
     } else
-    {   filesize = (int) getsize((STRPTR) fn_game);
+    {   filesize = (int) getsize((STRPTR) paths[PATHS_GAMES].filename);
         alloc_iobuffer((ULONG) filesize); // should check return code
         // assert(IOBuffer);
-        if (!(TheLocalHandle = fopen((char*) fn_game, "rb"))) // just cast for lint
+        if (!(TheLocalHandle = fopen((char*) paths[PATHS_GAMES].filename, "rb"))) // just cast for lint
         {   if (!silent)
             {   sprintf
                 (   (char*) gtempstring,
                     "%s \"%s\"!\n\n",
                     LLL(MSG_ERROR_CANTLOAD, "Can't load"),
-                    fn_game
+                    paths[PATHS_GAMES].filename
                 ); // maybe say "Can't open \"%s\" for reading!\n\n" instead
                 say(gtempstring);
             }
@@ -877,7 +873,7 @@ EXPORT int engine_load(FLAG silent)
     reopen_subwindows();
 
 #ifdef VERBOSE
-    zprintf(TEXTPEN_VERBOSE, "Engine has successfully loaded \"%s\".\n", fn_game);
+    zprintf(TEXTPEN_VERBOSE, "Engine has successfully loaded \"%s\".\n", paths[PATHS_GAMES].filename);
 #endif
 
     return 1; // success
@@ -896,6 +892,7 @@ EXPORT void update_monitor(FLAG force)
     update_gameinfo(force);
 }
 
+// The passed size doesn't include the terminator.
 EXPORT void zstrncpy(char* to, const char* from, size_t n)
 {   DISCARD strncpy(to, from, n);
     to[n] = EOS;
@@ -2843,7 +2840,7 @@ EXPORT void update_disk(int whichdrive)
         (   filekind[thekind].hail,
             filekind[thekind].pattern,
             TRUE,
-            (STRPTR) path_disks,
+            (STRPTR) paths[PATHS_DISKS].path,
             (STRPTR) drive[whichdrive].fn_disk, // this fortunately doesn't contain the path right now
             (STRPTR) drive[whichdrive].fn_disk
         ) != EXIT_SUCCESS)
@@ -2852,8 +2849,8 @@ EXPORT void update_disk(int whichdrive)
         }
         fixextension(filekind[thekind].extension[0], (STRPTR) drive[whichdrive].fn_disk, TRUE, ""); // so we have extension even if user overtypes it in ASL requester
 /* #ifdef SETPATHS
-        break_pathname(drive[whichdrive].fn_disk, path_disks, NULL);
-        audit(FALSE); // assuming path_disks == path_games
+        break_pathname(drive[whichdrive].fn_disk, paths[PATHS_DISKS].path, NULL);
+        audit(FALSE); // assuming paths[PATHS_DISKS].path == paths[PATHS_GAMES].path
 #endif */
     } else
     {   fixextension(filekind[thekind].extension[0], (STRPTR) drive[whichdrive].fn_disk, TRUE, ""); // so eg. .TWIN changes to .IMG
@@ -4175,17 +4172,17 @@ EXPORT void play_bell(int kind)
 EXPORT void set_filename(void)
 {   switch (memmap)
     {
-    case  MEMMAP_ASTROWARS:                          changefilepart((STRPTR) fn_game, (STRPTR) path_games, (STRPTR) file_game, "AstroWars.cos");
-    acase MEMMAP_GALAXIA:                            changefilepart((STRPTR) fn_game, (STRPTR) path_games, (STRPTR) file_game, "Galaxia.cos");
-    acase MEMMAP_LASERBATTLE:                        changefilepart((STRPTR) fn_game, (STRPTR) path_games, (STRPTR) file_game, "LaserBattle.cos");
-    acase MEMMAP_LAZARIAN:                           changefilepart((STRPTR) fn_game, (STRPTR) path_games, (STRPTR) file_game, "Lazarian.cos");
-    acase MEMMAP_MALZAK1:                            changefilepart((STRPTR) fn_game, (STRPTR) path_games, (STRPTR) file_game, "Malzak1.cos");
-    acase MEMMAP_MALZAK2:                            changefilepart((STRPTR) fn_game, (STRPTR) path_games, (STRPTR) file_game, "Malzak2.cos");
-    acase MEMMAP_8550:        if (pong_machine == 0) changefilepart((STRPTR) fn_game, (STRPTR) path_games, (STRPTR) file_game, "AY-3-8500.cos");
-                              else                   changefilepart((STRPTR) fn_game, (STRPTR) path_games, (STRPTR) file_game, "AY-3-8550.cos");
-    acase MEMMAP_8600:                               changefilepart((STRPTR) fn_game, (STRPTR) path_games, (STRPTR) file_game, "AY-3-8600.cos");
-    acase MEMMAP_TYPERIGHT:                          changefilepart((STRPTR) fn_game, (STRPTR) path_games, (STRPTR) file_game, "Type-right.cos");
-    adefault:                                        changefilepart((STRPTR) fn_game, (STRPTR) path_games, (STRPTR) file_game, "");
+    case  MEMMAP_ASTROWARS:                          changefilepart((STRPTR) paths[PATHS_GAMES].filename, (STRPTR) paths[PATHS_GAMES].path, (STRPTR) file_game, "AstroWars.cos");
+    acase MEMMAP_GALAXIA:                            changefilepart((STRPTR) paths[PATHS_GAMES].filename, (STRPTR) paths[PATHS_GAMES].path, (STRPTR) file_game, "Galaxia.cos");
+    acase MEMMAP_LASERBATTLE:                        changefilepart((STRPTR) paths[PATHS_GAMES].filename, (STRPTR) paths[PATHS_GAMES].path, (STRPTR) file_game, "LaserBattle.cos");
+    acase MEMMAP_LAZARIAN:                           changefilepart((STRPTR) paths[PATHS_GAMES].filename, (STRPTR) paths[PATHS_GAMES].path, (STRPTR) file_game, "Lazarian.cos");
+    acase MEMMAP_MALZAK1:                            changefilepart((STRPTR) paths[PATHS_GAMES].filename, (STRPTR) paths[PATHS_GAMES].path, (STRPTR) file_game, "Malzak1.cos");
+    acase MEMMAP_MALZAK2:                            changefilepart((STRPTR) paths[PATHS_GAMES].filename, (STRPTR) paths[PATHS_GAMES].path, (STRPTR) file_game, "Malzak2.cos");
+    acase MEMMAP_8550:        if (pong_machine == 0) changefilepart((STRPTR) paths[PATHS_GAMES].filename, (STRPTR) paths[PATHS_GAMES].path, (STRPTR) file_game, "AY-3-8500.cos");
+                              else                   changefilepart((STRPTR) paths[PATHS_GAMES].filename, (STRPTR) paths[PATHS_GAMES].path, (STRPTR) file_game, "AY-3-8550.cos");
+    acase MEMMAP_8600:                               changefilepart((STRPTR) paths[PATHS_GAMES].filename, (STRPTR) paths[PATHS_GAMES].path, (STRPTR) file_game, "AY-3-8600.cos");
+    acase MEMMAP_TYPERIGHT:                          changefilepart((STRPTR) paths[PATHS_GAMES].filename, (STRPTR) paths[PATHS_GAMES].path, (STRPTR) file_game, "Type-right.cos");
+    adefault:                                        changefilepart((STRPTR) paths[PATHS_GAMES].filename, (STRPTR) paths[PATHS_GAMES].path, (STRPTR) file_game, "");
 }   }
 
 EXPORT void expect_cpu(int expected)

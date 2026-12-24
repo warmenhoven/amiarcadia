@@ -40,18 +40,17 @@
 #define CD2650_FD1771_DATA     0x83
 #define CD2650_FD1771_CONTROL  0x84 // bit 6 is INTREQ
 
-// MODULE VARIABLES-------------------------------------------------------
+/* MODULE VARIABLES-------------------------------------------------------
 
-MODULE       int                  usedsize;
+(None)
 
-// IMPORTED VARIABLES-----------------------------------------------------
+IMPORTED VARIABLES----------------------------------------------------- */
 
 IMPORT       FLAG                 capslock,
                                   inframe,
                                   multimode,
                                   yank;
-IMPORT       TEXT                 gtempstring[256 + 1],
-                                  path_disks[MAX_PATH + 1];
+IMPORT       TEXT                 gtempstring[1024];
 IMPORT       ASCREEN              screen[BOXWIDTH][BOXHEIGHT];
 IMPORT       UBYTE                cosversion,
                                   drivestatus,
@@ -117,6 +116,7 @@ IMPORT       FILE*                    MacroHandle;
 IMPORT       MEMFLAG                  memflags[ALLTOKENS];
 IMPORT       struct DriveStruct       drive[DRIVES_MAX];
 IMPORT       struct MachineStruct     machines[MACHINES];
+IMPORT       struct PathStruct        paths[PATHS];
 IMPORT       struct PrinterStruct     printer[2];
 IMPORT       struct RTCStruct         rtc;
 IMPORT       struct SubWindowStruct   subwin[SUBWINDOWS];
@@ -1355,7 +1355,7 @@ EXPORT void cd2650_dir_disk(FLAG quiet, int whichdrive)
         );
     }
 
-    usedsize = 0;
+    drive[whichdrive].usedbytes = 0;
     for (i = 0; i < 64; i++)
     {   if (drive[whichdrive].contents[i * 64] == EOS)
         {   drive[whichdrive].filename[i][0] = EOS;
@@ -1384,7 +1384,7 @@ EXPORT void cd2650_dir_disk(FLAG quiet, int whichdrive)
             {   thesize = 0;
             } else
             {   thesize = (endblock - startblock + 1) * CD2650_BLOCKSIZE;
-                usedsize += thesize; // will be too much if the same blocks are used by multiple files
+                drive[whichdrive].usedbytes += thesize; // will be too much if the same blocks are used by multiple files
                 for (j = startblock; j <= endblock; j++)
                 {   if (drive[whichdrive].bam[j] == BAM_FREE)
                     {   drive[whichdrive].bam[j] = BAM_FILE;
@@ -1495,6 +1495,7 @@ EXPORT void cd2650_dir_disk(FLAG quiet, int whichdrive)
                     );
     }   }   }   }
 
+    drive[whichdrive].freebytes = CD2650_DISKSIZE - drive[whichdrive].usedbytes - (18 * CD2650_BLOCKSIZE);
     if (!quiet)
     {   if (verbosedisk)
         {   zprintf
@@ -1545,9 +1546,9 @@ EXPORT void cd2650_dir_disk(FLAG quiet, int whichdrive)
             "%5d bytes reserved for file list.\n" \
             "%5d bytes free.\n" \
             "%5d bytes total.\n\n",
-            usedsize,
+            drive[whichdrive].usedbytes,
             18 * CD2650_BLOCKSIZE,
-            CD2650_DISKSIZE - usedsize - (18 * CD2650_BLOCKSIZE),
+            drive[whichdrive].freebytes,
             CD2650_DISKSIZE
         );
     }
@@ -1573,7 +1574,7 @@ EXPORT FLAG cd2650_load_disk(FLAG wantasl, int whichdrive)
             "#?.RAW",
 #endif
             FALSE,
-            (STRPTR) path_disks,  // starting directory
+            (STRPTR) paths[PATHS_DISKS].path,  // starting directory
 #ifdef WIN32
             drive[whichdrive].fn_disk,     // starting filename
 #endif
@@ -1590,7 +1591,7 @@ EXPORT FLAG cd2650_load_disk(FLAG wantasl, int whichdrive)
             return FALSE;
         }
 #ifdef SETPATHS
-        break_pathname((STRPTR) drive[whichdrive].fn_disk, (STRPTR) path_disks, NULL);
+        break_pathname((STRPTR) drive[whichdrive].fn_disk, (STRPTR) paths[PATHS_DISKS].path, NULL);
 #endif
     }
 
@@ -1632,6 +1633,8 @@ EXPORT FLAG cd2650_extract_file(int whichfile)
 {   int   startblock, endblock,
           startbyte,  endbyte;
     FILE* TheLocalHandle;
+
+    // assert(drive[debugdrive].inserted);
 
     sprintf((char*) gtempstring, "%s.%s", drive[debugdrive].filename[whichfile], drive[debugdrive].fileext[whichfile]);
     startblock = (drive[debugdrive].contents[(whichfile * 64) + 28] * CD2650_SECTORS) // track
@@ -2193,69 +2196,85 @@ EXPORT void cd2650_serialize_cos(void)
 
 EXPORT void cd2650_inject_file(STRPTR thefilename)
 {   int   contiguous,
-          i, j,
+          i,
           startblock = 0, // initialized to avoid a spurious SAS/C warning
           endblock,
-          thelength,
+          thelength[3],
           thesize,
+          wheredot,
           whichfile;
     TEXT  filepart[8 + 1],
           extpart[4 + 1];
     FILE* TheLocalHandle /* = NULL */ ;
 
-    cd_projects();
+    thelength[0] = (int) strlen(thefilename);
+    // assert(thelength[0] >= 1);
+    if (thelength[0] > 13)
+    {   zprintf(TEXTPEN_CLIOUTPUT, LLL(MSG_FILENAMEISTOOLONG, "Filename is too long!\n\n"));
+        return;
+    }
 
-    for (i = 0; i < 8; i++)
-    {   if (thefilename[i] == '.' || thefilename[i] == EOS)
-        {   goto DONE1;
-        }
-        if
-        (   (thefilename[i] >= '0' && thefilename[i] <= '9')
-         || (thefilename[i] >= 'A' && thefilename[i] <= 'Z')
-         || (thefilename[i] >= 'a' && thefilename[i] <= 'z')
+    wheredot = -1;
+    for (i = 0; i < thelength[0]; i++)
+    {   if (thefilename[i] == '.')
+        {   if (wheredot != -1)
+            {   zprintf(TEXTPEN_CLIOUTPUT, "Multiple dots found!\n\n");
+                return;
+            } else
+            {   wheredot = i;
+    }   }   }
+    if (wheredot == 0 || wheredot > 8)
+    {   zprintf(TEXTPEN_CLIOUTPUT, LLL(MSG_FILENAMEISTOOLONG, "Dot is in wrong position!\n\n"));
+        return;
+    }
+
+    if (wheredot == -1)
+    {   strcpy(filepart, thefilename);
+        extpart[0] = EOS;
+        thelength[1] = thelength[0];
+        thelength[2] = 0;
+    } else
+    {   thelength[2] = thelength[0] - wheredot - 1;
+        if (thelength[2] > 4)
+        {   zprintf(TEXTPEN_CLIOUTPUT, LLL(MSG_EXTENSIONISTOOLONG, "Extension is too long!\n\n"));
+            return;
+        } // implied else
+        thelength[1] = wheredot;
+        zstrncpy(filepart, thefilename, thelength[1]);
+        zstrncpy(extpart, &thefilename[thelength[1] + 1], thelength[2]);
+    }
+
+    for (i = 0; i < thelength[1]; i++)
+    {   if
+        (   (filepart[i] >= '0' && filepart[i] <= '9')
+         || (filepart[i] >= 'A' && filepart[i] <= 'Z')
+         || (filepart[i] >= 'a' && filepart[i] <= 'z')
         )
         {   ; // OK
         } else
-        {   zprintf(TEXTPEN_CLIOUTPUT, LLL(MSG_ILLEGALFILENAME, "Illegal character '%c' in filename!\n\n"), thefilename[i]);
-            goto END;
+        {   zprintf(TEXTPEN_CLIOUTPUT, LLL(MSG_ILLEGALFILENAME, "Illegal character '%c' in filename!\n\n"), filepart[i]);
+            return;
     }   }
-    if (thefilename[8] != '.' && thefilename[8] != EOS)
-    {   zprintf(TEXTPEN_CLIOUTPUT, LLL(MSG_FILENAMEISTOOLONG, "Filename is too long!\n\n"));
-        goto END;
+    for (i = 0; i < thelength[2]; i++)
+    {   if
+        (   (extpart[i] >= '0' && extpart[i] <= '9')
+         || (extpart[i] >= 'A' && extpart[i] <= 'Z')
+         || (extpart[i] >= 'a' && extpart[i] <= 'z')
+         ||  extpart[i] == '$'
+        )
+        {   ; // OK
+        } else
+        {   zprintf(TEXTPEN_CLIOUTPUT, LLL(MSG_ILLEGALEXTENSION, "Illegal character '%c' in extension!\n\n"), extpart[i]);
+            return;
+    }   }
+
+    cd_projects();
+
+    if (!Exists(thefilename))
+    {   zprintf(TEXTPEN_CLIOUTPUT, "File doesn't exist!\n");
     }
-
-DONE1:
-    zstrncpy(filepart, thefilename, i);
-
-    if (thefilename[i] == '.')
-    {   for (j = 1; j <= 4; j++)
-        {   if (thefilename[i + j] == EOS)
-            {   zstrncpy(extpart, &thefilename[i + 1], j);
-                goto DONE2;
-            }
-            if
-            (   (thefilename[i + j] >= '0' && thefilename[i + j] <= '9')
-             || (thefilename[i + j] >= 'A' && thefilename[i + j] <= 'Z')
-             || (thefilename[i + j] >= 'a' && thefilename[i + j] <= 'z')
-             ||  thefilename[i + j] == '$'
-            )
-            {   ; // OK
-            } else
-            {   zprintf(TEXTPEN_CLIOUTPUT, LLL(MSG_ILLEGALEXTENSION, "Illegal character '%c' in extension!\n\n"), thefilename[i + j]);
-                goto END;
-        }   }
-        if (thefilename[i + 4 + 1] != EOS)
-        {   zprintf(TEXTPEN_CLIOUTPUT, LLL(MSG_EXTENSIONISTOOLONG, "Extension is too long!\n\n"));
-            goto END;
-        }
-        zstrncpy(extpart, &thefilename[i + 1], j);
-    } else
-    {   extpart[0] = EOS;
-    }
-
-DONE2:
     thesize = getsize(thefilename);
-    if (thesize > CD2650_DISKSIZE - usedsize - (18 * CD2650_BLOCKSIZE))
+    if (thesize > drive[debugdrive].freebytes)
     {   zprintf(TEXTPEN_CLIOUTPUT, LLL(MSG_DISKISTOOFULL, "Disk is too full!\n\n"));
         goto END;
     }
@@ -2311,12 +2330,10 @@ DONE3:
     }
 
     memset(&drive[debugdrive].contents[whichfile * 64], 0, 64); // filename and extension in particular need clearing
-    thelength = (int) strlen(filepart);
-    for (i = 0; i < thelength; i++)
+    for (i = 0; i < thelength[1]; i++)
     {   drive[debugdrive].contents[(whichfile * 64)     + i] = toupper(filepart[i]);
     }
-    thelength = (int) strlen(extpart);
-    for (i = 0; i < thelength; i++)
+    for (i = 0; i < thelength[2]; i++)
     {   drive[debugdrive].contents[(whichfile * 64) + 8 + i] = toupper(extpart[i]);
     }
     drive[debugdrive].contents[(whichfile * 64) + 20] = 0; // public

@@ -22,7 +22,6 @@
 EXPORTED VARIABLES----------------------------------------------------- */
 
 EXPORT FLAG  preserve;
-EXPORT TEXT  temppath_games[MAX_PATH + 1];
 EXPORT WCHAR voicename[80 + 1]    = L"";
 EXPORT HWND  RedefineWindowPtr    = NULL;
 EXPORT TEXT  fujinethost[255 + 1] = "127.0.0.1";
@@ -117,8 +116,8 @@ EXPORT struct KindStruct filekind[KINDS] =
     "zip_ext",
     "ZIP archived Signetics-based game"
   },
-  { { ".aof", ".obj", NULL },
-    "Absolute Object Format (*.AOF, *.OBJ)\0*.AOF;*.OBJ\0All files (*.*)\0*.*\0",
+  { { ".aof", ".obj", ".pip" },
+    "Absolute Object Format (*.AOF, *.OBJ, *.PIP)\0*.AOF;*.OBJ;*.PIP\0All files (*.*)\0*.*\0",
     "aof_ext",
     "Signetics Absolute Object Format"
   },
@@ -270,18 +269,10 @@ IMPORT       FLAG                      aborting,
                                        win7,
                                        yank;
 IMPORT       TEXT                      bpnf_string[LABELLIMIT + 1],
-                                       fn_bkgrnd[MAX_PATH + 1],
                                        fromstr[5 + 1 + 1],
-                                       gtempstring[256 + 1],
+                                       gtempstring[1024],
                                        hostname[256 + 1],
                                        joyname[2][MAX_PATH],
-                                       path_bkgrnd[MAX_PATH + 1],
-                                       path_disks[MAX_PATH + 1],
-                                       path_games[MAX_PATH + 1],
-                                       path_projects[MAX_PATH + 1],
-                                       path_screenshots[MAX_PATH + 1],
-                                       path_scripts[MAX_PATH + 1],
-                                       path_tapes[MAX_PATH + 1],
                                        ProgName[MAX_PATH + 1],
                                        tostr[17 + 1 + 1];
 IMPORT       UBYTE                     button[2][8];
@@ -328,6 +319,7 @@ IMPORT       struct KeyNameStruct      keyname[SCANCODES];
 IMPORT       struct LangStruct         langs[LANGUAGES];
 IMPORT       struct MachineStruct      machines[MACHINES];
 IMPORT       struct MemMapInfoStruct   memmapinfo[MEMMAPS];
+IMPORT       struct PathStruct         paths[PATHS];
 IMPORT       struct SubWindowStruct    subwin[SUBWINDOWS];
 IMPORT       UBYTE*                    pixelubyte;
 IMPORT       ULONG*                    pixelulong;
@@ -346,12 +338,7 @@ IMPORT const struct TODStruct          tods[TIPSOFDAYS];
 MODULE       FLAG                      bpnf_ok,
                                        confirmed,
                                        pokeok;
-MODULE       TEXT                      temppath_disks[MAX_PATH + 1],
-                                       temppath_projects[MAX_PATH + 1],
-                                       temppath_screenshots[MAX_PATH + 1],
-                                       temppath_scripts[MAX_PATH + 1],
-                                       temppath_tapes[MAX_PATH + 1],
-                                       SysInfoName[MAX_PATH + 1];
+MODULE       TEXT                      SysInfoName[MAX_PATH + 1];
 MODULE       UBYTE                     tempbutton[2][8];
 MODULE       int                       gplayer,
                                        gwhichkey,
@@ -363,8 +350,7 @@ MODULE       int                       gplayer,
 MODULE       STRPTR                    editstring;
 MODULE       HWND                      ModalWindowPtr    = NULL;
 #ifdef WIN32
-    MODULE   TEXT                      tempfile_bkgrnd[MAX_PATH + 1],
-                                       temppath_bkgrnd[MAX_PATH + 1];
+    MODULE   TEXT                      tempfile_bkgrnd[MAX_PATH + 1];
 #endif
 
 MODULE const struct
@@ -580,7 +566,7 @@ EXPORT void say(STRPTR text)
     settitle();
 }
 EXPORT void saymessage(STRPTR text)
-{   TEXT hailstring[80 + 1];
+{   TEXT hailstring[80 + 1]; // some callers use saymessage(gtempstring); so hailstring[] must be separate
 
     sound_off(FALSE);
     modal = TRUE;
@@ -2440,7 +2426,8 @@ EXPORT void emu_paths(void)
 }
 
 MODULE INT_PTR CALLBACK PathsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPARAM lParam)
-{   PAINTSTRUCT localps;
+{   int         i;
+    PAINTSTRUCT localps;
 
     switch (Message)
     {
@@ -2467,20 +2454,12 @@ MODULE INT_PTR CALLBACK PathsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPA
         setdlgtext(hwnd, IDC_PATH_TAPESASL       , MSG_EDIT2      , "Edit...");
         setdlgtext(hwnd, IDC_PATH_BKGRNDASL      , MSG_EDIT2      , "Edit...");
 
-        strcpy(temppath_disks      , path_disks);
-        strcpy(temppath_games      , path_games);
-        strcpy(temppath_projects   , path_projects);
-        strcpy(temppath_screenshots, path_screenshots);
-        strcpy(temppath_scripts    , path_scripts);
-        strcpy(temppath_tapes      , path_tapes);
-        strcpy(tempfile_bkgrnd     , fn_bkgrnd);
-        DISCARD SetDlgItemText(hwnd, IDC_PATH_DISKS      , temppath_disks);
-        DISCARD SetDlgItemText(hwnd, IDC_PATH_GAMES      , temppath_games);
-        DISCARD SetDlgItemText(hwnd, IDC_PATH_PROJECTS   , temppath_projects);
-        DISCARD SetDlgItemText(hwnd, IDC_PATH_SCREENSHOTS, temppath_screenshots);
-        DISCARD SetDlgItemText(hwnd, IDC_PATH_SCRIPTS    , temppath_scripts);
-        DISCARD SetDlgItemText(hwnd, IDC_PATH_TAPES      , temppath_tapes);
-        DISCARD SetDlgItemText(hwnd, IDC_PATH_BKGRND     , tempfile_bkgrnd);
+        for (i = 0; i < PATHS - 1; i++)
+        {   strcpy(paths[i].temppath, paths[i].path);
+            DISCARD SetDlgItemText(hwnd, paths[i].gid, paths[i].temppath);
+        }
+        strcpy(paths[PATHS_BKGRNDS].temppath, paths[PATHS_BKGRNDS].filename);
+        DISCARD SetDlgItemText(hwnd, paths[PATHS_BKGRNDS].gid, paths[PATHS_BKGRNDS].temppath);
 
         ghost_resetpaths(hwnd);
 
@@ -2496,100 +2475,43 @@ MODULE INT_PTR CALLBACK PathsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPA
         switch (LOWORD(wParam))
         {
         case IDC_RESETPATHS:
-            DISCARD SetDlgItemText(hwnd, IDC_PATH_DISKS      , PATH_DISKS);
-            DISCARD SetDlgItemText(hwnd, IDC_PATH_GAMES      , PATH_GAMES);
-            DISCARD SetDlgItemText(hwnd, IDC_PATH_PROJECTS   , PATH_PROJECTS);
-            DISCARD SetDlgItemText(hwnd, IDC_PATH_SCREENSHOTS, PATH_SCREENSHOTS);
-            DISCARD SetDlgItemText(hwnd, IDC_PATH_SCRIPTS    , PATH_SCRIPTS);
-            DISCARD SetDlgItemText(hwnd, IDC_PATH_TAPES      , PATH_TAPES);
-            DISCARD SetDlgItemText(hwnd, IDC_PATH_BKGRND     , PATH_BKGRNDS);
+            for (i = 0; i < PATHS; i++)
+            {   DISCARD SetDlgItemText(hwnd, paths[i].gid, paths[i].defpath);
+            }
             EnableWindow(GetDlgItem(hwnd, IDC_RESETPATHS), FALSE);
-        acase IDC_PATH_DISKSASL:
-            if (zgetpath(temppath_disks))
-            {   DISCARD SetDlgItemText(hwnd, IDC_PATH_DISKS      , temppath_disks);
-            }
-        acase IDC_PATH_GAMESASL:
-            if (zgetpath(temppath_games))
-            {   DISCARD SetDlgItemText(hwnd, IDC_PATH_GAMES      , temppath_games);
-            }
-        acase IDC_PATH_PROJECTSASL:
-            if (zgetpath(temppath_projects))
-            {   DISCARD SetDlgItemText(hwnd, IDC_PATH_PROJECTS   , temppath_projects);
-            }
-        acase IDC_PATH_SCREENSHOTSASL:
-            if (zgetpath(temppath_screenshots))
-            {   DISCARD SetDlgItemText(hwnd, IDC_PATH_SCREENSHOTS, temppath_screenshots);
-            }
-        acase IDC_PATH_SCRIPTSASL:
-            if (zgetpath(temppath_scripts))
-            {   DISCARD SetDlgItemText(hwnd, IDC_PATH_SCRIPTS    , temppath_scripts);
-            }
-        acase IDC_PATH_TAPESASL:
-            if (zgetpath(temppath_tapes))
-            {   DISCARD SetDlgItemText(hwnd, IDC_PATH_TAPES      , temppath_tapes);
-            }
+        acase IDC_PATH_DISKSASL:       if (zgetpath(paths[PATHS_DISKS      ].temppath)) { DISCARD SetDlgItemText(hwnd, IDC_PATH_DISKS      , paths[PATHS_DISKS      ].temppath); }
+        acase IDC_PATH_GAMESASL:       if (zgetpath(paths[PATHS_GAMES      ].temppath)) { DISCARD SetDlgItemText(hwnd, IDC_PATH_GAMES      , paths[PATHS_GAMES      ].temppath); }
+        acase IDC_PATH_PROJECTSASL:    if (zgetpath(paths[PATHS_PROJECTS   ].temppath)) { DISCARD SetDlgItemText(hwnd, IDC_PATH_PROJECTS   , paths[PATHS_PROJECTS   ].temppath); }
+        acase IDC_PATH_SCREENSHOTSASL: if (zgetpath(paths[PATHS_SCREENSHOTS].temppath)) { DISCARD SetDlgItemText(hwnd, IDC_PATH_SCREENSHOTS, paths[PATHS_SCREENSHOTS].temppath); }
+        acase IDC_PATH_SCRIPTSASL:     if (zgetpath(paths[PATHS_SCRIPTS    ].temppath)) { DISCARD SetDlgItemText(hwnd, IDC_PATH_SCRIPTS    , paths[PATHS_SCRIPTS    ].temppath); }
+        acase IDC_PATH_TAPESASL:       if (zgetpath(paths[PATHS_TAPES      ].temppath)) { DISCARD SetDlgItemText(hwnd, IDC_PATH_TAPES      , paths[PATHS_TAPES      ].temppath); }
         acase IDC_PATH_BKGRNDASL:
             if (asl
             (   LLL(MSG_HAIL_BACKGROUND, "Choose Background Image"),
                 "Bitmap (*.BMP)\0*.BMP\0" \
                 "All Files (*.*)\0*.*\0",
                 FALSE,
-                (STRPTR) path_bkgrnd,    // starting directory
-                tempfile_bkgrnd,         // starting filename
-                (STRPTR) tempfile_bkgrnd // where to store complete result pathname
+                (STRPTR) paths[PATHS_BKGRNDS].path, // starting directory
+                tempfile_bkgrnd,                   // starting filename
+                (STRPTR) tempfile_bkgrnd           // where to store complete result pathname
             ) == EXIT_SUCCESS)
             {   DISCARD SetDlgItemText(hwnd, IDC_PATH_BKGRND, tempfile_bkgrnd);
             }
-        acase IDC_PATH_DISKSOPEN:
-            DISCARD ShellExecute(MainWindowPtr, "explore", temppath_disks      , NULL, NULL, SW_SHOWNORMAL);
-        acase IDC_PATH_GAMESOPEN:
-            DISCARD ShellExecute(MainWindowPtr, "explore", temppath_games      , NULL, NULL, SW_SHOWNORMAL);
-        acase IDC_PATH_PROJECTSOPEN:
-            DISCARD ShellExecute(MainWindowPtr, "explore", temppath_projects   , NULL, NULL, SW_SHOWNORMAL);
-        acase IDC_PATH_SCREENSHOTSOPEN:
-            DISCARD ShellExecute(MainWindowPtr, "explore", temppath_screenshots, NULL, NULL, SW_SHOWNORMAL);
-        acase IDC_PATH_SCRIPTSOPEN:
-            DISCARD ShellExecute(MainWindowPtr, "explore", temppath_scripts    , NULL, NULL, SW_SHOWNORMAL);
-        acase IDC_PATH_TAPESOPEN:
-            DISCARD ShellExecute(MainWindowPtr, "explore", temppath_tapes      , NULL, NULL, SW_SHOWNORMAL);
-        acase IDC_PATH_BKGRNDOPEN:
-            DISCARD ShellExecute(MainWindowPtr, "explore", temppath_bkgrnd     , NULL, NULL, SW_SHOWNORMAL);
-        acase IDC_PATH_DISKS:
-            if (HIWORD(wParam) == EN_UPDATE)
-            {   GetWindowText(GetDlgItem(hwnd, IDC_PATH_DISKS      ), temppath_disks      , MAX_PATH);
-                ghost_resetpaths(hwnd);
-            }
-        acase IDC_PATH_GAMES:
-            if (HIWORD(wParam) == EN_UPDATE)
-            {   GetWindowText(GetDlgItem(hwnd, IDC_PATH_GAMES      ), temppath_games      , MAX_PATH);
-                ghost_resetpaths(hwnd);
-            }
-        acase IDC_PATH_PROJECTS:
-            if (HIWORD(wParam) == EN_UPDATE)
-            {   GetWindowText(GetDlgItem(hwnd, IDC_PATH_PROJECTS   ), temppath_projects   , MAX_PATH);
-                ghost_resetpaths(hwnd);
-            }
-        acase IDC_PATH_SCREENSHOTS:
-            if (HIWORD(wParam) == EN_UPDATE)
-            {   GetWindowText(GetDlgItem(hwnd, IDC_PATH_SCREENSHOTS), temppath_screenshots, MAX_PATH);
-                ghost_resetpaths(hwnd);
-            }
-        acase IDC_PATH_SCRIPTS:
-            if (HIWORD(wParam) == EN_UPDATE)
-            {   GetWindowText(GetDlgItem(hwnd, IDC_PATH_SCRIPTS    ), temppath_scripts    , MAX_PATH);
-                ghost_resetpaths(hwnd);
-            }
-        acase IDC_PATH_TAPES:
-            if (HIWORD(wParam) == EN_UPDATE)
-            {   GetWindowText(GetDlgItem(hwnd, IDC_PATH_TAPES      ), temppath_tapes      , MAX_PATH);
-                ghost_resetpaths(hwnd);
-            }
-        acase IDC_PATH_BKGRND:
-            if (HIWORD(wParam) == EN_UPDATE)
-            {   GetWindowText(GetDlgItem(hwnd, IDC_PATH_BKGRND     ), tempfile_bkgrnd     , MAX_PATH);
-                ghost_resetpaths(hwnd);
-            }
-        acase IDOK:
+        acase IDC_PATH_DISKSOPEN:       DISCARD ShellExecute(MainWindowPtr, "explore", paths[PATHS_DISKS      ].temppath, NULL, NULL, SW_SHOWNORMAL);
+        acase IDC_PATH_GAMESOPEN:       DISCARD ShellExecute(MainWindowPtr, "explore", paths[PATHS_GAMES      ].temppath, NULL, NULL, SW_SHOWNORMAL);
+        acase IDC_PATH_PROJECTSOPEN:    DISCARD ShellExecute(MainWindowPtr, "explore", paths[PATHS_PROJECTS   ].temppath, NULL, NULL, SW_SHOWNORMAL);
+        acase IDC_PATH_SCREENSHOTSOPEN: DISCARD ShellExecute(MainWindowPtr, "explore", paths[PATHS_SCREENSHOTS].temppath, NULL, NULL, SW_SHOWNORMAL);
+        acase IDC_PATH_SCRIPTSOPEN:     DISCARD ShellExecute(MainWindowPtr, "explore", paths[PATHS_SCRIPTS    ].temppath, NULL, NULL, SW_SHOWNORMAL);
+        acase IDC_PATH_TAPESOPEN:       DISCARD ShellExecute(MainWindowPtr, "explore", paths[PATHS_TAPES      ].temppath, NULL, NULL, SW_SHOWNORMAL);
+        acase IDC_PATH_BKGRNDOPEN:      DISCARD ShellExecute(MainWindowPtr, "explore", paths[PATHS_BKGRNDS    ].temppath, NULL, NULL, SW_SHOWNORMAL);
+        acase IDC_PATH_DISKS:       if (HIWORD(wParam) == EN_UPDATE) { GetWindowText(GetDlgItem(hwnd, IDC_PATH_DISKS      ), paths[PATHS_DISKS      ].temppath, MAX_PATH); ghost_resetpaths(hwnd); }
+        acase IDC_PATH_GAMES:       if (HIWORD(wParam) == EN_UPDATE) { GetWindowText(GetDlgItem(hwnd, IDC_PATH_GAMES      ), paths[PATHS_GAMES      ].temppath, MAX_PATH); ghost_resetpaths(hwnd); }
+        acase IDC_PATH_PROJECTS:    if (HIWORD(wParam) == EN_UPDATE) { GetWindowText(GetDlgItem(hwnd, IDC_PATH_PROJECTS   ), paths[PATHS_PROJECTS   ].temppath, MAX_PATH); ghost_resetpaths(hwnd); }
+        acase IDC_PATH_SCREENSHOTS: if (HIWORD(wParam) == EN_UPDATE) { GetWindowText(GetDlgItem(hwnd, IDC_PATH_SCREENSHOTS), paths[PATHS_SCREENSHOTS].temppath, MAX_PATH); ghost_resetpaths(hwnd); }
+        acase IDC_PATH_SCRIPTS:     if (HIWORD(wParam) == EN_UPDATE) { GetWindowText(GetDlgItem(hwnd, IDC_PATH_SCRIPTS    ), paths[PATHS_SCRIPTS    ].temppath, MAX_PATH); ghost_resetpaths(hwnd); }
+        acase IDC_PATH_TAPES:       if (HIWORD(wParam) == EN_UPDATE) { GetWindowText(GetDlgItem(hwnd, IDC_PATH_TAPES      ), paths[PATHS_TAPES      ].temppath, MAX_PATH); ghost_resetpaths(hwnd); }
+        acase IDC_PATH_BKGRND:      if (HIWORD(wParam) == EN_UPDATE) { GetWindowText(GetDlgItem(hwnd, IDC_PATH_BKGRND     ), tempfile_bkgrnd                  , MAX_PATH); ghost_resetpaths(hwnd); }
+    acase IDOK:
         goto DONE;
         acase IDCANCEL:
             clearkybd();
@@ -2607,13 +2529,10 @@ MODULE INT_PTR CALLBACK PathsDlgProc(HWND hwnd, UINT Message, WPARAM wParam, LPA
     return FALSE;
 
 DONE:
-    GetWindowText(GetDlgItem(hwnd, IDC_PATH_DISKS      ), path_disks      , MAX_PATH);
-    GetWindowText(GetDlgItem(hwnd, IDC_PATH_GAMES      ), path_games      , MAX_PATH);
-    GetWindowText(GetDlgItem(hwnd, IDC_PATH_PROJECTS   ), path_projects   , MAX_PATH);
-    GetWindowText(GetDlgItem(hwnd, IDC_PATH_SCREENSHOTS), path_screenshots, MAX_PATH);
-    GetWindowText(GetDlgItem(hwnd, IDC_PATH_SCRIPTS    ), path_scripts    , MAX_PATH);
-    GetWindowText(GetDlgItem(hwnd, IDC_PATH_TAPES      ), path_tapes      , MAX_PATH);
-    GetWindowText(GetDlgItem(hwnd, IDC_PATH_BKGRND     ), fn_bkgrnd       , MAX_PATH);
+    for (i = 0; i < PATHS - 1; i++)
+    {   GetWindowText(GetDlgItem(hwnd, paths[i].gid), paths[i].path, MAX_PATH);
+    }
+    GetWindowText(GetDlgItem(hwnd, paths[PATHS_BKGRNDS].gid), paths[PATHS_BKGRNDS].filename, MAX_PATH);
     fix_paths();
     audit(FALSE);
 
@@ -2623,9 +2542,9 @@ DONE:
         pixelulong = NULL;
     }
 
-    break_pathname(fn_bkgrnd, path_bkgrnd, file_bkgrnd);
+    break_pathname(paths[PATHS_BKGRNDS].filename, paths[PATHS_BKGRNDS].path, file_bkgrnd);
     if (file_bkgrnd[0])
-    {   DISCARD load_bmp(fn_bkgrnd);
+    {   DISCARD load_bmp(paths[PATHS_BKGRNDS].filename);
     }
     make_stars();
     redrawscreen();
@@ -2669,19 +2588,18 @@ MODULE FLAG zgetpath(STRPTR buffer) // getpath() is reserved on Amiga
 }
 
 MODULE void ghost_resetpaths(HWND hwnd)
-{   if
-    (   !strcmp(temppath_disks      , PATH_DISKS)
-     && !strcmp(temppath_games      , PATH_GAMES)
-     && !strcmp(temppath_projects   , PATH_PROJECTS)
-     && !strcmp(temppath_screenshots, PATH_SCREENSHOTS)
-     && !strcmp(temppath_scripts    , PATH_SCRIPTS)
-     && !strcmp(temppath_tapes      , PATH_TAPES)
-     && !strcmp(temppath_bkgrnd     , PATH_BKGRNDS)
-     && tempfile_bkgrnd[0] == EOS
-    )
-    {   EnableWindow(GetDlgItem(hwnd, IDC_RESETPATHS), FALSE);
-    } else
+{   FLAG ok = TRUE;
+    int  i;
+
+    for (i = 0; i < PATHS; i++)
+    {   if (strcmp(paths[i].temppath, paths[i].defpath))
+        {   ok = FALSE;
+            break; // for speed
+    }   }
+    if (ok && tempfile_bkgrnd[0] == EOS)
     {   EnableWindow(GetDlgItem(hwnd, IDC_RESETPATHS), TRUE);
+    } else
+    {   EnableWindow(GetDlgItem(hwnd, IDC_RESETPATHS), FALSE);
 }   }
 
 EXPORT void rexx_input(void)

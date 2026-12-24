@@ -73,7 +73,7 @@ IMPORT int     console_start,
                recmode,
                sgc,
                whichkeyrect;
-IMPORT TEXT    gtempstring[256 + 1],
+IMPORT TEXT    gtempstring[1024],
                thequeue[QUEUESIZE];
 IMPORT FLAG    capslock,
                inframe;

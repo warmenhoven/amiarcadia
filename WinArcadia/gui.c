@@ -6,7 +6,6 @@
     #include "resource.h"
     #include <commctrl.h>
     #include <richedit.h>
-    typedef unsigned char bool;
     #include "RA_Interface.h"
 #endif
 
@@ -32,11 +31,9 @@
 
 #include "gui.h"
 
-// EXPORTED VARIABLES-----------------------------------------------------
+/* EXPORTED VARIABLES-----------------------------------------------------
 
-EXPORT TEXT fn_script[MAX_PATH + 1] = "";
-
-/* (See also gui.h)
+(See gui.h)
 
 IMPORTED VARIABLES----------------------------------------------------- */
 
@@ -45,9 +42,7 @@ IMPORT     FLAG                       d3d,
                                       rmb;
 IMPORT     TEXT                       autotext[GAMEINFOLINES][80 + 1],
                                       file_game[MAX_PATH + 1],
-                                      fn_game[MAX_PATH + 1],
                                       fn_oldgame[MAX_PATH + 1],
-                                      path_games[MAX_PATH + 1],
                                       recent[8][MAX_PATH + 1],
                                       userinput[MAX_PATH + 80 + 1];
 IMPORT     UBYTE                      memory[32768],
@@ -204,6 +199,7 @@ IMPORT       struct DriveStruct       drive[DRIVES_MAX];
 IMPORT const struct KnownStruct       known[KNOWNGAMES];
 IMPORT       struct MachineStruct     machines[MACHINES];
 IMPORT       struct MemMapInfoStruct  memmapinfo[MEMMAPS];
+IMPORT       struct PathStruct        paths[PATHS];
 IMPORT       struct SubWindowStruct   subwin[SUBWINDOWS];
 IMPORT       ASCREEN                  screen[BOXWIDTH][BOXHEIGHT];
 IMPORT       MEMFLAG                  memflags[ALLTOKENS];
@@ -228,6 +224,7 @@ IMPORT const UBYTE                    cd2650_chars_defbmp[96][10],
                                       MainWindowPtr,
                                       RichTextGadget;
     IMPORT       CHARFORMAT2          fgformat;
+    IMPORT       struct IDirectInput* lpdi;
 #endif
 #ifdef AMIGA
     IMPORT       FLAG                 broken_wi,
@@ -490,7 +487,7 @@ EXPORT void updatemenu(int which)
 #endif
     acase MENUITEM_REPEATREXX:
         ghost(which,
-            fn_script[0] == EOS
+            paths[PATHS_SCRIPTS].filename[0] == EOS
 #ifdef WIN32
          || (cheevos && RA_HardcoreModeIsActive())
 #endif
@@ -1869,7 +1866,7 @@ EXPORT void updatemenu(int which)
         tick(which, (int) analog);
 #ifdef WIN32
     acase MENUITEM_CALIBRATE:
-        ghost(which, !machines[machine].joystick); // eg. PIPBUG, INSTRUCTOR, CD2650, PHUNSY, TYPERIGHT
+        ghost(which, !machines[machine].joystick || !lpdi); // eg. PIPBUG, INSTRUCTOR, CD2650, PHUNSY, TYPERIGHT
 #endif
     acase MENUITEM_SENSITIVITY:
         ghost(which,
@@ -2418,14 +2415,14 @@ EXPORT void handle_menu(int command)
     acase MENUITEM_SERVER:
     case MENUITEM_CLIENT:
         docommand(command);
-    acase MENUITEM_RECENT1: strcpy((char*) fn_game, (const char*) &recent[0][3]); engine_load(TRUE); // add_recent(); is not needed because this game is already in this slot
-    acase MENUITEM_RECENT2: strcpy((char*) fn_game, (const char*) &recent[1][3]); engine_load(TRUE); add_recent();
-    acase MENUITEM_RECENT3: strcpy((char*) fn_game, (const char*) &recent[2][3]); engine_load(TRUE); add_recent();
-    acase MENUITEM_RECENT4: strcpy((char*) fn_game, (const char*) &recent[3][3]); engine_load(TRUE); add_recent();
-    acase MENUITEM_RECENT5: strcpy((char*) fn_game, (const char*) &recent[4][3]); engine_load(TRUE); add_recent();
-    acase MENUITEM_RECENT6: strcpy((char*) fn_game, (const char*) &recent[5][3]); engine_load(TRUE); add_recent();
-    acase MENUITEM_RECENT7: strcpy((char*) fn_game, (const char*) &recent[6][3]); engine_load(TRUE); add_recent();
-    acase MENUITEM_RECENT8: strcpy((char*) fn_game, (const char*) &recent[7][3]); engine_load(TRUE); add_recent();
+    acase MENUITEM_RECENT1: strcpy((char*) paths[PATHS_GAMES].filename, (const char*) &recent[0][3]); engine_load(TRUE); // add_recent(); is not needed because this game is already in this slot
+    acase MENUITEM_RECENT2: strcpy((char*) paths[PATHS_GAMES].filename, (const char*) &recent[1][3]); engine_load(TRUE); add_recent();
+    acase MENUITEM_RECENT3: strcpy((char*) paths[PATHS_GAMES].filename, (const char*) &recent[2][3]); engine_load(TRUE); add_recent();
+    acase MENUITEM_RECENT4: strcpy((char*) paths[PATHS_GAMES].filename, (const char*) &recent[3][3]); engine_load(TRUE); add_recent();
+    acase MENUITEM_RECENT5: strcpy((char*) paths[PATHS_GAMES].filename, (const char*) &recent[4][3]); engine_load(TRUE); add_recent();
+    acase MENUITEM_RECENT6: strcpy((char*) paths[PATHS_GAMES].filename, (const char*) &recent[5][3]); engine_load(TRUE); add_recent();
+    acase MENUITEM_RECENT7: strcpy((char*) paths[PATHS_GAMES].filename, (const char*) &recent[6][3]); engine_load(TRUE); add_recent();
+    acase MENUITEM_RECENT8: strcpy((char*) paths[PATHS_GAMES].filename, (const char*) &recent[7][3]); engine_load(TRUE); add_recent();
     acase MENUITEM_ICONIFY:
         iconify();
 #ifdef WIN32
@@ -3718,9 +3715,9 @@ EXPORT void docommand(int which)
         {   return;
         }
         macro_stop();
-        changefilepart((STRPTR) fn_game, (STRPTR) path_games, (STRPTR) file_game, "QUICKSAV.COS");
+        changefilepart((STRPTR) paths[PATHS_GAMES].filename, (STRPTR) paths[PATHS_GAMES].path, (STRPTR) file_game, "QUICKSAV.COS");
 #ifdef VERBOSE
-        zprintf(TEXTPEN_VERBOSE, "Attempting to quickload %s...\n", fn_game);
+        zprintf(TEXTPEN_VERBOSE, "Attempting to quickload %s...\n", paths[PATHS_GAMES].filename);
 #endif
         if (!engine_load(TRUE))
         {   beep();
@@ -3729,10 +3726,10 @@ EXPORT void docommand(int which)
         if (crippled)
         {   return;
         }
-        strcpy((char*) fn_oldgame, (const char*) fn_game);
-        changefilepart((STRPTR) fn_game, (STRPTR) path_games, (STRPTR) file_game, "QUICKSAV.COS");
+        strcpy((char*) fn_oldgame, (const char*) paths[PATHS_GAMES].filename);
+        changefilepart((STRPTR) paths[PATHS_GAMES].filename, (STRPTR) paths[PATHS_GAMES].path, (STRPTR) file_game, "QUICKSAV.COS");
 #ifdef VERBOSE
-        zprintf(TEXTPEN_VERBOSE, "Attempting to quicksave %s...\n", fn_game);
+        zprintf(TEXTPEN_VERBOSE, "Attempting to quicksave %s...\n", paths[PATHS_GAMES].filename);
 #endif
         engine_save(KIND_COS, TRUE);
     acase MENUITEM_SERVER:

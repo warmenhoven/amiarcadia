@@ -28,11 +28,7 @@ IMPORT       FLAG                 forcepause,
                                   pausing,
                                   rexx;
 IMPORT       TEXT                 autotext[GAMEINFOLINES][80 + 1],
-                                  fn_game[MAX_PATH + 1],
-                                  fn_screenshot[MAX_PATH + 1],
-                                  fn_script[MAX_PATH + 1],
                                   hostname[256 + 1],
-                                  path_scripts[MAX_PATH + 1],
                                   thearg[7][MAX_PATH + 80 + 1],
                                   userinput[MAX_PATH + 80 + 1];
 IMPORT       UBYTE                memory[32 * KILOBYTE];
@@ -54,6 +50,7 @@ IMPORT const struct KnownStruct   known[KNOWNGAMES];
 IMPORT       struct MachineStruct machines[MACHINES];
 IMPORT const struct MenuStruct    menuinfo1[MENUITEMS],
                                   menuinfo2[MENUOPTS];
+IMPORT       struct PathStruct    paths[PATHS];
 
 // NODULE VARIABLES-------------------------------------------------------
 
@@ -320,19 +317,19 @@ EXPORT void macro_rexx(FLAG wantasl, FLAG startup)
     (   LLL(MSG_HAIL_AREXX, "Run REXX Script"),
         "*.RX|*.REX|*.REXX",
         FALSE,
-        path_scripts,
-        fn_script, // this fortunately doesn't contain the path right now
-        fn_script
+        paths[PATHS_SCRIPTS].path,
+        paths[PATHS_SCRIPTS].filename, // this fortunately doesn't contain the path right now
+        paths[PATHS_SCRIPTS].filename
     ) != EXIT_SUCCESS)
     {   return;
     }
 #ifdef SETPATHS
     if (!startup)
-    {   break_pathname(fn_script, path_scripts, NULL);
+    {   break_pathname(paths[PATHS_SCRIPTS].filename, paths[PATHS_SCRIPTS].path, NULL);
     }
 #endif
 
-    zprintf(TEXTPEN_REXX, "Running REXX script \"%s\"...\n", fn_script);
+    zprintf(TEXTPEN_REXX, "Running REXX script \"%s\"...\n", paths[PATHS_SCRIPTS].filename);
 
     rc3.strptr              = rc3buffer;
     rc3.strlength           = sizeof(rc3buffer);
@@ -344,7 +341,7 @@ EXPORT void macro_rexx(FLAG wantasl, FLAG startup)
     rc1 = RexxStart
     (   0,            // LONG       ArgCount
         NULL,         // PRXSTRING  ArgList
-        fn_script,    // PCSZ       ProgramName
+        paths[PATHS_SCRIPTS].filename, // PCSZ       ProgramName
         NULL,         // PRXSTRING  Instore
         "WINARCADIA", // PCSZ       EnvName
         RXSUBROUTINE, // LONG       CallType
@@ -755,7 +752,7 @@ APIRET APIENTRY rexx_open(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONS
 {   if (!crippled)
     {   if (numargs >= 1)
         {   macro_stop();
-            strcpy(fn_game, args[0].strptr);
+            strcpy(paths[PATHS_GAMES].filename, args[0].strptr);
             DISCARD engine_load(FALSE);
         } else
         {   project_open();
@@ -804,7 +801,7 @@ APIRET APIENTRY rexx_revert(CONST CHAR* name, ULONG numargs, RXSTRING args[], CO
 
 APIRET APIENTRY rexx_saveacbm(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
 {   if (numargs >= 1)
-    {   DISCARD strcpy(fn_screenshot, args[0].strptr);
+    {   DISCARD strcpy(paths[PATHS_SCREENSHOTS].filename, args[0].strptr);
         savescreenshot(KIND_ACBM, FALSE, FALSE, FALSE);
     } else
     {   savescreenshot(KIND_ACBM, TRUE, FALSE, FALSE);
@@ -817,7 +814,7 @@ APIRET APIENTRY rexx_saveas(CONST CHAR* name, ULONG numargs, RXSTRING args[], CO
 {   if (!crippled)
     {   if (numargs >= 1)
         {   macro_stop();
-            strcpy(fn_game, args[0].strptr);
+            strcpy(paths[PATHS_GAMES].filename, args[0].strptr);
             engine_save(KIND_COS, TRUE);
         } else
         {   project_save(KIND_COS);
@@ -828,7 +825,7 @@ APIRET APIENTRY rexx_saveas(CONST CHAR* name, ULONG numargs, RXSTRING args[], CO
 
 APIRET APIENTRY rexx_savebmp(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
 {   if (numargs >= 1)
-    {   DISCARD strcpy(fn_screenshot, args[0].strptr);
+    {   DISCARD strcpy(paths[PATHS_SCREENSHOTS].filename, args[0].strptr);
         savescreenshot(KIND_BMP, FALSE, FALSE, FALSE);
     } else
     {   savescreenshot(KIND_BMP, TRUE, FALSE, FALSE);
@@ -839,7 +836,7 @@ APIRET APIENTRY rexx_savebmp(CONST CHAR* name, ULONG numargs, RXSTRING args[], C
 
 APIRET APIENTRY rexx_savegif(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
 {   if (numargs >= 1)
-    {   DISCARD strcpy(fn_screenshot, args[0].strptr);
+    {   DISCARD strcpy(paths[PATHS_SCREENSHOTS].filename, args[0].strptr);
         savescreenshot(KIND_GIF, FALSE, FALSE, FALSE);
     } else
     {   savescreenshot(KIND_GIF, TRUE, FALSE, FALSE);
@@ -850,7 +847,7 @@ APIRET APIENTRY rexx_savegif(CONST CHAR* name, ULONG numargs, RXSTRING args[], C
 
 APIRET APIENTRY rexx_saveilbm(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
 {   if (numargs >= 1)
-    {   DISCARD strcpy(fn_screenshot, args[0].strptr);
+    {   DISCARD strcpy(paths[PATHS_SCREENSHOTS].filename, args[0].strptr);
         savescreenshot(KIND_ILBM, FALSE, FALSE, FALSE);
     } else
     {   savescreenshot(KIND_ILBM, TRUE, FALSE, FALSE);
@@ -861,7 +858,7 @@ APIRET APIENTRY rexx_saveilbm(CONST CHAR* name, ULONG numargs, RXSTRING args[], 
 
 APIRET APIENTRY rexx_savepcx(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
 {   if (numargs >= 1)
-    {   DISCARD strcpy(fn_screenshot, args[0].strptr);
+    {   DISCARD strcpy(paths[PATHS_SCREENSHOTS].filename, args[0].strptr);
         savescreenshot(KIND_PCX, FALSE, FALSE, FALSE);
     } else
     {   savescreenshot(KIND_PCX, TRUE, FALSE, FALSE);
@@ -872,7 +869,7 @@ APIRET APIENTRY rexx_savepcx(CONST CHAR* name, ULONG numargs, RXSTRING args[], C
 
 APIRET APIENTRY rexx_savepng(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
 {   if (numargs >= 1)
-    {   DISCARD strcpy(fn_screenshot, args[0].strptr);
+    {   DISCARD strcpy(paths[PATHS_SCREENSHOTS].filename, args[0].strptr);
         savescreenshot(KIND_PNG, FALSE, FALSE, FALSE);
     } else
     {   savescreenshot(KIND_PNG, TRUE, FALSE, FALSE);
@@ -883,7 +880,7 @@ APIRET APIENTRY rexx_savepng(CONST CHAR* name, ULONG numargs, RXSTRING args[], C
 
 APIRET APIENTRY rexx_savetiff(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
 {   if (numargs >= 1)
-    {   DISCARD strcpy(fn_screenshot, args[0].strptr);
+    {   DISCARD strcpy(paths[PATHS_SCREENSHOTS].filename, args[0].strptr);
         savescreenshot(KIND_TIFF, FALSE, FALSE, FALSE);
     } else
     {   savescreenshot(KIND_TIFF, TRUE, FALSE, FALSE);

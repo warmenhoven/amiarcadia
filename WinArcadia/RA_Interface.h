@@ -5,6 +5,8 @@
 
 #ifdef __cplusplus
 extern "C" {
+#else
+typedef unsigned char bool; // *not* int!
 #endif
 
 /******************************

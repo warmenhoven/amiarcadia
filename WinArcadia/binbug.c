@@ -52,8 +52,7 @@ IMPORT       FLAG                     capslock,
                                       paperreaderenabled,
                                       paperpunchenabled;
 IMPORT       TEXT                     file_game[MAX_PATH + 1],
-                                      gtempstring[256 + 1],
-                                      path_disks[MAX_PATH + 1];
+                                      gtempstring[1024];
 IMPORT       UBYTE                    cosversion,
                                       drivestatus,
                                       glow,
@@ -123,6 +122,7 @@ IMPORT       struct IOPortStruct      ioport[258];
 IMPORT       struct KeyTableStruct    keytable[NUMKEYS];
 IMPORT const struct KnownStruct       known[KNOWNGAMES];
 IMPORT       struct MachineStruct     machines[MACHINES];
+IMPORT       struct PathStruct        paths[PATHS];
 IMPORT       struct PrinterStruct     printer[2];
 IMPORT       struct RTCStruct         rtc;
 IMPORT       struct SubWindowStruct   subwin[SUBWINDOWS];
@@ -1110,14 +1110,12 @@ EXPORT void noyes(UBYTE data)
 EXPORT void binbug_dir_disk(FLAG quiet, int whichdrive)
 {   UBYTE expected,
           found;
-    int   freesize,
-          i, k,
+    int   i, k,
           startblock,
           endblock,
           loadaddr,
           reservedsize,
           thesize,
-          usedsize,
           where,
           whichtrack,
           whichsector;
@@ -1163,16 +1161,16 @@ EXPORT void binbug_dir_disk(FLAG quiet, int whichdrive)
     }
     DISCARD followchain(0, 9, reservedsize, BAM_DIR, FALSE, quiet, whichdrive);
 
-    startblock =  (drive[whichdrive].contents[2] *  10) + (drive[whichdrive].contents[3] - 1);
-    endblock   =  (drive[whichdrive].contents[4] *  10) + (drive[whichdrive].contents[5] - 1);
-    freesize   = ((drive[whichdrive].contents[6] * 256) +  drive[whichdrive].contents[7]) * BINBUG_USERBLOCKSIZE;
+    startblock = (drive[whichdrive].contents[2] * 10) + (drive[whichdrive].contents[3] - 1);
+    endblock   = (drive[whichdrive].contents[4] * 10) + (drive[whichdrive].contents[5] - 1);
+    drive[whichdrive].freebytes = ((drive[whichdrive].contents[6] * 256) + drive[whichdrive].contents[7]) * BINBUG_USERBLOCKSIZE;
     if (!quiet)
     {   zprintf
         (   TEXTPEN_DISK,
             "(Free Area)    $%5X..$%5X %5d n/a  %2d/%2d/%2d",
             (startblock * 256) + 256 - BINBUG_USERBLOCKSIZE,
             (endblock   * 256) + 255,
-            freesize,
+            drive[whichdrive].freebytes,
             bcd_to_normal(drive[whichdrive].contents[13]),
             bcd_to_normal(drive[whichdrive].contents[14]),
             bcd_to_normal(drive[whichdrive].contents[15])
@@ -1182,10 +1180,10 @@ EXPORT void binbug_dir_disk(FLAG quiet, int whichdrive)
         } else
         {   zprintf(TEXTPEN_DISK, "  n/a\n");
     }   }
-    DISCARD followchain(startblock, endblock, freesize, BAM_FREE, FALSE, quiet, whichdrive);
+    DISCARD followchain(startblock, endblock, drive[whichdrive].freebytes, BAM_FREE, FALSE, quiet, whichdrive);
 
-    where    =
-    usedsize = 0;
+    where = 0;
+    drive[whichdrive].usedbytes = 0;
     for (k = 0; k < 10; k++)
     {   where += 16; // skip identity section
         for (i = 0; i < 10; i++)
@@ -1196,10 +1194,10 @@ EXPORT void binbug_dir_disk(FLAG quiet, int whichdrive)
             } // implied else
             zstrncpy((STRPTR) drive[whichdrive].filename[(k * 10) + i], (const char*) &drive[whichdrive].contents[where     ], 10);
             zstrncpy((STRPTR) drive[whichdrive].fileext[ (k * 10) + i], (const char*) &drive[whichdrive].contents[where + 10],  3);
-            startblock =   (drive[whichdrive].contents[where + 13] * 10) + drive[whichdrive].contents[where + 14] - 1;
-            endblock   =   (drive[whichdrive].contents[where + 15] * 10) + drive[whichdrive].contents[where + 16] - 1;
-            thesize    =  ((drive[whichdrive].contents[where + 17] * 10) + drive[whichdrive].contents[where + 18]) * BINBUG_USERBLOCKSIZE;
-            usedsize   += thesize;
+            startblock =  (drive[whichdrive].contents[where + 13] * 10) + drive[whichdrive].contents[where + 14] - 1;
+            endblock   =  (drive[whichdrive].contents[where + 15] * 10) + drive[whichdrive].contents[where + 16] - 1;
+            thesize    = ((drive[whichdrive].contents[where + 17] * 10) + drive[whichdrive].contents[where + 18]) * BINBUG_USERBLOCKSIZE;
+            drive[whichdrive].usedbytes += thesize;
             if (!quiet)
             {   zprintf
                 (   TEXTPEN_DISK,
@@ -1250,10 +1248,10 @@ EXPORT void binbug_dir_disk(FLAG quiet, int whichdrive)
             "%6d bytes free.\n" \
             "%6d bytes in lost blocks.\n" \
             "%6d bytes total.\n\n",
-            usedsize,
+            drive[whichdrive].usedbytes,
             reservedsize,
-            freesize,
-            DISKSIZE_USER - usedsize - reservedsize - freesize,
+            drive[whichdrive].freebytes,
+            DISKSIZE_USER - drive[whichdrive].usedbytes - reservedsize - drive[whichdrive].freebytes,
             DISKSIZE_USER
         );
 
@@ -1496,7 +1494,7 @@ EXPORT FLAG binbug_load_disk(FLAG wantasl, int whichdrive)
             "#?.RAW",
 #endif
             FALSE,
-            (STRPTR) path_disks,  // starting directory
+            (STRPTR) paths[PATHS_DISKS].path,  // starting directory
 #ifdef WIN32
             drive[whichdrive].fn_disk,     // starting filename
 #endif
@@ -1513,7 +1511,7 @@ EXPORT FLAG binbug_load_disk(FLAG wantasl, int whichdrive)
             return FALSE;
         }
 #ifdef SETPATHS
-        break_pathname((STRPTR) drive[whichdrive].fn_disk, (STRPTR) path_disks, NULL);
+        break_pathname((STRPTR) drive[whichdrive].fn_disk, (STRPTR) paths[PATHS_DISKS].path, NULL);
 #endif
     }
 
@@ -1610,6 +1608,8 @@ EXPORT FLAG binbug_extract_file(int whichfile)
           startbyte,  endbyte;
     FLAG  source = FALSE;
     FILE* TheLocalHandle;
+
+    // assert(drive[debugdrive].inserted);
 
     sprintf((char*) gtempstring, "%s.%s", drive[debugdrive].filename[whichfile], drive[debugdrive].fileext[whichfile]);
     startbyte   = (whichfile * 24) + (((whichfile / 10) + 1) * 16);
@@ -1827,7 +1827,6 @@ EXPORT FLAG binbug_edit_screen(UWORD code)
 
 EXPORT void binbug_delete_file(int whichfile)
 {   int curblock,
-        freesize,
         gstartblock, gendblock,
         startblock,  endblock,
         startbyte,   endbyte;
@@ -1839,13 +1838,12 @@ EXPORT void binbug_delete_file(int whichfile)
     endblock    = (drive[debugdrive].contents[startbyte + 15] * 10) + (drive[debugdrive].contents[startbyte + 16] - 1);
     startbyte   = (startblock * 256) + 2;
     curblock    = startblock;
-    freesize    = (drive[debugdrive].contents[6] * 256) +  drive[debugdrive].contents[7];
 
     for (;;)
     {   endbyte = (curblock * 256) + 255;
         if (startbyte <= endbyte)
         {   memset(&drive[debugdrive].contents[startbyte], 0xE5, (size_t) (endbyte - startbyte + 1));
-            freesize++;
+            drive[debugdrive].freebytes += BINBUG_USERBLOCKSIZE;
             if (curblock == gstartblock)
             {   gstartblock = curblock + 1;
             }
@@ -1864,14 +1862,19 @@ EXPORT void binbug_delete_file(int whichfile)
     drive[debugdrive].contents[3] = (gstartblock  % 10) + 1; // ...free-chain
     drive[debugdrive].contents[4] =  gendblock    / 10;      // set end of...
     drive[debugdrive].contents[5] = (gendblock    % 10) + 1; // ...free-chain
-    drive[debugdrive].contents[6] = freesize / 256;
-    drive[debugdrive].contents[7] = freesize % 256;
+
+    // assert(drive[whichdrive].freebytes % BINBUG_USERBLOCKSIZE == 0);
+    drive[debugdrive].contents[6] = (drive[debugdrive].freebytes / BINBUG_USERBLOCKSIZE) / 256;
+    drive[debugdrive].contents[7] = (drive[debugdrive].freebytes / BINBUG_USERBLOCKSIZE) % 256;
 
     // link first block of file to last block of free-chain
     drive[debugdrive].contents[ gendblock * 256     ] =  startblock / 10;
     drive[debugdrive].contents[(gendblock * 256) + 1] = (startblock % 10) + 1;
 
     memset(&drive[debugdrive].contents[(16 * ((whichfile / 10) + 1)) + (whichfile * 24)], 0, 24);
+
+    zprintf(TEXTPEN_CLIOUTPUT, "%s.\n\n", LLL(MSG_OK, "OK"));
+    binbug_dir_disk(FALSE, debugdrive); // we only need a quiet one, the loud one is done just as a courtesy
 }
 
 EXPORT FLAG binbug_rename_file(int whichfile, STRPTR newname)
@@ -2049,8 +2052,7 @@ MODULE int bcd_to_normal(UBYTE value)
 }
 
 EXPORT void binbug_inject_file(STRPTR thefilename)
-{   TRANSIENT int   freesize,
-                    freeblocks,
+{   TRANSIENT int   freeblocks,
                     i, j,
                     startblock,
                     curblock,
@@ -2096,8 +2098,7 @@ DONE1:
 
 DONE2:
     thesize  = getsize(thefilename);
-    freesize = ((drive[debugdrive].contents[6] * 256) + drive[debugdrive].contents[7]) * 254;
-    if (thesize > freesize)
+    if (thesize > drive[debugdrive].freebytes)
     {   zprintf(TEXTPEN_CLIOUTPUT, LLL(MSG_DISKISTOOFULL, "Disk is too full!\n\n"));
         goto END;
     }

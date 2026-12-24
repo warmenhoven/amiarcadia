@@ -1,10 +1,10 @@
-#define DECIMALVERSION       "37.11"
-#define INTEGERVERSION       "37.11"
+#define DECIMALVERSION       "37.12"
+#define INTEGERVERSION       "37.12"
 #define MAJORVERSION         0x37
-#define MINORVERSION         0x11
-#define VERSIONSTRING        "\0$VER: AmiArcadia " INTEGERVERSION " (14.12.2026)" // d.m.yyyy format
-#define RELEASEDATE          "14-12-26" // dd-mm-yy format. Year *must* be only 2 digits!
-#define LONGDATE             "14 December 2026" // full month and year
+#define MINORVERSION         0x12
+#define VERSIONSTRING        "\0$VER: AmiArcadia " INTEGERVERSION " (24.12.2026)" // d.m.yyyy format
+#define RELEASEDATE          "24-12-26" // dd-mm-yy format. Year *must* be only 2 digits!
+#define LONGDATE             "24 December 2026" // full month and year
 #define COPYRIGHT            "© 2006-2026 James Jacobs of Amigan Software"
 // VERSIONSTRING needs a leading NUL for OS4 to correctly find it
 #define NEWERCONFIGVERSION   "37.1"  // V37.1     +
@@ -484,6 +484,7 @@ C306C:
 #define BAM_DIR           1
 #define BAM_FILE          2
 #define BAM_FREE          3
+#define BAM_BAD           4
 #define DRIVEMODE_IDLE    0 // must be 0!
 #define DRIVEMODE_READING 1
 #define DRIVEMODE_WRITING 2
@@ -550,7 +551,7 @@ C306C:
 #define SAMPLES          10 //    counting from 1
 #define TOTALCHANNELS    (GUESTCHANNELS + SAMPLES)
 
-#ifdef AMIGA // it's already built-in on IBM-PC
+#ifdef AMIGA // it's already built-in (#defined as 260) on IBM-PC
     #define MAX_PATH    512 // OS3 supports about 255 chars for each of path and filename
 #endif
 
@@ -2132,7 +2133,6 @@ typedef UWORD MEMFLAG;
 #define FRAMESKIP_MAX         10
 #define FRAMESKIP_INFINITE    11
 
-#define OVERLAYS            (291 + 1)
 #define ARCADIA_OVERLAY        0
 #define ELEKTOR_OVERLAY        1
 #define SI50_OVERLAY           2
@@ -2153,8 +2153,9 @@ typedef UWORD MEMFLAG;
 #define MIKIT_OVERLAY        209
 #define GALAXIA_OVERLAY      231
 #define TYPERIGHT_OVERLAY    236
+#define OVERLAYS            (295 + 1)
 
-#define KNOWNGAMES          (873 + 1)
+#define KNOWNGAMES          (879 + 1)
 #define LARGESTKNOWN       59796 // size of largest known game in bytes (AOF version of Pattern)
 
 // Arcadia                           0..  29
@@ -2413,6 +2414,7 @@ typedef UWORD MEMFLAG;
 #define KOTONOHAPOS           857
 #define WINDWORLDPOS          865
 #define CONFIGPOS             872
+#define BLOCKBUSTERPOS        874
 // Interton
 #define SHOOTOUTPOS           130
 #define SUPERINVPOS           131
@@ -3458,6 +3460,8 @@ EXPORT struct DriveStruct
     UBYTE track,
           sector;
     int   blockoffset,
+          freebytes,
+          usedbytes,
           viewstart;
     ULONG writeprotect;
     TEXT  fn_disk[MAX_PATH + 1];
@@ -3715,6 +3719,28 @@ EXPORT struct PaletteStruct
           green,
           blue;
 };
+
+#define PATHS_DISKS       0
+#define PATHS_GAMES       1
+#define PATHS_PROJECTS    2
+#define PATHS_SCREENSHOTS 3
+#define PATHS_SCRIPTS     4
+#define PATHS_TAPES       5
+#ifdef WIN32
+    #define PATHS_BKGRNDS 6
+    #define PATHS         7
+#endif
+#ifdef AMIGA
+    #define PATHS         6
+#endif
+EXPORT struct PathStruct
+{   STRPTR defpath;
+    int    gid;
+    TEXT   path[MAX_PATH + 1],
+           temppath[MAX_PATH + 1],
+           filename[MAX_PATH + 1]; // actually the complete pathname (only used for GAMES, PROJECTS, SCREENSHOTS, SCRIPTS, BKGRNDS)
+};
+
 EXPORT struct PrinterStruct
 {   int   condensed,
           page,
@@ -4404,7 +4430,7 @@ EXPORT int load_aof(int localsize, FLAG intel);
 #endif
 // audit
 EXPORT void auditfile(STRPTR passedname, int passedsize, FLAG user);
-EXPORT void audit_coinops(void);
+EXPORT void audit_builtin(void);
 EXPORT void makeaudittext(STRPTR outputstring);
 EXPORT void sortaudit(void);
 // console output

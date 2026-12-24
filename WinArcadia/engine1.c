@@ -2,7 +2,6 @@
 
 #ifdef WIN32
     #include "ibm.h"
-    typedef unsigned char bool;
     #include "RA_Interface.h"
 #endif
 
@@ -98,19 +97,11 @@ EXPORT TEXT   asciiname_long[259][9 + 1],
            // "$1234 (DRAWBALLLOWERHALF)"
            //  0123456789012345678901234
               file_game[MAX_PATH + 1],
-              fn_game[MAX_PATH + 1]    = "", // complete pathname of the game
               fn_save[MAX_PATH + 1],
               fn_sym[MAX_PATH + 1]     = "",
               fromstr[5 + 1 + 1],
               MemoryStr[MEMGADGETS][2 + 1],
               olduserinput[HISTORYLINES][MAX_PATH + 80 + 1],
-              path_bkgrnd[MAX_PATH + 1],
-              path_disks[MAX_PATH + 1],
-              path_games[MAX_PATH + 1],
-              path_projects[MAX_PATH + 1],
-              path_screenshots[MAX_PATH + 1],
-              path_scripts[MAX_PATH + 1],
-              path_tapes[MAX_PATH + 1],
               recent[8][MAX_PATH + 1],
               StatusText[4][80 + 1],
               thequeue[QUEUESIZE],
@@ -361,6 +352,26 @@ EXPORT const int speedupnum[SPEED_MAX - SPEED_MIN + 1] =
     800
 };
 
+EXPORT struct PathStruct paths[PATHS] = {
+#ifdef AMIGA
+{ "PROGDIR:Disks"      , IDC_PATH_DISKS       },
+{ "PROGDIR:Games"      , IDC_PATH_GAMES       },
+{ "PROGDIR:Projects"   , IDC_PATH_PROJECTS    },
+{ "PROGDIR:Screenshots", IDC_PATH_SCREENSHOTS },
+{ "PROGDIR:ARexx"      , IDC_PATH_SCRIPTS     },
+{ "PROGDIR:Tapes"      , IDC_PATH_TAPES       },
+#endif
+#ifdef WIN32
+{ "Disks"              , IDC_PATH_DISKS       },
+{ "Games"              , IDC_PATH_GAMES       },
+{ "Projects"           , IDC_PATH_PROJECTS    },
+{ "Screenshots"        , IDC_PATH_SCREENSHOTS },
+{ "Scripts"            , IDC_PATH_SCRIPTS     },
+{ "Tapes"              , IDC_PATH_TAPES       },
+{ "Backgrounds"        , IDC_PATH_BKGRND      },
+#endif
+};
+
 // IMPORTED VARIABLES-----------------------------------------------------
 
 IMPORT       FLAG                     capslock,
@@ -390,10 +401,9 @@ IMPORT       UBYTE                    acca,
 IMPORT       ASCREEN                  screen[BOXWIDTH][BOXHEIGHT];
 IMPORT       TEXT                     autotext[GAMEINFOLINES][80 + 1],
                                       Clock2650Str[COMMASTRLEN],
-                                      gtempstring[256 + 1],
+                                      gtempstring[1024],
                                       pgmtext[6 * KILOBYTE],
                                       FrameStr[COMMASTRLEN],
-                                      temppath_games[MAX_PATH + 1],
                                       userinput[MAX_PATH + 80 + 1],
                                       username[MAX_USERNAMELEN + 1];
 IMPORT       UWORD                    iar,
@@ -1005,15 +1015,12 @@ EXPORT void engine_setup(void)
         SMUSTrackHandle[i] = NULL;
     }
 
-    strcpy((char*) path_disks      , PATH_DISKS);
-    strcpy((char*) path_games      , PATH_GAMES);
-    strcpy((char*) path_projects   , PATH_PROJECTS);
-    strcpy((char*) path_screenshots, PATH_SCREENSHOTS);
-    strcpy((char*) path_scripts    , PATH_SCRIPTS);
-    strcpy((char*) path_tapes      , PATH_TAPES);
-#ifdef WIN32
-    strcpy((char*) path_bkgrnd     , PATH_BKGRNDS);
+    for (i = 0; i < PATHS; i++)
+    {   strcpy((char*) paths[i].path, paths[i].defpath);
+        paths[i].filename[0] = EOS;
+    }
 
+#ifdef WIN32
     strcpy(recent[0], "&1 ");
     strcpy(recent[1], "&2 ");
     strcpy(recent[2], "&3 ");
@@ -1091,17 +1098,17 @@ EXPORT void project_open(void)
 
     macro_stop();
     // asl() turns sound off and on for us
-    strcpy((char*) temppath_games, (const char*) path_games);
+    strcpy((char*) paths[PATHS_GAMES].temppath, (const char*) paths[PATHS_GAMES].path);
     rc = asl
     (   (STRPTR) LLL(
             MSG_ENGINE_OPEN,
-            "Open Game/State/Recording/Tape/Disk" // perhaps append "/Bitmap" as well on WinArcadia
+            "Open Game/State/Recording/Tape/Disk" // perhaps append "/Background" or "/Bitmap" as well on WinArcadia
         ),
         PATTERN_OPEN,
         FALSE,
-        (STRPTR) path_games,
+        (STRPTR) paths[PATHS_GAMES].path,
         (STRPTR) file_game,
-        (STRPTR) fn_game
+        (STRPTR) paths[PATHS_GAMES].filename
     );
     if (rc == 5)
     {   audit(FALSE);
@@ -1110,11 +1117,11 @@ EXPORT void project_open(void)
     {   return;
     }
 
-    length = (int) strlen((const char*) fn_game);
+    length = (int) strlen((const char*) paths[PATHS_GAMES].filename);
     found = FALSE;
     if (length)
     {   for (i = 0; i < length; i++)
-        {   if (fn_game[i] == '.')
+        {   if (paths[PATHS_GAMES].filename[i] == '.')
             {   found = TRUE;
                 break;
     }   }   }
@@ -1128,9 +1135,9 @@ EXPORT void project_open(void)
     {   switch (machine)
         {
         case ELEKTOR:
-            fixextension(filekind[KIND_TVC].extension[0], (STRPTR) fn_game, FALSE, "");
+            fixextension(filekind[KIND_TVC].extension[0], (STRPTR) paths[PATHS_GAMES].filename, FALSE, "");
             if (!((rc = engine_load(FALSE))))
-            {   fixextension(filekind[KIND_ZIP].extension[0], (STRPTR) fn_game, TRUE, "");
+            {   fixextension(filekind[KIND_ZIP].extension[0], (STRPTR) paths[PATHS_GAMES].filename, TRUE, "");
                 if (!engine_load(FALSE))
                 {   beep();
                     return;
@@ -1140,27 +1147,27 @@ EXPORT void project_open(void)
         case CD2650:
         case MIKIT:
         case SELBST:
-            fixextension(filekind[KIND_AOF].extension[0], (STRPTR) fn_game, FALSE, "");
+            fixextension(filekind[KIND_AOF].extension[0], (STRPTR) paths[PATHS_GAMES].filename, FALSE, "");
             if (!((rc = engine_load(FALSE))))
-            {   fixextension(filekind[KIND_ZIP].extension[0], (STRPTR) fn_game, TRUE, "");
+            {   fixextension(filekind[KIND_ZIP].extension[0], (STRPTR) paths[PATHS_GAMES].filename, TRUE, "");
                 if (!engine_load(FALSE))
                 {   beep();
                     return;
             }   }
         adefault: // eg. ARCADIA, INTERTON, INSTRUCTOR, coin-ops, PHUNSY
-            fixextension(filekind[KIND_BIN].extension[0], (STRPTR) fn_game, FALSE, "");
+            fixextension(filekind[KIND_BIN].extension[0], (STRPTR) paths[PATHS_GAMES].filename, FALSE, "");
             if (!((rc = engine_load(FALSE))))
-            {   fixextension(filekind[KIND_ZIP].extension[0], (STRPTR) fn_game, TRUE, "");
+            {   fixextension(filekind[KIND_ZIP].extension[0], (STRPTR) paths[PATHS_GAMES].filename, TRUE, "");
                 if (!engine_load(FALSE))
                 {   beep();
                     return;
     }   }   }   }
 
     if (rc == 1 || rc == 3)
-    {   break_pathname((STRPTR) fn_game, (STRPTR) path_games, (STRPTR) file_game);
+    {   break_pathname((STRPTR) paths[PATHS_GAMES].filename, (STRPTR) paths[PATHS_GAMES].path, (STRPTR) file_game);
         add_recent();
     }
-    if (stricmp((const char*) temppath_games, (const char*) path_games)) // if directory path has changed
+    if (stricmp((const char*) paths[PATHS_GAMES].temppath, (const char*) paths[PATHS_GAMES].path)) // if directory path has changed
     {   audit(FALSE);
     }
 #ifdef AMIGA
@@ -2510,7 +2517,7 @@ EXPORT void engine_quit(void)
      && (!fujinet || machine != ARCADIA)
 #endif
     )
-    {   changefilepart((STRPTR) fn_game, (STRPTR) path_games, (STRPTR) file_game, "AUTOSAVE.COS");
+    {   changefilepart((STRPTR) paths[PATHS_GAMES].filename, (STRPTR) paths[PATHS_GAMES].path, (STRPTR) file_game, "AUTOSAVE.COS");
         engine_save(KIND_COS, FALSE);
     }
     if (!upgrade)

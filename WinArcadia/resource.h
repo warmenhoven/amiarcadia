@@ -572,7 +572,10 @@
 #define IDI_E_DESTROYER                 663
 #define IDB_BOX_51                      663
 #define IDI_E_BURSTINGBALLOONS          664
+#define IDB_BITMAP1                     664
+#define IDB_BOX_53                      664
 #define IDI_E_CIRCLEDRIVE               665
+#define IDB_BOX_52                      665
 #define IDI_E_JACKPOT                   666
 #define IDI_E_NEWTON                    667
 #define IDI_E_UFOSHOOTING               668
@@ -3800,7 +3803,7 @@
 // 
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
-#define _APS_NEXT_RESOURCE_VALUE        664
+#define _APS_NEXT_RESOURCE_VALUE        666
 #define _APS_NEXT_COMMAND_VALUE         40520
 #define _APS_NEXT_CONTROL_VALUE         4410
 #define _APS_NEXT_SYMED_VALUE           101

@@ -210,7 +210,7 @@ MODULE IDirect3DDevice9*       Direct3DDevice    = NULL;
 MODULE IDirect3DIndexBuffer9*  Direct3DIndex     = NULL;
 MODULE D3DPRESENT_PARAMETERS   Direct3DParameters;
 MODULE IDirect3DTexture9*      Direct3DTexture   = NULL;
-MODULE LPDIRECT3DVERTEXBUFFER9 g_pVB             = NULL;
+MODULE LPDIRECT3DVERTEXBUFFER9 Direct3DVertex    = NULL;
 MODULE struct
 {   BITMAPINFOHEADER Header;
     DWORD            Colours[3];
@@ -2787,7 +2787,7 @@ MODULE void updatescreen_3d(void)
     D3DXMatrixPerspectiveFovLH(&LensMatrix, D3DXToRadian(45), aspect, 1.0f, 100.0f);
     Direct3DDevice->lpVtbl->SetTransform(Direct3DDevice, D3DTS_PROJECTION, &LensMatrix);
 
-    if (FAILED(Direct3DDevice->lpVtbl->SetStreamSource(Direct3DDevice, 0, g_pVB, 0, sizeof(struct CUSTOMVERTEX))))
+    if (FAILED(Direct3DDevice->lpVtbl->SetStreamSource(Direct3DDevice, 0, Direct3DVertex, 0, sizeof(struct CUSTOMVERTEX))))
     {   zprintf(TEXTPEN_ERROR, "SetStreamSource() failed!\n");
     }
     if (FAILED(Direct3DDevice->lpVtbl->SetIndices(Direct3DDevice, Direct3DIndex)))
@@ -2910,13 +2910,13 @@ EXPORT void openwindow_3d(void)
         0,
         D3DFVF_CUSTOMVERTEX,
         D3DPOOL_DEFAULT,
-        &g_pVB,
+        &Direct3DVertex,
         NULL
     )))
     {   zprintf(TEXTPEN_ERROR, "CreateVertexBuffer() failed!\n");
     }
-    if (FAILED(g_pVB->lpVtbl->Lock
-    (   g_pVB,
+    if (FAILED(Direct3DVertex->lpVtbl->Lock
+    (   Direct3DVertex,
         0,
         0, // or sizeof(vertices),
         &pVertices,
@@ -2925,7 +2925,7 @@ EXPORT void openwindow_3d(void)
     {   zprintf(TEXTPEN_ERROR, "1st Lock() failed!\n");
     }
     memcpy(pVertices, vertices, sizeof(vertices));
-    if (FAILED(g_pVB->lpVtbl->Unlock(g_pVB)))
+    if (FAILED(Direct3DVertex->lpVtbl->Unlock(Direct3DVertex)))
     {   zprintf(TEXTPEN_ERROR, "1st Unlock() failed!\n");
     }
     if (FAILED(Direct3DDevice->lpVtbl->CreateIndexBuffer
@@ -2992,9 +2992,9 @@ EXPORT void closewindow_3d(void)
     {   Direct3DIndex->lpVtbl->Release(Direct3DIndex);
         Direct3DIndex = NULL;
     }
-    if (g_pVB)
-    {   g_pVB->lpVtbl->Release(g_pVB);
-        g_pVB = NULL;
+    if (Direct3DVertex)
+    {   Direct3DVertex->lpVtbl->Release(Direct3DVertex);
+        Direct3DVertex = NULL;
     }
     if (Direct3DDevice)
     {   Direct3DDevice->lpVtbl->Release(Direct3DDevice);

@@ -2,7 +2,6 @@
 
 #ifdef WIN32
     #include "ibm.h"
-    typedef unsigned char bool;
     #include "RA_Interface.h"
 #endif
 

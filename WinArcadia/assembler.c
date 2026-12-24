@@ -47,7 +47,7 @@ IMPORT       UBYTE                    memory[32768],
 IMPORT       TEXT                     asciiname_short[259][3 + 1],
                                       datetimestring[40 + 1],
                                       fn_asm[MAX_PATH + 1],
-                                      gtempstring[256 + 1];
+                                      gtempstring[1024];
 IMPORT       UWORD                    iar;
 IMPORT       int                      base,
                                       firstdosequiv, lastdosequiv,

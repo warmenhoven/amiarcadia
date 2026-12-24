@@ -92,11 +92,9 @@ IMPORT const UBYTE                    from_a[2][24];
 IMPORT       TEXT                     asciiname_short[259][3 + 1],
                                       firststring[FRIENDLYLENGTH + 1],
                                       friendly[FRIENDLYLENGTH + 1],
-                                      gtempstring[256 + 1],
+                                      gtempstring[1024],
                                       letters[8 + 1],
                                       olduserinput[HISTORYLINES][MAX_PATH + 80 + 1],
-                                      path_projects[MAX_PATH + 1],
-                                      path_screenshots[MAX_PATH + 1],
                                       ProgDir[MAX_PATH + 1],
                                       secondstring[FRIENDLYLENGTH + 1],
                                       userinput[MAX_PATH + 80 + 1],
@@ -169,6 +167,7 @@ IMPORT       struct MachineStruct     machines[MACHINES];
 IMPORT const struct MenuStruct        menuinfo1[MENUITEMS],
                                       menuinfo2[MENUOPTS];
 IMPORT       struct NoteStruct        notes[NOTES + 1];
+IMPORT       struct PathStruct        paths[PATHS];
 IMPORT       struct SubWindowStruct   subwin[SUBWINDOWS];
 #ifdef AMIGA
     IMPORT   BPTR                     ProgLock;
@@ -1574,7 +1573,7 @@ EXPORT void cd_configs(void)
     }
 #endif
 #ifdef WIN32
-    DISCARD SetCurrentDirectory("Configs");
+    DISCARD SetCurrentDirectory("Configs"); // should check return code of this in all these cd_foo() functions
 #endif
 }
 
@@ -1584,14 +1583,14 @@ EXPORT void cd_projects(void)
     BPTR ProjectsLock,
          OldLock;
 
-    ProjectsLock = Lock((const char*) path_projects, ACCESS_READ);
+    ProjectsLock = Lock((const char*) paths[PATHS_PROJECTS].path, ACCESS_READ);
     OldLock = CurrentDir(ProjectsLock);
     if (OldLock != ProgLock)
     {   UnLock(OldLock);
     }
 #endif
 #ifdef WIN32
-    DISCARD SetCurrentDirectory(path_projects);
+    DISCARD SetCurrentDirectory(paths[PATHS_PROJECTS].path);
 #endif
 }
 
@@ -1601,14 +1600,14 @@ EXPORT void cd_screenshots(void)
     BPTR ScreenshotsLock,
          OldLock;
 
-    ScreenshotsLock = Lock((const char*) path_screenshots, ACCESS_READ);
+    ScreenshotsLock = Lock((const char*) paths[PATHS_SCREENSHOTS].path, ACCESS_READ);
     OldLock = CurrentDir(ScreenshotsLock);
     if (OldLock != ProgLock)
     {   UnLock(OldLock);
     }
 #endif
 #ifdef WIN32
-    DISCARD SetCurrentDirectory(path_screenshots);
+    DISCARD SetCurrentDirectory(paths[PATHS_SCREENSHOTS].path);
 #endif
 }
 

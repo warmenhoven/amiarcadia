@@ -157,9 +157,9 @@ EXPORT const UWORD fileoffset[78] = // offset of the "file block bitmap" for eac
   768+(41*72)+(5*24),
   768+(41*73)+(5*24),
   768+(41*74)+(5*24),
-  768+(41*75)+(5*26),
-  768+(41*76)+(5*26),
-  768+(41*77)+(5*26),
+  768+(41*75)+(5*25),
+  768+(41*76)+(5*25),
+  768+(41*77)+(5*25)
 };
 
 EXPORT const STRPTR pristring[32] =
@@ -206,8 +206,7 @@ IMPORT       FLAG            ignore_cout,
 IMPORT       TEXT            asciiname_short[259][3 + 1],
                              friendly[FRIENDLYLENGTH + 1],
                              friendly2[FRIENDLYLENGTH + 1],
-                             gtempstring[256 + 1],
-                             path_disks[MAX_PATH + 1],
+                             gtempstring[1024],
                              thequeue[QUEUESIZE];
 IMPORT       UBYTE           blank,
                              cosversion,
@@ -269,6 +268,7 @@ IMPORT       struct DriveStruct       drive[DRIVES_MAX];
 IMPORT       struct HostMachineStruct hostmachines[MACHINES];
 IMPORT       struct IOPortStruct      ioport[258];
 IMPORT       struct MachineStruct     machines[MACHINES];
+IMPORT       struct PathStruct        paths[PATHS];
 IMPORT       struct PrinterStruct     printer[2];
 IMPORT       struct RTCStruct         rtc;
 IMPORT       struct SubWindowStruct   subwin[SUBWINDOWS];
@@ -287,8 +287,7 @@ MODULE       UBYTE                    crtstatus,
 MODULE       MEMFLAG                  masterflags[16 * KILOBYTE],
                                       slaveflags[32 * KILOBYTE];
 MODULE       int                      commands = 0,
-                                      drive_stage,
-                                      freesize;
+                                      drive_stage;
 
 // MODULE FUNCTIONS-------------------------------------------------------
 
@@ -364,11 +363,11 @@ EXPORT void twin_setmemmap(void)
     whichkeyrect = KEYRECT_TWIN;
 
     curdrive = 0;
-    if (debugdrive >= machines[machine].drives)
-    {   debugdrive = machines[machine].drives - 1;
+    if (debugdrive >= machines[TWIN].drives)
+    {   debugdrive = machines[TWIN].drives - 1;
     }
 
-    for (i = 0; i < machines[machine].drives; i++)
+    for (i = 0; i < machines[TWIN].drives; i++)
     {   for (j = 0; j < TWIN_DISKSIZE / 8; j++)
         {   drive[i].flags[j] = 0;
         }
@@ -612,7 +611,7 @@ EXPORT UBYTE twin_readport(int port)
                     else
                     {   drive[curdrive].blockoffset++;
                     }
-                    generate_interrupt(11);
+                    generate_interrupt(11); // this happens after every byte
                     get_disk_byte(curdrive, drive[curdrive].track, drive[curdrive].sector, drive[curdrive].blockoffset, &diskbyte, NULL);
                     if (diskbyte != -1)
                     {   drive[curdrive].viewstart = diskbyte - drive[curdrive].blockoffset;
@@ -687,7 +686,8 @@ EXPORT void twin_writeport(int port, UBYTE data)
                 if ((ioport[0xEB].contents & 0x7F) == CR)
                 {   c306_printline();
                 } else
-                {   printer[prtunit].queue[printer[prtunit].queuepos++] = ioport[0xEB].contents;
+                {   // assert(printer[prtunit].queuepos < 132);
+                    printer[prtunit].queue[printer[prtunit].queuepos++] = ioport[0xEB].contents;
                     if (printer[prtunit].queuepos == 132)
                     {   c306_printline();
                 }   }
@@ -761,18 +761,31 @@ EXPORT void twin_writeport(int port, UBYTE data)
                             )   )
                             {   DISCARD number_to_friendly(iar   , (STRPTR) friendly , TRUE, 0, 15, TRUE);
                                 DISCARD number_to_friendly(oldiar, (STRPTR) friendly2, TRUE, 0, 15, TRUE);
-                                zprintf
-                                (   TEXTPEN_LOG,
-                                    LLL
-                                    (   MSG_WROTEFLOPPY2,
-                                        "Instruction at %s wrote $%02X [%s] to floppy byte $%X. Previous IAR/PC was %s.\n\n"
-                                    ), // we should say which drive too
-                                    friendly,
-                                    (int) data,
-                                    asciiname_short[data],
-                                    diskbyte,
-                                    friendly2
-                                );
+                                if (drive[curdrive].writeprotect)
+                                {   zprintf
+                                    (   TEXTPEN_LOG,
+                                        "Instruction at %s attempted to write $%02X [%s] to floppy byte $%X. Previous IAR/PC was %s.\n\n",
+                                        // we should say which drive too
+                                        friendly,
+                                        (int) data,
+                                        asciiname_short[data],
+                                        diskbyte,
+                                        friendly2
+                                    );
+                                } else
+                                {   zprintf
+                                    (   TEXTPEN_LOG,
+                                        LLL
+                                        (   MSG_WROTEFLOPPY2,
+                                            "Instruction at %s wrote $%02X [%s] to floppy byte $%X. Previous IAR/PC was %s.\n\n"
+                                        ), // we should say which drive too
+                                        friendly,
+                                        (int) data,
+                                        asciiname_short[data],
+                                        diskbyte,
+                                        friendly2
+                                    );
+                                }
                                 if
                                 (   (drive[curdrive].flags[diskbyte / 8] & (1 << (diskbyte % 8)))
                                  && watchwrites != WATCH_NONE
@@ -802,13 +815,13 @@ EXPORT void twin_writeport(int port, UBYTE data)
                             else
                             {   drive[curdrive].blockoffset++;
                             }
-                            generate_interrupt(11);
+                            generate_interrupt(11); // this happens after every byte
                             get_disk_byte(curdrive, drive[curdrive].track, drive[curdrive].sector, drive[curdrive].blockoffset, &diskbyte, NULL);
                             if (diskbyte != -1)
                             {   drive[curdrive].viewstart = diskbyte - drive[curdrive].blockoffset;
                 }   }   }   }
             acase PTS:
-                ; // ioport[0xEB].contents = data;
+                ; // ioport[0xEB].contents = data; is done by logport()
             }
         acase 0xEC:
             ; // enable/disable interval timer
@@ -830,7 +843,7 @@ EXPORT void twin_writeport(int port, UBYTE data)
             acase 1: memcpy(&memory[    16 * KILOBYTE], &slavemem[  16 * KILOBYTE], 16 * KILOBYTE                ); // slave $4000..$7FFF -> master $4000..$7FFF
                      memcpy(&memflags[  16 * KILOBYTE], &slaveflags[16 * KILOBYTE], 16 * KILOBYTE * sizeof(MEMFLAG));
             }
-            // ioport[0xEE].contents = data;
+            // ioport[0xEE].contents = data; is done by logport()
         // $F8..$FF are debug I/O ports (not emulated)
         }
 
@@ -877,7 +890,7 @@ EXPORT FLAG twin_load_disk(FLAG wantasl, int whichdrive)
             "#?.(IMG|TWIN)",
 #endif
             FALSE,
-            (STRPTR) path_disks, // starting directory
+            (STRPTR) paths[PATHS_DISKS].path, // starting directory
 #ifdef WIN32
             drive[whichdrive].fn_disk, // starting filename
 #endif
@@ -894,7 +907,7 @@ EXPORT FLAG twin_load_disk(FLAG wantasl, int whichdrive)
             return FALSE;
         }
 #ifdef SETPATHS
-        break_pathname((STRPTR) drive[whichdrive].fn_disk, (STRPTR) path_disks, NULL);
+        break_pathname((STRPTR) drive[whichdrive].fn_disk, (STRPTR) paths[PATHS_DISKS].path, NULL);
 #endif
     }
 
@@ -973,7 +986,7 @@ EXPORT void twin_create_disk(int whichdrive)
     memset(drive[whichdrive].contents, 0, TWIN_DISKSIZE);
 
     if (twin_dosver != TWIN_NODOS)
-    {   // assert(strlen(hostmachines[TWIN].titlebartext <= 48);
+    {   // assert(strlen(hostmachines[TWIN].titlebartext) <= 48);
         strcpy((STRPTR) &drive[whichdrive].contents[3], hostmachines[TWIN].titlebartext);
         strupr((STRPTR) &drive[whichdrive].contents[3]);
         drive[whichdrive].contents[3 + strlen(hostmachines[TWIN].titlebartext)] = CR; // replace NUL with CR (important for LDIR command)
@@ -1042,7 +1055,8 @@ EXPORT void twin_create_disk(int whichdrive)
 }
 
 EXPORT void twin_dir_disk(FLAG quiet, int whichdrive)
-{   FLAG first,
+{   FLAG bamcheck[304],
+         first,
          ok;
     int  i, j,
          started,
@@ -1078,6 +1092,13 @@ EXPORT void twin_dir_disk(FLAG quiet, int whichdrive)
         drive[whichdrive].filesize[i] = (       drive[whichdrive].contents[fileoffset[i] + 38] * 256)
                                       +         drive[whichdrive].contents[fileoffset[i] + 39];
         drive[whichdrive].filesize[i] *= 128; // convert sectors to bytes
+        if
+        (   !quiet
+         && (   drive[whichdrive].contents[fileoffset[i] + 40] == 0
+             || drive[whichdrive].contents[fileoffset[i] + 40] >  128
+        )   )
+        {   zprintf(TEXTPEN_DISK, "Invalid file size for file \"%s\"!\n", drive[whichdrive].filename[i]);
+        }
         drive[whichdrive].filesize[i] -= (128 - drive[whichdrive].contents[fileoffset[i] + 40]);
         if (drive[whichdrive].filesize[i] < 0)
         {   drive[whichdrive].filesize[i] = 0;
@@ -1085,28 +1106,47 @@ EXPORT void twin_dir_disk(FLAG quiet, int whichdrive)
 
     for (i = 0; i < 304; i++)
     {   drive[whichdrive].bam[i] = BAM_FREE;
+        bamcheck[i] = 0;
     }
     for (i = 0; i < 78; i++)
     {   for (j = 0; j < 304; j++)
         {   if (drive[whichdrive].contents[fileoffset[i] + (j / 8)] & (0x80 >> (j % 8)))
-            {   drive[whichdrive].bam[j] = BAM_FILE;
+            {   bamcheck[j] |= 1;
     }   }   }
     for (i = 0; i < 304; i++)
     {   if (drive[whichdrive].contents[90 + (i / 8)] & (0x80 >> (i % 8)))
-        {   drive[whichdrive].bam[i] = BAM_FILE;
+        {   bamcheck[i] |= 2;
     }   }
     usedclusters = 0;
     for (i = 0; i < 304; i++)
-    {   if (drive[whichdrive].bam[i] == BAM_FILE)
-        {   usedclusters++;
+    {   if (bamcheck[i])
+        {   drive[whichdrive].bam[i] = BAM_FILE;
+            usedclusters++;
     }   }
     badclusters = 0;
     for (i = 0; i < 304; i++)
     {   if (drive[whichdrive].contents[52 + (i / 8)] & (0x80 >> (i % 8)))
-        {   drive[whichdrive].bam[i] = BAM_LOST;
+        {   drive[whichdrive].bam[i] = BAM_BAD;
             badclusters++;
     }   }
-    freesize = (304 - badclusters - usedclusters) * 1024;
+
+    if (!quiet)
+    {   for (i = 0; i < 304; i++)
+        {   if (bamcheck[i])
+            {   switch (bamcheck[i])
+                {
+                case  1: zprintf(TEXTPEN_DISK, "Cluster %d is in global used block list but not in per-file used block list!\n");
+                acase 2: zprintf(TEXTPEN_DISK, "Cluster %d is in per-file used block list but not in global used block list!\n");
+                } // 0 and 3 are ok
+                if (drive[whichdrive].bam[i] == BAM_BAD)
+                {   zprintf(TEXTPEN_DISK, "Cluster %d is in used block list(s) and also in bad block list!\n");
+    }   }   }   }
+
+    drive[whichdrive].freebytes = 0;
+    for (i = 0; i < 304; i++)
+    {   if (drive[whichdrive].bam[i] == BAM_FREE)
+        {   drive[whichdrive].freebytes += 1024;
+    }   }
 
     if (whichdrive == 0)
     {   twin_list_commands(TRUE);
@@ -1128,12 +1168,13 @@ EXPORT void twin_dir_disk(FLAG quiet, int whichdrive)
         if (numfiles != drive[whichdrive].contents[2])
         {   zprintf(TEXTPEN_DISK, " (!)");
         }
-        zprintf
-        (   TEXTPEN_DISK,
-            "\n" \
-            "Disk identifier: \"%s\"\n\n",
-            &drive[whichdrive].contents[3]
-        );
+        zprintf(TEXTPEN_DISK, "\nDisk identifier: \"");
+        i = 3;
+        while (drive[whichdrive].contents[i] != CR)
+        {   zprintf(TEXTPEN_DISK, "%c", drive[whichdrive].contents[i]);
+            i++;
+        }
+        zprintf(TEXTPEN_DISK, "\"\n\n");
 
 #ifdef USEBYTES
         zprintf(TEXTPEN_DISK, "Filename Cmd(s)    Size Bytes\n" \
@@ -1305,7 +1346,7 @@ EXPORT void twin_dir_disk(FLAG quiet, int whichdrive)
             "%6d bytes total.\n\n",
             usedclusters * 1024,
             badclusters * 1024,
-            freesize,
+            drive[whichdrive].freebytes,
             TWIN_DISKSIZE
         );
 
@@ -1353,6 +1394,8 @@ EXPORT FLAG twin_extract_file(int whichfile, int whichdrive)
     FLAG  exactmode;
     FILE* TheLocalHandle;
 
+    // assert(drive[debugdrive].inserted);
+
     fileclusters = 0;
     for (i = 0; i < 304; i++)
     {   if (drive[whichdrive].contents[fileoffset[whichfile] + (i / 8)] & (0x80 >> (i % 8)))
@@ -1380,10 +1423,10 @@ EXPORT FLAG twin_extract_file(int whichfile, int whichdrive)
         {   if (drive[whichdrive].contents[fileoffset[whichfile] + (i / 8)] & (0x80 >> (i % 8)))
             {   whichcluster++;
                 startbyte = 4096 + (i * 1024);
-                if (exactmode && whichcluster == fileclusters && drive[whichdrive].filesize[i] % 1024)
-                {   endbyte = 4096 + (i * 1024) + (drive[whichdrive].filesize[i] % 1024) - 1;
+                if (exactmode && whichcluster == fileclusters && drive[whichdrive].filesize[whichfile] % 1024)
+                {   endbyte = 4096 + (i * 1024) + (drive[whichdrive].filesize[whichfile] % 1024) - 1;
                 } else
-                {   endbyte = 4096 + (i * 1024) +                                  1023;
+                {   endbyte = 4096 + (i * 1024) +                                          1023;
                 }
                 if (verbosedisk)
                 {   zprintf(TEXTPEN_VERBOSE, "Extracting $%X..$%X...\n", startbyte, endbyte);
@@ -1426,15 +1469,20 @@ EXPORT void twin_viewscreen(void)
     for (y = 0; y < 25; y++)
     {   for (xx = 0; xx < 80; xx += 16)
         {   for (x = 0; x < 16; x++)
-            {   if ((vdu[xx + x][y] & 0x7F) <= 31) rowchars[x] =
+            {   if
+                (   (vdu[xx + x][y] & 0x7F) <=  31
+                 || (vdu[xx + x][y] & 0x7F) == 127
+                )
+                {   rowchars[x] =
 #ifdef AMIGA
 (TEXT) '·';
 #endif
 #ifdef WIN32
 '.';
 #endif
-                else rowchars[x] = (vdu[xx + x][y] & 0x7F);
-            }
+                } else
+                {   rowchars[x] = (vdu[xx + x][y] & 0x7F);
+            }   }
 
             if (xx == 0)
             {   zprintf
@@ -1486,7 +1534,10 @@ EXPORT void twin_viewscreen(void)
 }   }
 
 MODULE void generate_interrupt(int level)
-{   if (whichcpu == 1)
+{   // assert(level >=  0);
+    // assert(level <= 31);
+
+    if (whichcpu == 1)
     {   slave_to_master();
     }
     interrupt_2650 = TRUE;
@@ -1552,14 +1603,14 @@ EXPORT void twin_serialize_cos(void)
         {   serialize_byte(&vdu[x][y]);
     }   }
 
-    for (i = 0; i < ((cosversion >= 41) ? 4 : 2); i++)
+    for (i = 0; i < 4; i++)
     {   serialize_byte((UBYTE*) &drive[i].inserted);
         if (drive[i].inserted)
         {   for (j = 0; j < TWIN_DISKSIZE; j++)
             {   serialize_byte(&drive[i].contents[j]);
     }   }   }
 
-    for (i = 0; i < ((cosversion >= 41) ? 4 : 2); i++)
+    for (i = 0; i < 4; i++)
     {   serialize_byte(&drive[i].track);
         serialize_byte(&drive[i].sector);
         serialize_long((ULONG*) &drive[i].blockoffset);
@@ -1595,26 +1646,19 @@ EXPORT void twin_serialize_cos(void)
     }
     serialize_byte((UBYTE*) &paperreaderenabled);
     serialize_byte((UBYTE*) &paperpunchenabled);
-    if (cosversion >= 40)
-    {   serialize_byte_int(&belling[0]);
-        serialize_byte_int(&belling[1]);
-    } else
-    {   belling[0] = belling[1] = 0;
-    }
+    serialize_byte_int(&belling[0]);
+    serialize_byte_int(&belling[1]);
 
     if (serializemode == SERIALIZE_READ)
     {   drive[0].fn_disk[0] =
         drive[1].fn_disk[0] = EOS;
-        if (cosversion >= 41)
-        {   drive[2].fn_disk[0] =
-            drive[3].fn_disk[0] = EOS;
-        }
+        drive[2].fn_disk[0] =
+        drive[3].fn_disk[0] = EOS;
         twin_dir_disk(TRUE, 0);
         twin_dir_disk(TRUE, 1);
-        if (cosversion >= 41)
-        {   twin_dir_disk(TRUE, 2);
-            twin_dir_disk(TRUE, 3);
-}   }   }
+        twin_dir_disk(TRUE, 2);
+        twin_dir_disk(TRUE, 3);
+}   }
 
 MODULE void twin_runcpu(void)
 {   FAST ULONG endcycle;
@@ -1654,13 +1698,13 @@ EXPORT void master_to_slave(void)
 
     whichcpu = 1;
 
-    for (i = 0; i <= 6; i++)
+    for (i = 0; i < 7; i++)
     {   t = r[i]; r[i] = other_r[i]; other_r[i] = t;
     }
     t  = psu; psu = other_psu; other_psu = t;
     t  = psl; psl = other_psl; other_psl = t;
     t  = ininterrupt; ininterrupt = other_ininterrupt; other_ininterrupt = t;
-    for (i = 0; i <= 6; i++)
+    for (i = 0; i < 8; i++)
     {   tt = ras[i]; ras[i] = other_ras[i]; other_ras[i] = tt;
     }
     tt = iar; iar = other_iar; other_iar = tt;
@@ -1781,8 +1825,8 @@ EXPORT void view_svc(int svc)
     acase    6: zprintf(TEXTPEN_LOG, "Rename file on channel (srbFnRename)");
     acase    7: zprintf(TEXTPEN_LOG, "srbFnDirectIO (for the floppy disk device)");
     acase 0x10: zprintf(TEXTPEN_LOG, "Assign channel to device or file (srbFnAssign)");
-    acase 0x11: zprintf(TEXTPEN_LOG, "Get time (milliseconds (srbFnTime)");
-    acase 0x12: zprintf(TEXTPEN_LOG, "Get overlay addresses (srbFnOvlAddr");
+    acase 0x11: zprintf(TEXTPEN_LOG, "Get time (milliseconds) (srbFnTime)");
+    acase 0x12: zprintf(TEXTPEN_LOG, "Get overlay addresses (srbFnOvlAddr)");
     acase 0x13: zprintf(TEXTPEN_LOG, "Get parameter (srbFnParam)");
     acase 0x14: zprintf(TEXTPEN_LOG, "Get device type (srbFnDevType)");
     acase 0x15: zprintf(TEXTPEN_LOG, "Get device status (srbFnDevStatus)");
@@ -1796,6 +1840,7 @@ EXPORT void view_svc(int svc)
     acase 0x1D: if (twin_dosver == TWIN_TOS) /* TOS 1.0 */ zprintf(TEXTPEN_LOG, "srbFnClkTime");
                 else                                       zprintf(TEXTPEN_LOG, "srbFnSlvMem");
     acase 0x1E: if (twin_dosver == TWIN_TOS) /* TOS 1.0 */ zprintf(TEXTPEN_LOG, "srbFnClkDate");
+                else                                       zprintf(TEXTPEN_LOG, "Undefined command");
     acase 0x1F: zprintf(TEXTPEN_LOG, "Abort (srbFnAbort)");
     adefault:   zprintf(TEXTPEN_LOG, "Undefined command");
     }
@@ -1865,6 +1910,8 @@ $60..$7F $60..$7F $00..$3F                                 '@ABCDEFGHIJKLMNOPQRS
             {   belled = TRUE;
             } elif (printer[prtunit].queue[i] == 0x0E) // Shift Out (SO)
             {   elongated_line = TRUE;
+            } elif (printer[prtunit].queue[i] == 0x0F) // Shift In (SI)
+            {   elongated_line = FALSE;
             } elif (printer[prtunit].queue[i] == 0x12)
             {   condensed_line = condensed_line ? 0 : 1;
             }
@@ -2017,7 +2064,7 @@ EXPORT void twin_prtdemo(void)
     printer[prtunit].queue[printer[prtunit].queuepos  ] = EOS; // not really needed
     c306_printline();
 
-    strcpy((char*) printer[prtunit].queue, " !\"#$%&'()*+,-./01234567890:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_");
+    strcpy((char*) printer[prtunit].queue, " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_");
     printer[prtunit].queuepos = (int) strlen((const char*) printer[prtunit].queue);
     printer[prtunit].queue[printer[prtunit].queuepos++] = CR;
     printer[prtunit].queue[printer[prtunit].queuepos  ] = EOS; // not really needed
@@ -2031,7 +2078,7 @@ EXPORT void twin_prtdemo(void)
     c306_printline();
 
     printer[prtunit].queue[0] = 0x0E; // Shift Out (expand)
-    strcpy((char*) &printer[prtunit].queue[1], " !\"#$%&'()*+,-./01234567890:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_");
+    strcpy((char*) &printer[prtunit].queue[1], " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_");
     printer[prtunit].queuepos = (int) strlen((const char*) printer[prtunit].queue);
     printer[prtunit].queue[printer[prtunit].queuepos++] = CR;
     printer[prtunit].queue[printer[prtunit].queuepos  ] = EOS; // not really needed
@@ -2045,7 +2092,7 @@ EXPORT void twin_prtdemo(void)
     c306_printline();
 
     printer[prtunit].queue[0] = 0x12; // Device Control 2 (alternate character set)
-    strcpy((char*) &printer[prtunit].queue[1], " !\"#$%&'()*+,-./01234567890:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_");
+    strcpy((char*) &printer[prtunit].queue[1], " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_");
     printer[prtunit].queuepos = (int) strlen((const char*) printer[prtunit].queue);
     printer[prtunit].queue[printer[prtunit].queuepos++] = CR;
     printer[prtunit].queue[printer[prtunit].queuepos  ] = EOS; // not really needed
@@ -2061,7 +2108,7 @@ EXPORT void twin_prtdemo(void)
 
     printer[prtunit].queue[0] = 0x12; // Device Control 2 (alternate character set)
     printer[prtunit].queue[1] = 0x0E; // Shift Out (expand)
-    strcpy((char*) &printer[prtunit].queue[2], " !\"#$%&'()*+,-./01234567890:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_");
+    strcpy((char*) &printer[prtunit].queue[2], " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_");
     printer[prtunit].queuepos = (int) strlen((const char*) printer[prtunit].queue);
     printer[prtunit].queue[printer[prtunit].queuepos++] = CR;
     printer[prtunit].queue[printer[prtunit].queuepos  ] = EOS; // not really needed
@@ -2105,11 +2152,12 @@ EXPORT FLAG save_mod(STRPTR filename, int startaddr, int endaddr, int progstart)
 
     if ((startaddr & 0x6000) != (endaddr & 0x6000))
     {   zprintf(TEXTPEN_ERROR, "Start and end address must currently be on same page!\n");
-    }
-    if (endaddr - startaddr + 1 >= 8 * KILOBYTE)
+        return FALSE;
+    } // implied else
+    if (endaddr - startaddr + 1 > 8 * KILOBYTE)
     {   zprintf(TEXTPEN_ERROR, "MOD generation is currently limited to <= 8K!\n");
-    }
-
+        return FALSE;
+    } // implied else
     if (!(MODHandle = fopen(filename, "wb")))
     {   zprintf(TEXTPEN_CLIOUTPUT, "Can't open \"%s\" for writing!\n", filename);
         return FALSE;
@@ -2178,11 +2226,9 @@ EXPORT FLAG save_mod(STRPTR filename, int startaddr, int endaddr, int progstart)
     }
 
     DISCARD fwrite(MODBuffer, 128, 1, MODHandle);
-
     if (endaddr - startaddr + 1 >= 1)
     {   DISCARD fwrite(&memory[startaddr], endaddr - startaddr + 1, 1, MODHandle);
     }
-
     DISCARD fclose(MODHandle);
     // MODHandle = NULL;
 
@@ -2227,36 +2273,36 @@ MODULE FLAG parse_mod(UBYTE* modptr, FLAG showing, FLAG doing)
     case  1:
         if (showing) zprintf(TEXTPEN_VERBOSE, "Master RAM $1500..$187F (1st overlay area)");
         if (doing)
-        {   loadaddr = (IOBuffer[4] * 256)
-                     +  IOBuffer[5];
-            startaddr_h = IOBuffer[6];
-            startaddr_l = IOBuffer[7];
+        {   loadaddr = (modptr[4] * 256)
+                     +  modptr[5];
+            startaddr_h = modptr[6];
+            startaddr_l = modptr[7];
         }
     acase 2:
         if (showing) zprintf(TEXTPEN_VERBOSE, "Master RAM $1880..$1BFF (2nd overlay area)");
         if (doing)
-        {   loadaddr = (IOBuffer[4] * 256)
-                     +  IOBuffer[5];
-            startaddr_h = IOBuffer[6];
-            startaddr_l = IOBuffer[7];
+        {   loadaddr = (modptr[4] * 256)
+                     +  modptr[5];
+            startaddr_h = modptr[6];
+            startaddr_l = modptr[7];
         }
     acase 3:
         if (showing) zprintf(TEXTPEN_VERBOSE, "Slave RAM");
         if (doing)
-        {   loadaddr    = (IOBuffer[4] * 256) // slave's
-                        +  IOBuffer[5];       // perspective
+        {   loadaddr    = (modptr[4] * 256) // slave's
+                        +  modptr[5];       // perspective
             loadaddr    += 16384;             // slave -> master
-            startaddr_h =  IOBuffer[6];
-            startaddr_l =  IOBuffer[7];
+            startaddr_h =  modptr[6];
+            startaddr_l =  modptr[7];
             startaddr_h += 16384 / 256;        // slave -> master
         }
     adefault:
         if (showing) zprintf(TEXTPEN_VERBOSE, "Master RAM");
         if (doing)
-        {   loadaddr = (IOBuffer[4] * 256)
-                     +  IOBuffer[5];
-            startaddr_h = IOBuffer[6];
-            startaddr_l = IOBuffer[7];
+        {   loadaddr = (modptr[4] * 256)
+                     +  modptr[5];
+            startaddr_h = modptr[6];
+            startaddr_l = modptr[7];
     }   }
     if (showing)
     {   zprintf
@@ -2527,7 +2573,7 @@ PERSIST const STRPTR foursome[5][4] = {
     acase 0xF9:
         zprintf
         (   TEXTPEN_VERBOSE,
-            "Debug command:\n",
+            "Debug command:\n" \
             " Intrpt mask (tracing & brkpnts intrpts): %s\n" \
             " Forced jump:                             %s\n" \
             " Forced interrupt (unused):               %s\n" \
@@ -2761,16 +2807,16 @@ EXPORT void twin_inject_file(STRPTR thefilename)
     strcpy(filepart, thefilename);
 
     thesize = getsize(thefilename);
-    if (thesize > freesize)
+    if (thesize > drive[debugdrive].freebytes)
     {   zprintf(TEXTPEN_CLIOUTPUT, LLL(MSG_DISKISTOOFULL, "Disk is too full!\n\n"));
         goto END;
     }
 
     whichfile = -1;
     for (i = 0; i < 78; i++)
-    {   if (drive[curdrive].filename[i][0] != EOS)
-        {   drive[curdrive].filename[i][8] = EOS; // to avoid a spurious GCC warning
-            if (!stricmp((const char*) filepart, (const char*) drive[curdrive].filename[i]))
+    {   if (drive[debugdrive].filename[i][0] != EOS)
+        {   drive[debugdrive].filename[i][8] = EOS; // to avoid a spurious GCC warning
+            if (!stricmp((const char*) filepart, (const char*) drive[debugdrive].filename[i]))
             {   zprintf(TEXTPEN_CLIOUTPUT, LLL(MSG_FILEALREADYEXISTS, "File already exists on disk!\n\n"));
                 goto END;
         }   }
@@ -2790,16 +2836,16 @@ EXPORT void twin_inject_file(STRPTR thefilename)
 
     remaining = thesize;
     for (i = 0; i < 304; i++)
-    {   if (drive[curdrive].bam[i] == BAM_FREE)
-        {   drive[curdrive].contents[                   90 + (i / 8)] |= (0x80 >> (i % 8));
-            drive[curdrive].contents[fileoffset[whichfile] + (i / 8)] |= (0x80 >> (i % 8));
+    {   if (drive[debugdrive].bam[i] == BAM_FREE)
+        {   drive[debugdrive].contents[                   90 + (i / 8)] |= (0x80 >> (i % 8));
+            drive[debugdrive].contents[fileoffset[whichfile] + (i / 8)] |= (0x80 >> (i % 8));
             if (remaining > 1024)
-            {   DISCARD fread(&drive[curdrive].contents[4096 + (i * 1024)],      1024 , 1, TheLocalHandle);
+            {   DISCARD fread(&drive[debugdrive].contents[4096 + (i * 1024)],      1024 , 1, TheLocalHandle);
                 remaining -= 1024;
             } else
-            {   DISCARD fread(&drive[curdrive].contents[4096 + (i * 1024)], remaining , 1, TheLocalHandle);
+            {   DISCARD fread(&drive[debugdrive].contents[4096 + (i * 1024)], remaining , 1, TheLocalHandle);
                 if (remaining < 1024)
-                {   memset(   &drive[curdrive].contents[4096 + (i * 1024) + remaining], 0, 1024 - remaining); // clear unused area
+                {   memset(   &drive[debugdrive].contents[4096 + (i * 1024) + remaining], 0, 1024 - remaining); // clear unused area
                 }
                 goto DONE;
     }   }   }
@@ -2809,28 +2855,28 @@ DONE:
     DISCARD fclose(TheLocalHandle);
     // TheLocalHandle = NULL;
 
-    drive[curdrive].contents[2]++; // number of files on disk
+    drive[debugdrive].contents[2]++; // number of files on disk
 
-    memset(&drive[curdrive].contents[0x80 + (whichfile * 8)], ' ', 8); // unused bytes must be spaces
+    memset(&drive[debugdrive].contents[0x80 + (whichfile * 8)], ' ', 8); // unused bytes must be spaces
     for (i = 0; i < thelength; i++)
-    {   drive[0].contents[0x80 + (whichfile * 8) + i] = toupper(filepart[i]);
+    {   drive[debugdrive].contents[0x80 + (whichfile * 8) + i] = toupper(filepart[i]);
     }
 
     numsectors = thesize / 128;
     if (thesize == 0)
     {   numsectors++;
-        drive[curdrive].contents[fileoffset[whichfile] + 40] =                0; // bytes used in last sector
+        drive[debugdrive].contents[fileoffset[whichfile] + 40] =                0; // bytes used in last sector
     } elif (thesize % 128)
     {   numsectors++;
-        drive[curdrive].contents[fileoffset[whichfile] + 40] = thesize    % 128; // bytes used in last sector
+        drive[debugdrive].contents[fileoffset[whichfile] + 40] = thesize    % 128; // bytes used in last sector
     } else
-    {   drive[curdrive].contents[fileoffset[whichfile] + 40] =              128; // bytes used in last sector
+    {   drive[debugdrive].contents[fileoffset[whichfile] + 40] =              128; // bytes used in last sector
     }
-    drive[    curdrive].contents[fileoffset[whichfile] + 38] = numsectors / 256; // sectors used by file
-    drive[    curdrive].contents[fileoffset[whichfile] + 39] = numsectors % 256; // (big-endian word)
+    drive[    debugdrive].contents[fileoffset[whichfile] + 38] = numsectors / 256; // sectors used by file
+    drive[    debugdrive].contents[fileoffset[whichfile] + 39] = numsectors % 256; // (big-endian word)
 
     zprintf(TEXTPEN_CLIOUTPUT, "%s.\n\n", LLL(MSG_OK, "OK"));
-    twin_dir_disk(FALSE, curdrive); // we only need a quiet one, the loud one is done just as a courtesy
+    twin_dir_disk(FALSE, debugdrive); // we only need a quiet one, the loud one is done just as a courtesy
   
 END:
     cd_progdir();
@@ -2898,7 +2944,7 @@ EXPORT void twin_view_dos(void)
             memory[0x2078 + (i * 2)], // module start address high byte
             memory[0x2079 + (i * 2)], // module start address low  byte
             memory[0x2080 + (i * 2)], // SRB return address high byte
-            memory[0x2081 + (i * 2)], // SRB return address high byte
+            memory[0x2081 + (i * 2)], // SRB return address low  byte
             memory[0x2088 + (i * 2)], // job wait return address high byte
             memory[0x2089 + (i * 2)]  // job wait return address low  byte
         );
@@ -2955,7 +3001,7 @@ EXPORT void twin_view_dos(void)
         } else
         {   zprintf(TEXTPEN_VIEW, "Virt ");
         }
-        switch (memory[0x2150]) // file status
+        switch (memory[0x2150 + i]) // file status
         {
         case  0:  zprintf(TEXTPEN_VIEW, "Free ");
         acase 1:  zprintf(TEXTPEN_VIEW, "Asgnd");
@@ -3021,12 +3067,12 @@ EXPORT void twin_view_dos(void)
 
     switch (twin_dosver) // DCB
     {
-    case  TWIN_EXOS:   localoffset = 0x235C;
+    case  TWIN_EXOS:   localoffset = 0x235C; // $235C..$24BB
     acase TWIN_TOS:    
     case  TWIN_SDOS20:
     case  TWIN_SDOS40:
     case  TWIN_SDOS42: 
-    case  TWIN_UDOS:   localoffset = 0x2346; // $2346..$24A2 but we don't show $24A2
+    case  TWIN_UDOS:   localoffset = 0x2346; // $2346..$24A5
     }
 
     zprintf
@@ -3046,10 +3092,10 @@ EXPORT void twin_view_dos(void)
         );
         switch (memory[localoffset + i]) // readiness
         {
-        case  0: zprintf(TEXTPEN_VIEW, "Ready");
-        acase 1: zprintf(TEXTPEN_VIEW, "Busy ");
-        acase 2: zprintf(TEXTPEN_VIEW, "Down ");
-        acase 3: zprintf(TEXTPEN_VIEW, "?    ");
+        case  0:  zprintf(TEXTPEN_VIEW, "Ready");
+        acase 1:  zprintf(TEXTPEN_VIEW, "Busy ");
+        acase 2:  zprintf(TEXTPEN_VIEW, "Down ");
+        adefault: zprintf(TEXTPEN_VIEW, "?    ");
         }
         zprintf
         (   TEXTPEN_VIEW,
@@ -3069,8 +3115,8 @@ EXPORT void twin_view_dos(void)
             memory[localoffset + 0xD0 +  i     ], // availability
             memory[localoffset + 0xE0 +  i     ], // type
          // memory[localoffset + 0xF0 + (i * 3)], // handler address opcode        ($2436
-            memory[localoffset + 0xF1 + (i * 3)], // handler address low  byte           ..
-            memory[localoffset + 0xF2 + (i * 3)]  // handler address high byte             $2465)
+            memory[localoffset + 0xF1 + (i * 3)], // handler address high byte           ..
+            memory[localoffset + 0xF2 + (i * 3)]  // handler address low  byte             $2465)
         );
         if (i == 15)
         {   zprintf(TEXTPEN_VIEW, "(Disk)\n");
@@ -3188,44 +3234,40 @@ MODULE void twin_list_commands(FLAG quiet)
         {   if (memory[address] == 0 && memory[address + 1] == 0)
             {   address += 2;
             }
+            if ((memory[address] & 0xC0) == 0x00)
+            {   cmdfile[i] = EOS;
+            } else
+            {   cmdfile[i] = memory[address + 1];
+            }
             if (!quiet)
             {   switch (memory[address] & 0xC0)
                 {
                 case 0x00:
                     zprintf(    TEXTPEN_DISK, "%-7s Address $%02X%02X        (master memory)"  , cmdname[i], memory[address    ], memory[address + 1]       );
-                    cmdfile[i] = EOS;
                 acase 0x40:
                     if ((memory[address] & 0x3F) != 0)
                     {   zprintf(TEXTPEN_DISK, "%-7s File @%c + offset $%02X (1st overlay area)", cmdname[i], memory[address + 1], memory[address    ] & 0x3F);
                     } else
                     {   zprintf(TEXTPEN_DISK, "%-7s File @%c              (1st overlay area)"  , cmdname[i], memory[address + 1]);
                     }
-                    cmdfile[i] = memory[address + 1];
                 acase 0x80:
                     if ((memory[address] & 0x3F) != 0)
                     {   zprintf(TEXTPEN_DISK, "%-7s File @%c + offset $%02X (2nd overlay area)", cmdname[i], memory[address + 1], memory[address    ] & 0x3F);
                     } else
                     {   zprintf(TEXTPEN_DISK, "%-7s File @%c              (2nd overlay area)"  , cmdname[i], memory[address + 1]);
                     }
-                    cmdfile[i] = memory[address + 1];
                 acase 0xC0:
                     if ((memory[address] & 0x3F) != 0)
                     {   zprintf(TEXTPEN_DISK, "%-7s File @%c + offset $%02X (slave memory)"    , cmdname[i], memory[address + 1], memory[address    ] & 0x3F);
                     } else
                     {   zprintf(TEXTPEN_DISK, "%-7s File @%c              (slave memory)"      , cmdname[i], memory[address + 1]);
                     }
-                    cmdfile[i] = memory[address + 1];
                 }
                 if (i >= firstdebug)
                 {   zprintf(TEXTPEN_DISK, " (debug only)\n");
                 } else
                 {   zprintf(TEXTPEN_DISK, "\n");
             }   }
-            if ((memory[address] & 0xC0) == 0x00)
-            {   cmdfile[i] = EOS;
-            } else
-            {   cmdfile[i] = memory[address + 1];
-            }
             address += 2;
     }   }
 

@@ -33,7 +33,7 @@ IMPORT       FLAG                  allglyphs,
                                    userrobot;
 IMPORT       TEXT                  asciiname_short[259][3 + 1],
                                    fn_tape[4][MAX_PATH + 1],
-                                   gtempstring[256 + 1];
+                                   gtempstring[1024];
 IMPORT       UBYTE                 KeyMatrix[SCANCODES / 8],
                                    memory[32768],
                                    oldtapebyte,

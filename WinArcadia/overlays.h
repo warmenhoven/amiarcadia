@@ -4006,4 +4006,63 @@ Colours, Horizontal Scroll, Music, Show Text, 8 Sprites, Target 1 and 2 */
 "At game over:\n" \
 "Jump: return to title screen"
 },
+{ // 292. Block Buster
+        "Resta" ,                "-----",
+"-----","-----","-----","-----","-----","-----",
+"Quit" ,"-----","Resta","-----","-----","-----",
+"Quit" ,"Resta","Resta","-----","-----","-----",
+"Quit" ,"Resta","Resta","-----","-----","-----",
+"Quit" ,"Resta","Resta","-----","-----","-----",
+"At title screen:\n" \
+"Paddle down/left: decrease level\n" \
+"Paddle up/right: increase level\n" \
+"Resta = start game\n" \
+"During game:\n" \
+"Resta = restart level\n" \
+"Quit: quit to title screen"
+},
+{ // 293. Omega Race
+        "Fire" ,                "-----",
+"-----","-----","-----","-----","-----","-----",
+"Fire" ,"-----","Fire" ,"-----","-----","-----",
+"Fire" ,"Fire" ,"Fire" ,"-----","-----","-----",
+"Fire" ,"Fire" ,"Fire" ,"-----","-----","-----",
+"Fire" ,"Fire" ,"Fire" ,"-----","-----","-----",
+"At title screen and at game over:\n" \
+"START (F1)/A (F2)/B (F3)/Fire: start game\n" \
+"During play:\n" \
+"START (F1)/A (F2)/B (F3)/Fire: fire\n" \
+"Left paddle up: thrust\n" \
+"Left paddle left/right: turn"
+},
+{ // 294. Meteor Belt
+        "Fire" ,                "-----",
+"-----","-----","-----","-----","-----","-----",
+"Telep","-----","Telep","-----","-----","-----",
+"Left" ,"Right","Thrus","-----","-----","-----",
+"Fire" ,"-----","Fire" ,"-----","-----","-----",
+"Pause","Pause","Pause","-----","-----","-----",
+"At title screen or game over:\n" \
+"START (F1): start game\n" \
+"During play:\n" \
+"Telep = Teleport\n" \
+"Thrus = Thrust\n" \
+"Left paddle up: thrust\n" \
+"Left paddle left/right: turn"
+},
+{ // 295. Race
+        "Start" ,                "-----",
+"-----","-----","-----","-----","-----","-----",
+"-----","-----","Accel","-----","-----","-----",
+"Left" ,"Right","Brake","-----","-----","-----",
+"-----","-----","-----","-----","-----","-----",
+"-----","-----","-----","-----","-----","-----",
+"At title screen:\n" \
+"Start: start demo\n" \
+"During demo or at game over:\n" \
+"Start: start game\n" \
+"During play:\n" \
+"Left paddle up/down: accelerate/brake\n" \
+"Left paddle left/right: steer"
+},
 };

@@ -81,7 +81,6 @@ IMPORT       TEXT                     asciiname_short[259][3 + 1],
                                       diskname[100][10 + 1],
                                       file_game[MAX_PATH + 1],
                                       friendly[FRIENDLYLENGTH + 1],
-                                      gtempstring[256 + 1],
                                       interpretstr[1024 + 1],
                                       netmsg_out[80 + 1],
                                       olduserinput[HISTORYLINES][MAX_PATH + 80 + 1];

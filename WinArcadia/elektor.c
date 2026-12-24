@@ -58,7 +58,7 @@ EXPORT const STRPTR               waveshape[16] = {
 // IMPORTED VARIABLES-----------------------------------------------------
 
 IMPORT       FLAG                 bangercharging;
-IMPORT       TEXT                 gtempstring[256 + 1],
+IMPORT       TEXT                 gtempstring[1024],
                                   interpretstr[1024 + 1];
 IMPORT       UBYTE                memory[32768],
                                   psl, psu,

@@ -21,15 +21,6 @@ typedef void*               APTR;
 #define TITLEBARTEXT        "WinArcadia " DECIMALVERSION
 #define LOGFILENAME         "WinArcadia.log"
 
-#define PATH_DISKS          "Disks"
-#define PATH_GAMES          "Games"
-#define PATH_PROJECTS       "Projects"
-#define PATH_SCREENSHOTS    "Screenshots"
-#define PATH_SCRIPTS        "Scripts"
-#define PATH_SOUNDS         "Sounds"
-#define PATH_TAPES          "Tapes"
-#define PATH_BKGRNDS        "Backgrounds"
-
 #ifndef RELEASING
     #define DEBUGCANVAS // whether to check coordinates before drawing to canvases
 #endif
@@ -169,12 +160,12 @@ typedef void*               APTR;
 #define CHAR_ROOT       '\\'
 #define STRING_PARENT   "\\"
 #define CHAR_PARENT     '\\'
-#define PATTERN_OPEN    "All Signetics files (2650,8SV,8SVX,AIF,AIFF,AOF,ASM,BIN,BMP,BNPF,BPNF,CMD,COR,COS,EOF,HEX,IMAG,IMG,MDCR,MOD,OBJ,PAP,RAW,ROM,SMS,SYM,TVC,TWIN,WAV,ZIP)\0" \
-                        "*.2650;*.8SV;*.8SVX;*.AIF;*.AIFF;*.AOF;*.ASM;*.BIN;*.BMP;*.BNPF;*.BPNF;*.CMD;*.COR;*.COS;*.EOF;*.HEX;*.IMAG;*.IMG;*.MDCR;*.MOD;*.OBJ;*.PAP;*.RAW;*.ROM;*.SMS;*.SYM;*.TVC;*.TWIN;*.WAV;*.ZIP\0" \
-                        "Programs (AOF,BIN,BPNF,CMD,EOF,IMAG,MOD,ROM,SMS,TVC,ZIP)\0*.AOF;*.BIN;*.BNPF;*.BPNF;*.CMD;*.EOF;*.IMAG;*.MOD;*.ROM;*.SMS;*.TVC;*.ZIP\0" \
+#define PATTERN_OPEN    "All Signetics files (2650,8SV,8SVX,AIF,AIFF,AOF,ASM,BIN,BMP,BNPF,BPNF,CMD,COR,COS,EOF,HEX,IMAG,IMG,MDCR,MOD,OBJ,PAP,PIP,RAW,ROM,SMS,SYM,TVC,TWIN,WAV,ZIP)\0" \
+                        "*.2650;*.8SV;*.8SVX;*.AIF;*.AIFF;*.AOF;*.ASM;*.BIN;*.BMP;*.BNPF;*.BPNF;*.CMD;*.COR;*.COS;*.EOF;*.HEX;*.IMAG;*.IMG;*.MDCR;*.MOD;*.OBJ;*.PAP;*.PIP;*.RAW;*.ROM;*.SMS;*.SYM;*.TVC;*.TWIN;*.WAV;*.ZIP\0" \
+                        "Programs (AOF,BIN,BPNF,CMD,EOF,IMAG,MOD,PIP,ROM,SMS,TVC,ZIP)\0*.AOF;*.BIN;*.BNPF;*.BPNF;*.CMD;*.EOF;*.IMAG;*.MOD;*.PIP;*.ROM;*.SMS;*.TVC;*.ZIP\0" \
                         "Recordings (COR,ZIP)\0*.COR;*.ZIP\0" \
                         "Saved States (COS,ZIP)\0*.COS;*.ZIP\0" \
-                        "Absolute/Elektor Object Format (AOF,EOF,OBJ,ZIP)\0*.AOF;*.EOF;*.OBJ;*.ZIP\0" \
+                        "Absolute/Elektor Object Format (AOF,EOF,OBJ,PIP,ZIP)\0*.AOF;*.EOF;*.OBJ;*.PIP;*.ZIP\0" \
                         "Intel Hex Format (HEX,ZIP)\0*.HEX;*.ZIP\0" \
                         "BINBUG commands (CMD,ZIP)\0*.CMD;*.ZIP\0" \
                         "TWIN commands (MOD,ZIP)\0*.MOD;*.ZIP\0" \

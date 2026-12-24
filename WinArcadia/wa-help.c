@@ -565,7 +565,7 @@ IMPORT const UBYTE                     table_opcolours_2650[2][256];
 IMPORT const int                       key_to_gid[2][17];
 IMPORT       TEXT                      autotext[GAMEINFOLINES][80 + 1],
                                        datatip[1024 + 1],
-                                       gtempstring[256 + 1],
+                                       gtempstring[1024],
                                        pgmtext[6 * KILOBYTE],
                                        joyname[2][MAX_PATH];
 IMPORT       UWORD                     console[4],
@@ -2360,6 +2360,9 @@ MODULE INT_PTR CALLBACK GameInfoDlgProc(HWND hwnd, UINT Message, WPARAM wParam, 
         acase GRIDPOS:           localhicon2 = (HICON) LoadBitmap(InstancePtr, MAKEINTRESOURCE(IDB_BOX_49));
         acase MOLEPOS:           localhicon2 = (HICON) LoadBitmap(InstancePtr, MAKEINTRESOURCE(IDB_BOX_50));
         acase TOMBPOS:           localhicon2 = (HICON) LoadBitmap(InstancePtr, MAKEINTRESOURCE(IDB_BOX_51));
+        acase 876:
+        case  877:               localhicon2 = (HICON) LoadBitmap(InstancePtr, MAKEINTRESOURCE(IDB_BOX_52)); // Meteor Belt
+        acase 878:               localhicon2 = (HICON) LoadBitmap(InstancePtr, MAKEINTRESOURCE(IDB_BOX_53)); // Race
 
         // Elektor
         acase 255:                 // Keyboard Painting aka Play with the PVI               ESS-003-1

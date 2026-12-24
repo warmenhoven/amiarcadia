@@ -1,3 +1,4 @@
+
 // INCLUDES---------------------------------------------------------------
 
 #ifdef WIN32
@@ -6,7 +7,6 @@
     #include "resource.h"
     #include <commctrl.h>
     #include <richedit.h>
-    typedef unsigned char bool;
     #include "RA_Interface.h"
 #endif
 
@@ -286,11 +286,9 @@ IMPORT const UBYTE                    rpm2fc[120 + 1],
                                       table_opcolours_2650[2][256];
 IMPORT       TEXT                     file_game[MAX_PATH + 1],
                                       fn_asm[MAX_PATH + 1],
-                                      fn_game[MAX_PATH + 1],
                                       fn_tape[4][MAX_PATH + 1],
                                       friendly[FRIENDLYLENGTH + 1],
-                                      gtempstring[256 + 1],
-                                      path_games[MAX_PATH + 1],
+                                      gtempstring[1024],
                                       StatusText[4][80 + 1],
                                       thequeue[QUEUESIZE];
 IMPORT const TEXT                     astrowars_chars[256 + 1],
@@ -313,6 +311,7 @@ IMPORT       struct KeyTableStruct    keytable[NUMKEYS];
 IMPORT       struct KindStruct        filekind[KINDS];
 IMPORT       struct MachineStruct     machines[MACHINES];
 IMPORT       struct MemMapInfoStruct  memmapinfo[MEMMAPS];
+IMPORT       struct PathStruct        paths[PATHS];
 IMPORT       struct OpcodeStruct      opcodes[3][256];
 IMPORT       struct SubWindowStruct   subwin[SUBWINDOWS];
 IMPORT const struct CodeCommentStruct codecomment[];
@@ -331,9 +330,7 @@ IMPORT const struct KnownStruct       known[KNOWNGAMES];
 #ifdef WIN32
     IMPORT       FLAG                 ignoreghosting,
                                       quitting;
-    IMPORT       TEXT                 file_bkgrnd[MAX_PATH + 1],
-                                      fn_bkgrnd[MAX_PATH + 1],
-                                      path_bkgrnd[MAX_PATH + 1];
+    IMPORT       TEXT                 file_bkgrnd[MAX_PATH + 1];
     IMPORT       UBYTE                sky;
     IMPORT       int                  CatalogPtr, // APTR doesn't work
                                       consolebg,
@@ -713,7 +710,7 @@ EXPORT FLAG loadzip(STRPTR passedname, FLAG auditing, FLAG quiet)
     return TRUE;
 }
 
-EXPORT void audit_coinops(void)
+EXPORT void audit_builtin(void)
 {   int i;
 
     foundgames        =
@@ -1754,16 +1751,16 @@ EXPORT void dosidebar(void)
     {
     case -2:
         if (sidebar[currentgame] == 0)
-        {   strcpy((char*) path_games, STRING_ROOT);
+        {   strcpy((char*) paths[PATHS_GAMES].path, STRING_ROOT);
         } elif (sidebar[currentgame] == 1)
-        {   if (path_games[strlen((const char*) path_games) - 1] != CHAR_PARENT)
-            {   strcat((char*) path_games, STRING_PARENT);
+        {   if (paths[PATHS_GAMES].path[strlen((const char*) paths[PATHS_GAMES].path) - 1] != CHAR_PARENT)
+            {   strcat((char*) paths[PATHS_GAMES].path, STRING_PARENT);
             }
-            length = (int) strlen((const char*) path_games);
+            length = (int) strlen((const char*) paths[PATHS_GAMES].path);
             if (length >= 2)
             {   for (i = length - 2; i >= 0; i--)
-                {   if (path_games[i] == CHAR_PARENT || path_games[i] == CHAR_ROOT)
-                    {   path_games[i + 1] = EOS;
+                {   if (paths[PATHS_GAMES].path[i] == CHAR_PARENT || paths[PATHS_GAMES].path[i] == CHAR_ROOT)
+                    {   paths[PATHS_GAMES].path[i + 1] = EOS;
                         done = TRUE;
                         break;
             }   }   }
@@ -1771,32 +1768,32 @@ EXPORT void dosidebar(void)
             {   done = TRUE;
             }
             if (!done)
-            {   path_games[0] = EOS;
+            {   paths[PATHS_GAMES].path[0] = EOS;
         }   }
 #ifdef VERBOSE
-        zprintf(TEXTPEN_VERBOSE, "Root/parent. %s!\n", path_games);
+        zprintf(TEXTPEN_VERBOSE, "Root/parent. %s!\n", paths[PATHS_GAMES].path);
 #endif
         audit(FALSE);
         setselection();
     acase -1:
 #ifdef WIN32
-        if (path_games[strlen(path_games) - 1] != CHAR_PARENT)
-        {   strcat(path_games, STRING_PARENT);
+        if (paths[PATHS_GAMES].path[strlen(paths[PATHS_GAMES].path) - 1] != CHAR_PARENT)
+        {   strcat(paths[PATHS_GAMES].path, STRING_PARENT);
         }
-        strcat(path_games, auditlist[sidebar[currentgame]].filename);
+        strcat(paths[PATHS_GAMES].path, auditlist[sidebar[currentgame]].filename);
 #endif
 #ifdef AMIGA
-        DISCARD AddPart((STRPTR) path_games, (const char*) auditlist[sidebar[currentgame]].filename, MAX_PATH + 1);
+        DISCARD AddPart((STRPTR) paths[PATHS_GAMES].path, (const char*) auditlist[sidebar[currentgame]].filename, MAX_PATH + 1);
 #endif
 #ifdef VERBOSE
-        zprintf(TEXTPEN_VERBOSE, "Subdirectory. %s!\n", path_games);
+        zprintf(TEXTPEN_VERBOSE, "Subdirectory. %s!\n", paths[PATHS_GAMES].path);
 #endif
         audit(FALSE);
         setselection();
     adefault:
         if (auditlist[sidebar[currentgame]].filename[0])
-        {   strcpy((char*) fn_game, (const char*) auditlist[sidebar[currentgame]].filename);
-            break_pathname((STRPTR) fn_game, (STRPTR) path_games, (STRPTR) file_game);
+        {   strcpy((char*) paths[PATHS_GAMES].filename, (const char*) auditlist[sidebar[currentgame]].filename);
+            break_pathname((STRPTR) paths[PATHS_GAMES].filename, (STRPTR) paths[PATHS_GAMES].path, (STRPTR) file_game);
             if (engine_load(FALSE))
             {   add_recent();
             } else
@@ -2408,7 +2405,7 @@ EXPORT void makeaudittext(STRPTR outputstring)
         "%d icon(s).\n" \
         "%d unknown file(s).\n" \
         "%d directory/ies.\n"),
-        path_games,
+        paths[PATHS_GAMES].path,
         found_matched,
         found_unmatched,
         foundsnaps,
@@ -3001,6 +2998,8 @@ EXPORT void patchrom(void)
         case A_GOLFPOS2:
         case A_GOLFODPOS:
             memory[ 0xDC1] = trainer_time          ? 0x00 : 0x01; // ADDI,r0 1             -> ADDI,r0 0
+        acase BLOCKBUSTERPOS:
+            memory[ 0x7E0] = trainer_lives         ? 0x00 : 0x01; // SUBI,r0 1             -> SUBI,r0 0
         acase BREAKAWAYPOS:
             memory[ 0x356] = trainer_lives         ? 0x00 : 0xFF; // ADDI,r0 $FF           -> ADDI,r0 0
         acase BREAKOUTPOS:
@@ -3536,7 +3535,7 @@ EXPORT int parse_bytes(void)
     $BF = BSXA    = COS/COR
     all others    = Arcadia/Interton/SI50/PHUNSY BIN */
 
-    kind = identify(fn_game);
+    kind = identify(paths[PATHS_GAMES].filename);
     offset = 0;
     switch (kind)
     {
@@ -3647,7 +3646,7 @@ EXPORT int parse_bytes(void)
     case KIND_MDCR:
         if (machine == PHUNSY)
         {   macro_stop();
-            strcpy((char*) fn_tape[1], (const char*) fn_game); // ie. MDCR unit
+            strcpy((char*) fn_tape[1], (const char*) paths[PATHS_GAMES].filename); // ie. MDCR unit
             DISCARD insert_mdcr(FALSE);
             if (!subwin[SUBWINDOW_TAPEDECK].hwnd)
             {   open_tapedeck();
@@ -3667,7 +3666,7 @@ EXPORT int parse_bytes(void)
                 {   j = i;
                     break;
             }   }
-            strcpy((char*) drive[j].fn_disk, (const char*) fn_game);
+            strcpy((char*) drive[j].fn_disk, (const char*) paths[PATHS_GAMES].filename);
             load_disk(FALSE, j, TRUE);
             return 2;
         } else
@@ -3684,7 +3683,7 @@ EXPORT int parse_bytes(void)
                 {   j = i;
                     break;
             }   }
-            strcpy((char*) drive[j].fn_disk, (const char*) fn_game);
+            strcpy((char*) drive[j].fn_disk, (const char*) paths[PATHS_GAMES].filename);
             load_disk(FALSE, j, TRUE);
             return 2;
         } else
@@ -3692,7 +3691,7 @@ EXPORT int parse_bytes(void)
             return 0;
         }
     case KIND_ASM:
-        strcpy((char*) fn_asm, (const char*) fn_game);
+        strcpy((char*) fn_asm, (const char*) paths[PATHS_GAMES].filename);
         assemble();
     return 2;
     case KIND_WAV:
@@ -3700,7 +3699,7 @@ EXPORT int parse_bytes(void)
     case KIND_AIFF:
         if (TAPABLE)
         {   macro_stop();
-            strcpy((char*) fn_tape[0], (const char*) fn_game);
+            strcpy((char*) fn_tape[0], (const char*) paths[PATHS_GAMES].filename);
             load_tape(FALSE);
             if (!subwin[SUBWINDOW_TAPEDECK].hwnd)
             {   open_tapedeck();
@@ -3721,12 +3720,12 @@ EXPORT int parse_bytes(void)
             pixelubyte = NULL;
             pixelulong = NULL;
         }
-        strcpy((char*) fn_bkgrnd, (const char*) fn_game);
-        // assert(fn_bkgrnd);
-        // assert(fn_bkgrnd[0]);
-        break_pathname(fn_bkgrnd, path_bkgrnd, file_bkgrnd);
+        strcpy((char*) paths[PATHS_BKGRNDS].filename, (const char*) paths[PATHS_GAMES].filename);
+        // assert(paths[PATHS_BKGRNDS].filename);
+        // assert(paths[PATHS_BKGRNDS].filename[0]);
+        break_pathname(paths[PATHS_BKGRNDS].filename, paths[PATHS_BKGRNDS].path, file_bkgrnd);
         if (file_bkgrnd[0])
-        {   DISCARD load_bmp(fn_bkgrnd);
+        {   DISCARD load_bmp(paths[PATHS_BKGRNDS].filename);
         }
         make_stars();
         if (filter != FILTER_3D && filter != FILTER_HQX)
@@ -3741,15 +3740,15 @@ EXPORT int parse_bytes(void)
         {   macro_stop();
             if (machine == TWIN)
             {   if (papertapemode[0] != TAPEMODE_NONE && papertapemode[1] == TAPEMODE_NONE)
-                {   strcpy((char*) fn_tape[3], (const char*) fn_game);
+                {   strcpy((char*) fn_tape[3], (const char*) paths[PATHS_GAMES].filename);
                     load_papertape(FALSE, 1);
                 } else
-                {   strcpy((char*) fn_tape[2], (const char*) fn_game);
+                {   strcpy((char*) fn_tape[2], (const char*) paths[PATHS_GAMES].filename);
                     load_papertape(FALSE, 0);
                 }
                 return 2;
             } else
-            {   strcpy((char*) fn_tape[2], (const char*) fn_game);
+            {   strcpy((char*) fn_tape[2], (const char*) paths[PATHS_GAMES].filename);
                 load_papertape(FALSE, 0);
             }
             if (!subwin[SUBWINDOW_PAPERTAPE].hwnd)
@@ -3823,7 +3822,6 @@ EXPORT int parse_bytes(void)
              && (   (newmachine == ARCADIA && cosversion >= 38)
                  || (newmachine == PIPBUG  && cosversion >= 42)
                  || (newmachine == BINBUG  && cosversion >= 44)
-                 || (newmachine == TWIN    && cosversion >= 39)
                  || (newmachine == CD2650  && cosversion >= 44)
             )   )
             {   ; // OK
@@ -4196,9 +4194,9 @@ EXPORT int parse_bytes(void)
         if (kind == KIND_COS || kind == KIND_COR)
         {
 #ifdef LOGCHEEVOS
-            zprintf(TEXTPEN_VERBOSE, "RA_OnLoadState(%s)\n", fn_game);
+            zprintf(TEXTPEN_VERBOSE, "RA_OnLoadState(%s)\n", paths[PATHS_GAMES].filename);
 #endif
-            RA_OnLoadState(fn_game);
+            RA_OnLoadState(paths[PATHS_GAMES].filename);
     }   }
 #endif
 

@@ -15,7 +15,6 @@
 #include "resource.h"
 #include "nonlatin.h"
 
-typedef unsigned char bool;
 #include "RA_Interface.h"
 
 #include <stdio.h>
@@ -86,40 +85,24 @@ typedef unsigned char bool;
 #define IDL_FPS           402 // "FPS:" label
 #define IDC_STATUSBAR     403
 
-// this #ifndef is for Visual Studio 9 compatibility
-#ifndef _WINUSER_
+#ifdef _WIN64
+    typedef unsigned __int64 ULONG_PTR;
+#else
+    typedef unsigned long    ULONG_PTR;
+#endif
+#ifndef _WINUSER_ // this #ifndef is for Visual Studio 9 compatibility
     typedef struct
     {   DWORD  vkCode;
         DWORD  scanCode;
         DWORD  flags;
         DWORD  time;
-        ULONG* dwExtraInfo;
+        ULONG_PTR dwExtraInfo; // *not* ULONG*!
     } KBDLLHOOKSTRUCT, *PKBDLLHOOKSTRUCT;
 #endif
 
 // #define MEASURECAPSLOCK
 // define this if you want to measure the width of the Caps Lock indicator.
 // You give the desired gadget width as a CLI argument.
-
-#if defined(_WIN64)
-    typedef unsigned __int64 ULONG_PTR;
-#else
-    typedef unsigned long    ULONG_PTR;
-#endif
-
-#define _SS_MAXSIZE   128
-#define _SS_ALIGNSIZE (sizeof(__int64))
-#define _SS_PAD1SIZE  (_SS_ALIGNSIZE - sizeof (short))
-#define _SS_PAD2SIZE  (_SS_MAXSIZE - (sizeof (short) + _SS_PAD1SIZE \
-                                                     + _SS_ALIGNSIZE))
-#if _MSC_VER < 1400
-typedef struct sockaddr_storage
-{   short   ss_family;
-    char    __ss_pad1[_SS_PAD1SIZE];
-    __int64 __ss_align;
-    char    __ss_pad2[_SS_PAD2SIZE];
-} SOCKADDR_STORAGE, *PSOCKADDR_STORAGE;
-#endif
 
 // EXPORTED VARIABLES ----------------------------------------------------
 
@@ -841,6 +824,7 @@ MODULE FLAG                    cheevos_reopen      = FALSE,
                                ignorelmb           = FALSE,
                                lockconfig          = FALSE,
                                menuhelp            = FALSE,
+                               netplayable         = FALSE,
                                override_fullscreen = FALSE,
                                pendpause           = FALSE,
                                showingpointer      = TRUE;
@@ -858,15 +842,15 @@ MODULE HANDLE                  ProcessPtr          = NULL,
                                MainThreadPtr       = NULL,
                                SubThreadPtr        = NULL;
 MODULE HGLOBAL                 hEditDS             = NULL;
-MODULE HHOOK                   g_hKeyboardHook     = NULL;
 MODULE HBITMAP                 smlbitmap[2][8];
 MODULE HICON                   hicon               = NULL;
-MODULE HIMAGELIST              himl;
 MODULE HMENU                   SystemMenuPtr       = NULL,
                                PopUpMenuPtr1       = NULL,
                                PopUpMenuPtr2       = NULL,
                                TrayMenuPtr         = NULL;
+MODULE HMODULE                 RichEditDLL         = NULL;
 MODULE WNDPROC                 wpOldEditProc; // Stores the old original window procedure for the edit control
+MODULE LARGE_INTEGER           perffreq;
 
 #define MIBS 109 // counting from 1 (ie. items go from 0..MIBS-1)
 MODULE struct
@@ -874,7 +858,7 @@ MODULE struct
                   resource;
     const FLAG    mx;
     const SBYTE   column;
-// uninitialized
+// compiler initializes these to zero automatically
           HBITMAP bitmap;
 } mib[MIBS] =
 { { ID_FILE_RESET           , IDB_M_RESET         , FALSE, -1      }, //  0
@@ -1196,21 +1180,12 @@ IMPORT       TEXT                        autotext[GAMEINFOLINES][80 + 1],
                                          decpoint,
                                          file_game[MAX_PATH + 1],
                                          fn_asm[MAX_PATH + 1],
-                                         fn_bkgrnd[MAX_PATH + 1],
                                          fn_config[MAX_PATH + 1],
-                                         fn_game[MAX_PATH + 1], // the entire pathname (path and file)
-                                         fn_script[MAX_PATH + 1],
                                          fn_sym[MAX_PATH + 1],
                                          groupsep,
-                                         gtempstring[256 + 1],
+                                         gtempstring[1024],
                                          joyname[2][MAX_PATH],
                                          olduserinput[HISTORYLINES][MAX_PATH + 80 + 1],
-                                         path_disks[MAX_PATH + 1],
-                                         path_games[MAX_PATH + 1],
-                                         path_projects[MAX_PATH + 1],
-                                         path_screenshots[MAX_PATH + 1],
-                                         path_scripts[MAX_PATH + 1],
-                                         path_tapes[MAX_PATH + 1],
                                          recent[8][MAX_PATH + 1],
                                          sprad[16][5 + 1],
                                          StatusText[4][80 + 1],
@@ -1342,6 +1317,7 @@ IMPORT       struct HiScoreStruct        hiscore[HISCORES];
 IMPORT       struct IDirectInput*        lpdi;
 IMPORT       struct IDirectInputDevice2* ffjoy2[2];
 IMPORT       struct MemMapInfoStruct     memmapinfo[MEMMAPS];
+IMPORT       struct PathStruct           paths[PATHS];
 IMPORT       struct SubWindowStruct      subwin[SUBWINDOWS];
 IMPORT const struct KnownStruct          known[KNOWNGAMES];
 IMPORT const struct MenuStruct           menuinfo1[MENUITEMS],
@@ -1350,11 +1326,11 @@ IMPORT const struct MemMapToStruct       memmap_to[MEMMAPS];
 IMPORT const int                         gadgetimage[10][2];
 IMPORT const STRPTR                      pongvarname[VARIANTS];
 IMPORT IDirect3D9*                       Direct3DInterface;
-IMPORT       HWND                        RichTextGadget;
+IMPORT       HWND                        MagnifierWindowPtr,
+                                         RichTextGadget;
 IMPORT       SOCKET                      Socket;
 #ifdef WIN32
-    IMPORT   TEXT                        file_bkgrnd[MAX_PATH + 1],
-                                         path_bkgrnd[MAX_PATH + 1];
+    IMPORT   TEXT                        file_bkgrnd[MAX_PATH + 1];
 #endif
 #ifdef COUNTBITSEQUENCES
     IMPORT   int                         supercpu,
@@ -1678,12 +1654,12 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     TRANSIENT LPTOOLTIPTEXT lpttt;
     TRANSIENT int           i,
                             mousex, mousey;
-    TRANSIENT signed int    oldcurrentgame,
-                            movement;
+    TRANSIENT signed int    oldcurrentgame;
     TRANSIENT LPNMLISTVIEW  lpnmlv;
     TRANSIENT RECT          localrect;
     TRANSIENT LONG          gid;
     TRANSIENT LPWINDOWPOS   posptr;
+    PERSIST   signed int    movement;
     PERSIST   TEXT          constring[4][40 + 1]; // these must remain valid!
 
     /* "When a window procedure processes a message, it should return 0 from the window
@@ -1694,6 +1670,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     switch (msg)
     {
     case WM_CREATE:
+        movement = 0;
         capslock = (GetKeyState(VK_CAPITAL) & 1) ? TRUE : FALSE;
     acase WM_SYSCOMMAND:
         if ((wParam & 0xFFF0) == SC_MAXIMIZE)
@@ -1843,6 +1820,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
                 {   rmb = TRUE;
         }   }   }
     acase WM_RBUTTONUP:
+        ReleaseCapture(); // harmless even if there was no preceding SetCapture()
         if
         (   guestrmb
          && !paused
@@ -1850,15 +1828,12 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
              || hostcontroller[1] == CONTROLLER_TRACKBALL
             )
          && (machine == BINBUG || !ISQWERTY)
+         && rmb
         )
-        {   ReleaseCapture();
-            if (rmb)
-            {   if (subwin[SUBWINDOW_HOSTPADS].hwnd)
-                {   rmb = FALSE;
-                    DISCARD RedrawWindow(subwin[SUBWINDOW_HOSTPADS].hwnd, NULL, NULL, RDW_INVALIDATE | RDW_UPDATENOW);
-                } else
-                {   rmb = FALSE;
-        }   }   }
+        {   rmb = FALSE;
+            if (subwin[SUBWINDOW_HOSTPADS].hwnd)
+            {   DISCARD RedrawWindow(subwin[SUBWINDOW_HOSTPADS].hwnd, NULL, NULL, RDW_INVALIDATE | RDW_UPDATENOW);
+        }   }
     acase WM_MOUSEWHEEL:
         if
         (    showsidebars[wsm]
@@ -1866,26 +1841,26 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
           && !crippled
           && ctrl()
         )
-        {   movement = ((short) HIWORD(wParam)) / WHEELDELTA;
+        {   movement += (short) HIWORD(wParam);
             oldcurrentgame = currentgame;
-            if (movement >= 1) // forwards/up/away
-            {   if (currentgame == -1)
+            if (movement >= WHEELDELTA) // forwards/up/away
+            {   movement -= WHEELDELTA;
+                if (currentgame == -1)
                 {   currentgame = foundgames - 1; // move to bottom
-                } else
-                {   for (i = 0; i < movement; i++)
-                    {   if (currentgame > 0)
-                        {   currentgame--; // move up by 1
-            }   }   }   }
-            elif (movement <= -1) // back/down/towards
-            {   if (currentgame == -1)
+                } elif (currentgame > 0)
+                {   currentgame--; // move up by 1
+            }   }
+            elif (movement <= -WHEELDELTA) // back/down/towards
+            {   movement += WHEELDELTA;
+                if (currentgame == -1)
                 {   currentgame = 0; // move to top
-                } else
-                {   for (i = 0; i < abs(movement); i++)
-                    {   if (currentgame < foundgames - 1)
-                        {   currentgame++; // move down by 1
-            }   }   }   }
+                } elif (currentgame < foundgames - 1)
+                {   currentgame++; // move down by 1
+            }   }
             if (currentgame != oldcurrentgame)
-            {   ListView_SetItemState(hSideBar, oldcurrentgame, 0, 0x000F);
+            {   if (oldcurrentgame != -1)
+                {   ListView_SetItemState(hSideBar, oldcurrentgame, 0, 0x000F);
+                }
                 ListView_SetItemState(hSideBar, currentgame, (LVIS_FOCUSED | LVIS_SELECTED), 0x000F);
                 if (currentgame != foundgames - 1)
                 {   DISCARD ListView_EnsureVisible(hSideBar, currentgame, TRUE); // doesn't seem to work properly for items in the rightmost column
@@ -1940,7 +1915,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
                 }
                 sidebarwidth = winwidth - rastwidth;
             }
-            i = localrect.bottom - localrect.top + 1 - winheight;
+            i = localrect.bottom - localrect.top - winheight;
             if (i >= machines[machine].height)
             {   while (i >= machines[machine].height && size < 6)
                 {   i -= machines[machine].height;
@@ -1951,6 +1926,8 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
                 {   i += machines[machine].height;
                     size--;
             }   }
+            // assert(size >= 1);
+            // assert(size <= 6);
             resize(size, TRUE);
         }
     acase WM_COMMAND:
@@ -2070,8 +2047,10 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
                 lpttt->lpszText = constring[3];
             }
         acase LVN_BEGINLABELEDIT:
+            // assert(((LPNMHDR)lParam)->hwndFrom == hSideBar);
             return 1; // this disallows label editing
         acase LVN_KEYDOWN:
+            // assert(((LPNMHDR)lParam)->hwndFrom == hSideBar);
             return 1; // this disallows keyboard input
         acase NM_CLICK:
         case NM_DBLCLK:
@@ -2112,6 +2091,13 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     acase WM_SIZING:
         sizing = TRUE;
     acase WM_MENUSELECT:
+        if (HIWORD(wParam) == 0xFFFF)
+        {   if (menuhelp)
+            {   menuhelp = FALSE;
+                dogamename();
+            }
+            return 0;
+        } // implied else
         if (showstatusbars[wsm])
         {   UINT uItem;
 
@@ -2152,15 +2138,11 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 #endif
 {   FLAG          settings      = FALSE;
     BOOL          b;
-    DWORD         usernamemax   = MAX_USERNAMELEN;
+    DWORD         usernamemax   = MAX_USERNAMELEN + 1; // this includes the terminator
     int           argc,
                   gotfilename   = FALSE,
                   i, j,
-                  oldlanguage,
                   rc,
-                  temp_menubar  = 2,
-                  temp_titlebar = 2,
-                  temp_toolbar  = 2,
                   x, y;
     char**        argv;
     WSADATA       WSAInfo;
@@ -2219,7 +2201,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     engine_setup();
 
     InitCommonControls();
-    LoadLibrary("RICHED20.DLL");
+    RichEditDLL = LoadLibrary("RICHED20.DLL");
     InstancePtr = GetModuleHandle(NULL);
 
     // This is done early so we can open a console early if needed
@@ -2397,6 +2379,8 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
  // EnumDisplaySettings(NULL, ENUM_CURRENT_SETTINGS, &TheDevMode);
  // hostrefresh = TheDevMode.dmDisplayFrequency; // host screen refresh rate (60 Hz on the development system)
 
+    DISCARD QueryPerformanceFrequency(&perffreq);
+
     speech_init();
 
     hArrow    = LoadCursor(NULL, IDC_ARROW);
@@ -2408,11 +2392,14 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 
     file_game[0] =
     hostname[ 0] = EOS;
-    // no need to zero fn_screenshot[0]
 
     strcpy(fn_config, "Configs\\WinArcadia.ini");
 
-    DISCARD WSAStartup(MAKEWORD(2, 2), &WSAInfo); // initialize networking
+    if (WSAStartup(MAKEWORD(2, 2), &WSAInfo))
+    {   zprintf(TEXTPEN_ERROR, "Can't initialize networking subsystem!\n");
+    } else
+    {   netplayable = TRUE;
+    }
 
     langid = GetUserDefaultLangID();
 
@@ -2446,17 +2433,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     {   realsize = 1;
     }
     size = realsize;
-
     wsm = fullscreen ? 1 : 0;
-    if (temp_menubar  != 2)
-    {   showmenubars[ wsm] = temp_menubar;
-    }
-    if (temp_titlebar != 2)
-    {   showtitlebars[wsm] = temp_titlebar;
-    }
-    if (temp_toolbar  != 2)
-    {   showtoolbars[ wsm] = temp_toolbar;
-    }
 
     DISCARD GetModuleFileName(NULL, ProgDir, MAX_PATH);
     DISCARD PathRemoveFileSpec(ProgDir);
@@ -2466,10 +2443,10 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     loadconfig(); // load default configuration file
     wsm = fullscreen ? 1 : 0;
 
-    if (fn_bkgrnd[0])
-    {   break_pathname(fn_bkgrnd, path_bkgrnd, file_bkgrnd);
+    if (paths[PATHS_BKGRNDS].filename[0])
+    {   break_pathname(paths[PATHS_BKGRNDS].filename, paths[PATHS_BKGRNDS].path, file_bkgrnd);
         if (file_bkgrnd[0])
-        {   DISCARD load_bmp(fn_bkgrnd);
+        {   DISCARD load_bmp(paths[PATHS_BKGRNDS].filename);
     }   }
 
     Direct3DInterface = Direct3DCreate9(D3D_SDK_VERSION);
@@ -2490,21 +2467,21 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             {   printusage(argv[0]);
             } elif (!stricmp(argv[i], "LOCKCONFIG"))
             {   lockconfig = TRUE;
-            } elif (!strnicmp(argv[i], "PORT=", 5))
+            } elif (!strnicmp(argv[i], "PORT=", 5) && argv[i][5] != EOS)
             {   DISCARD stcd_l(&argv[i][5], &number); // string -> decimal number
                 if (number < 0 || number > 65535)
                 {   printusage(argv[0]);
                 } else
                 {   netport = (UWORD) number;
             }   }
-            elif (!strnicmp(argv[i], "SETTINGS=", 9))
+            elif (!strnicmp(argv[i], "SETTINGS=", 9) && argv[i][9] != EOS)
             {   strcpy(fn_config, ".\\Configs\\");
                 strcat(fn_config, (STRPTR) &argv[i][9]);
                 settings = TRUE;
                 // we don't load it yet
             } elif (!stricmp(argv[i], "UPGRADE"))
             {   upgrade = TRUE;
-            } elif (!strnicmp(argv[i], "FULLSCREEN=", 11))
+            } elif (!strnicmp(argv[i], "FULLSCREEN=", 11) && argv[i][11] != EOS)
             {   if (!stricmp(&argv[i][11], "ON"))
                 {   override_fullscreen = TRUE;
                     setting_fullscreen  = TRUE;
@@ -2514,24 +2491,39 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
                 } else
                 {   printusage(argv[0]);
             }   }
-            elif (!strnicmp(argv[i], "STARTUP=", 8))
-            {   strcpy(fn_script, (STRPTR) &argv[i][8]);
+            elif (!strnicmp(argv[i], "STARTUP=", 8) && argv[i][8] != EOS)
+            {   strcpy(paths[PATHS_SCRIPTS].filename, (STRPTR) &argv[i][8]);
                 // we don't load it yet
-            } elif (!strnicmp(argv[i], "FILE=", 5))
-            {   strcpy(fn_game, (STRPTR) &argv[i][5]);
-                gotfilename = TRUE; // we don't load it yet
-            } elif (!strnicmp(argv[i], "ASM=", 4))
-            {   strcpy(fn_asm, (STRPTR) &argv[i][4]);
-                climode = 1;
-            } elif (!strnicmp(argv[i], "DISGAME=", 8))
-            {   strcpy(fn_game, (STRPTR) &argv[i][8]);
-                climode = 2;
-            } elif (!strnicmp(argv[i], "SYM=", 4))
+            } elif (!strnicmp(argv[i], "FILE=", 5) && argv[i][5] != EOS)
+            {   if (gotfilename || climode != 0)
+                {   ; // complain to user
+                } else
+                {   gotfilename = TRUE; // we don't load it yet
+                    strcpy(paths[PATHS_GAMES].filename, (STRPTR) &argv[i][5]);
+            }   }
+            elif (!strnicmp(argv[i], "ASM=", 4) && argv[i][4] != EOS)
+            {   if (gotfilename || climode != 0)
+                {   ; // complain to user
+                } else
+                {   strcpy(fn_asm, (STRPTR) &argv[i][4]);
+                    climode = 1;
+            }   }
+            elif (!strnicmp(argv[i], "DISGAME=", 8) && argv[i][8] != EOS)
+            {   if (gotfilename || climode != 0)
+                {   ; // complain to user
+                } else
+                {   climode = 2;
+                    strcpy(paths[PATHS_GAMES].filename, (STRPTR) &argv[i][8]);
+            }   }
+            elif (!strnicmp(argv[i], "SYM=", 4) && argv[i][4] != EOS)
             {   strcpy(fn_sym, (STRPTR) &argv[i][4]);
             } else
-            {   strcpy(fn_game, argv[i]);
-                gotfilename = TRUE; // we don't load it yet
-    }   }   }
+            {   if (gotfilename || climode != 0)
+                {   ; // complain to user
+                } else
+                {   gotfilename = TRUE; // we don't load it yet
+                    strcpy(paths[PATHS_GAMES].filename, argv[i]);
+    }   }   }   }
 #endif
 
     if (upgrade && lockconfig)
@@ -2543,17 +2535,12 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     {   upgradeconfigs();
     } else
     {   if (settings)
-        {   oldlanguage = language;
-            loadconfig();
-            if (language != oldlanguage)
-            {   changelanguage();
-        }   }
+        {   loadconfig();
+        }
         if (override_fullscreen)
         {   fullscreen = setting_fullscreen;
             wsm = fullscreen ? 1 : 0;
-        }
-        loadhiscores();
-    }
+    }   }
 
     if (!d3d && filter == FILTER_3D)
     {   filter = FILTER_NONE;
@@ -2679,8 +2666,10 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     change_machine(machine, memmap, FALSE);
 
     allglyphs = (langs[language].codepage == CODEPAGE_ENG) ? TRUE : FALSE;
+    setcodepage();
     load_catalog();
     translate();
+    loadhiscores(); // we can't do this until we have correct date separators, etc.
     // Unfortunately we can't do load_catalog() earlier because it
     // (via generate_autotext()) relies on having coherence between the
     // machine and memmap variables, and change_machine() makes them
@@ -2701,7 +2690,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         {   cleanexit(EXIT_SUCCESS);
     }   }
     elif (climode == 2 || gotfilename)
-    {   break_pathname(fn_game, path_games, file_game);
+    {   break_pathname(paths[PATHS_GAMES].filename, paths[PATHS_GAMES].path, file_game);
         rc = engine_load(FALSE);
         /* if (rc == 2)
         {   cleanexit(EXIT_SUCCESS);
@@ -2710,18 +2699,18 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             project_reset(FALSE);
         }
         if (climode == 2)
-        {   disgame(0, 32767, (STRPTR) fn_game);
+        {   disgame(0, 32767, (STRPTR) paths[PATHS_GAMES].filename);
             cleanexit(EXIT_SUCCESS);
     }   }
     else
-    {   strcpy(fn_game, path_games);
+    {   strcpy(paths[PATHS_GAMES].filename, paths[PATHS_GAMES].path);
         if
         (   autosave
 #ifdef _WIN64
          && (!fujinet || machine != ARCADIA)
 #endif
         )
-        {   changefilepart(fn_game, path_games, file_game, "AUTOSAVE.COS");
+        {   changefilepart(paths[PATHS_GAMES].filename, paths[PATHS_GAMES].path, file_game, "AUTOSAVE.COS");
             if (!engine_load(TRUE))
             {   // don't beep
                 project_reset(FALSE);
@@ -2778,7 +2767,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     SystemParametersInfo(SPI_GETKEYBOARDCUES, 0, &b, 0);
     if (!b)
     {   b = TRUE;
-        SystemParametersInfo(SPI_SETKEYBOARDCUES, 0, &b, 0);
+        SystemParametersInfo(SPI_SETKEYBOARDCUES, 0, &b, 0); // we could change it back at exit but there is no advantage to hiding shortcuts
     }
 
     if (startupupdates)
@@ -2816,10 +2805,9 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     zprintf(TEXTPEN_VERBOSE, "2650B has %d valid bit masks.\n", j);
 #endif
 
-    GetUserName(username, &usernamemax);
-
+    DISCARD GetUserName(username, &usernamemax); // usernamemax includes the terminator
     register_rexx();
-    if (fn_script[0])
+    if (paths[PATHS_SCRIPTS].filename[0])
     {   macro_rexx(FALSE, TRUE);
     } elif (showtod)
     {   showthetod();
@@ -3133,52 +3121,58 @@ EXPORT void freeall(void)
         pixelubyte = NULL;
         pixelulong = NULL;
     }
+    EXITING(18);
     for (i = 0; i < CANVASES; i++)
     {   if (canvas[i].display)
         {   free(canvas[i].display);
             canvas[i].display = NULL;
     }   }
-    EXITING(20);
+    EXITING(19);
     freelanguage();
-    EXITING(21);
+    EXITING(20);
     speech_die();
-    EXITING(22);
+    EXITING(21);
     cleanexit_3d();
-    EXITING(23);
+    EXITING(22);
     // Do we need to free listview nodes? It seems not.
-    UnhookWindowsHookEx(g_hKeyboardHook);
-    EXITING(24);
     if (iconified)
     {   uniconify(TRUE);
     }
-    EXITING(25);
-    DISCARD WSACleanup();
-    EXITING(26);
+    EXITING(23);
+    if (netplayable)
+    {   netplayable = FALSE;
+        DISCARD WSACleanup(); // Windows tracks nesting count of WSAStartup()/WSACleanup() so we don't have to worry about what FujiNet is doing
+    }
+    EXITING(24);
     deregister_rexx();
-    EXITING(28);
+    EXITING(25);
     blanker_on(); // do this *after* uniconify()
-    EXITING(29);
+    EXITING(26);
     for (i = 0; i < BEZELS; i++)
     {   if (BezelBitMap[i])
         {   DeleteObject(BezelBitMap[i]);
             BezelBitMap[i] = NULL;
     }   }
+    EXITING(27);
     DeleteObject(hFont);
     DeleteObject(hSmallFont);
     DeleteObject(hBoldFont);
     DeleteObject(hGreekFont);
     DeleteObject(hPolishFont);
     DeleteObject(hRussianFont);
-    EXITING(30);
+    EXITING(28);
     DeleteObject(hMonospaceFont);
-}
+    if (RichEditDLL)
+    {   FreeLibrary(RichEditDLL); // freed automatically by Windows at process termination anyway
+        RichEditDLL = NULL;
+}   }
 
 MODULE void upgradeconfigs(void)
 {   WIN32_FIND_DATA FindData;
     HANDLE          FindHandle;
     int             thelength;
 
-    DISCARD SetCurrentDirectory("Configs");
+    DISCARD SetCurrentDirectory("Configs"); // should check return code
 
     FindHandle = FindFirstFile("*", &FindData);
     if (FindHandle == INVALID_HANDLE_VALUE)
@@ -3228,7 +3222,7 @@ EXPORT void cleanexit(SBYTE rc)
     freeall();
     // PostMessage(MainWindowPtr, WM_CLOSE, 0, 0);
     DestroyWindow(MainWindowPtr); // this will also destroy all child windows
-    // MainWindowPtr = NULL;
+    // MainWindowPtr = NULL; not needed
 
     if (consoleopened && GetCurrentDirectoryA(MAX_PATH, gtempstring))
     {   printf("%s>", gtempstring); // because Windows isn't showing the command prompt for some reason
@@ -3315,11 +3309,15 @@ EXPORT void calc_size(void)
 
         realwide  = machines[machine].wide;
         realsizex = clientwidth  / (machines[machine].width * realwide);
-        if (realsizex > 4)
+        if (realsizex < 1)
+        {   realsizex = 1;
+        } elif (realsizex > 4)
         {   realsizex = 4; // because fullscreen unstretched si50 could be 5x or more graphics scaling!
         }
         realsizey = clientheight /  machines[machine].height;
-        if (realsizey > 4)
+        if (realsizey < 1)
+        {   realsizey = 1;
+        } elif (realsizey > 4)
         {   realsizey = 4;
         }
         if (realsizey < realsizex)
@@ -3408,7 +3406,7 @@ EXPORT void calc_size(void)
         )   ) // ie. only machines with a 4:3 TV-style display (not INSTRUCTOR, MIKIT, TYPERIGHT)
         {   tempwidth  = machines[machine].width * wide;
             tempheight = machines[machine].height;
-            if (showleds)
+            if (showleds) // this is to remove LED area from calculation while calculating aspect ratio
             {   switch (machine)
                 {
                 case  PIPBUG: tempheight -= PIPBUG_LEDHEIGHT;
@@ -3550,9 +3548,11 @@ EXPORT void calc_size(void)
     if (fullscreen && stretching != STRETCHING_NONE && filter != FILTER_3D)
     {   if (stretching == STRETCHING_43)
         {   if (machines[machine].coinop && (!memmapinfo[memmap].rotate || rotating))
-            {   destwidth = clientheight * 3 / 4; // 3:4
+            {   destwidth = clientheight * 4 / 5;
+            } else if (machines[machine].coinop)
+            {   destwidth = clientheight * 5 / 4;
             } else
-            {   destwidth = clientheight * 4 / 3; // 4:3
+            {   destwidth = clientheight * 4 / 3;
         }   }
         else
         {   // assert(stretching == STRETCHING_TOFIT);
@@ -3785,7 +3785,20 @@ EXPORT void make_toolbar(void)
 }
 
 EXPORT void settitle(void)
-{   NOTIFYICONDATA tnid;
+{   NOTIFYICONDATA tnid = { 0 };
+
+    settitle_engine();
+
+    if (iconified)
+    {   tnid.cbSize           = sizeof(NOTIFYICONDATA);
+        tnid.hWnd             = MainWindowPtr;
+        tnid.uID              = 1;
+        tnid.uFlags           = NIF_MESSAGE | NIF_ICON | NIF_TIP;
+        tnid.uCallbackMessage = USR_NOTIFYICON;
+        tnid.hIcon            = smlicon;
+        zstrncpy(tnid.szTip, titlebartext, sizeof(tnid.szTip) - 1);
+        DISCARD Shell_NotifyIcon(NIM_MODIFY, &tnid);
+    }
 
     if (cheevos)
     {   if (file_game != NULL)
@@ -3802,25 +3815,12 @@ EXPORT void settitle(void)
             RA_UpdateAppTitle("");
     }   }
     else
-    {   settitle_engine();
-
+    {   if (MainWindowPtr)
+        {
 #ifdef VERBOSE
-        zprintf(TEXTPEN_VERBOSE, "Setting title to %s.\n", titlebartext);
+            zprintf(TEXTPEN_VERBOSE, "Setting title to %s.\n", titlebartext);
 #endif
-
-        if (iconified)
-        {   tnid.cbSize           = sizeof(NOTIFYICONDATA);
-            tnid.hWnd             = MainWindowPtr;
-            tnid.uID              = 1;
-            tnid.uFlags           = NIF_MESSAGE | NIF_ICON | NIF_TIP;
-            tnid.uCallbackMessage = USR_NOTIFYICON;
-            tnid.hIcon            = smlicon;
-            strcpy(tnid.szTip, titlebartext);
-            DISCARD Shell_NotifyIcon(NIM_MODIFY, &tnid);
-        }
-
-        if (MainWindowPtr)
-        {   DISCARD SetWindowText(MainWindowPtr, titlebartext);
+            DISCARD SetWindowText(MainWindowPtr, titlebartext);
     }   }
 
     updatepointer(FALSE, TRUE); // for pointer confinement/deconfinement
@@ -3880,22 +3880,21 @@ EXPORT void openwindow(FLAG reopen)
 {   int        i;
     HDC        OnScreenRastPort;
     HFONT      OldFontPtr;
-    HMENU      MenuColumnPtr,
-               SubMenuPtr = NULL;
+    HIMAGELIST himl /* = NULL */ ;
+    HMENU      MenuColumnPtr;
     TEXTMETRIC tm;
 
-    ready = FALSE;
+    // assert(!MainWindowPtr);
 
+    ready = FALSE;
     calc_size();
 
-    winstyle = WS_POPUP | WS_MINIMIZEBOX | WS_MAXIMIZEBOX;
+    winstyle = WS_POPUP;
     if (!fullscreen)
-    {   winstyle |= WS_BORDER | WS_THICKFRAME; // it still seems to have a border even in full-screen mode for some reason :-(
-        // Ideally, we would lock the vertical axis of the window.
-        // However, Windows seems too crap to allow this; you can only have all borders draggable or none.
+    {   winstyle |= WS_BORDER | WS_THICKFRAME;
     }
     if (showtitlebars[wsm])
-    {   winstyle |= WS_CAPTION | WS_SYSMENU;
+    {   winstyle |= WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX;
     }
 
     update_menuheight();
@@ -3922,7 +3921,8 @@ EXPORT void openwindow(FLAG reopen)
         NULL
     );
     if (!MainWindowPtr)
-    {   rq("Main window creation failed!");
+    {   DISCARD DestroyMenu(MenuPtr);
+        rq("Main window creation failed!");
     }
 
     SendMessage(MainWindowPtr, WM_SETICON, ICON_BIG,   (LPARAM) bigicon);
@@ -3987,8 +3987,8 @@ EXPORT void openwindow(FLAG reopen)
         {   audit(FALSE);
         }
 
-        himl = ImageList_Create(16, 16, ILC_COLOR8, ICONS, 0);
-        // sidebar listview control automatically destroys this image list for us when it is itself destroyed
+        himl = ImageList_Create(16, 16, ILC_COLOR32, ICONS, 0);
+        // sidebar listview control automatically destroys this image list for us when it is itself destroyed (once it has been attached)
 
         if (himl)
         {   // This has to be done in machine order.
@@ -4034,8 +4034,7 @@ EXPORT void openwindow(FLAG reopen)
                   | WS_VISIBLE
                   | LVS_LIST
                   | LVS_SINGLESEL
-                  | LVS_SHOWSELALWAYS
-                  | WS_EX_CLIENTEDGE,
+                  | LVS_SHOWSELALWAYS,
                     showtitlebars[wsm] ? (winwidth - sidebarwidth - leftwidth) : (winwidth - sidebarwidth + 2),
                     sidebartopy,
                     sidebarwidth,
@@ -4058,8 +4057,7 @@ EXPORT void openwindow(FLAG reopen)
                   | WS_VISIBLE
                   | LVS_LIST
                   | LVS_SINGLESEL
-                  | LVS_SHOWSELALWAYS
-                  | WS_EX_CLIENTEDGE,
+                  | LVS_SHOWSELALWAYS,
                     winwidth - sidebarwidth - (leftwidth * 2) + 2,
                     sidebartopy,
                     sidebarwidth,
@@ -4083,9 +4081,11 @@ EXPORT void openwindow(FLAG reopen)
                 } else
                 {   DISCARD SendMessage(hSideBar, WM_SETFONT, (WPARAM) hFont,        MAKELPARAM(TRUE, 0));
                 }
-                ListView_SetImageList(hSideBar, himl, LVSIL_SMALL);
+                ListView_SetImageList(hSideBar, himl, LVSIL_SMALL); // attaches himl
             } else
-            {   rq("Can't create sidebar!");
+            {   ImageList_Destroy(himl);
+                // himl = NULL;
+                rq("Can't create sidebar!");
     }   }   }
 
     if (!(PopUpMenuPtr1 = LoadMenu(InstancePtr, MAKEINTRESOURCE(langs[language].popupmenu))))
@@ -4118,17 +4118,17 @@ EXPORT void openwindow(FLAG reopen)
         }   }
         do_recents(MenuPtr);
     }
-    if (SubMenuPtr)
+    if (PopUpMenuPtr2)
     {   for (i = 0; i < MIBS; i++)
         {   DISCARD SetMenuItemBitmaps
-            (   SubMenuPtr,      // handle of menu
+            (   PopUpMenuPtr2,   // handle of menu
                 mib[i].menuitem, // menu item to receive new bitmaps
                 MF_BYCOMMAND,    // menu item flags
                 mib[i].mx ? NULL : mib[i].bitmap, // handle of unchecked bitmap
                 mib[i].mx ? mib[i].bitmap : NULL  // handle of checked bitmap
             );
         }
-        do_recents(SubMenuPtr);
+        do_recents(PopUpMenuPtr2);
     }
 
     SystemMenuPtr = GetSystemMenu(MainWindowPtr, FALSE);
@@ -4215,7 +4215,9 @@ EXPORT void openwindow(FLAG reopen)
 }
 
 EXPORT void closewindow(void)
-{   close_subwindows(FALSE);
+{   int i, j;
+
+    close_subwindows(FALSE);
     if (MenuPtr)
     {   SetMenu(MainWindowPtr, MenuPtr); // so it is (supposedly) automatically freed for us
     }
@@ -4225,6 +4227,7 @@ EXPORT void closewindow(void)
     }
     if (hSideBar)
     {   ListView_DeleteAllItems(hSideBar);
+        DestroyWindow(hSideBar);
         hSideBar = NULL;
     }
     if (cheevos)
@@ -4233,6 +4236,13 @@ EXPORT void closewindow(void)
     // PostMessage(MainWindowPtr, WM_CLOSE, 0, 0);
     DestroyWindow(MainWindowPtr);
     MainWindowPtr = NULL;
+    MenuPtr = SystemMenuPtr = NULL;
+    for (i = 0; i < 2; i++)
+    {   for (j = 0; j < recents; j++)
+        {   if (smlbitmap[i][j])
+            {   DeleteObject(smlbitmap[i][j]);
+                smlbitmap[i][j] = NULL;
+    }   }   }
     if (hEditDS != NULL && hEditDS != InstancePtr)
     {   GlobalFree(hEditDS);
         hEditDS = NULL;
@@ -4242,15 +4252,13 @@ EXPORT void closewindow(void)
 }
 
 MODULE void printusage(STRPTR progname)
-{   TEXT tempstring[256 + 1];
-
-    sprintf
-    (   tempstring,
+{   sprintf
+    (   gtempstring,
         "%s: %s [[FILE]=<file>|ASM=<file>|DISGAME=<file>] [FULLSCREEN=ON|OFF] [LOCKCONFIG|UPGRADE] [PORT=<port>] [SETTINGS=<file>] [STARTUP=<file>]\n",
         LLL(MSG_USAGE, "Usage"),
         progname
     );
-    saymessage(tempstring);
+    saymessage(gtempstring);
     cleanexit(EXIT_FAILURE);
 }
 
@@ -4333,7 +4341,7 @@ EXPORT void datestamp2(void)
     DISCARD sprintf
     (   datetimestring,
         "%d%c%02d%c%02d %s %d%c%d%c%d",
-        (int) TheTime.wHour,      //   2 chars
+        (int) TheTime.wHour,      //   2 chars (or just 1)
         langs[language].timesep,  //   1
         (int) TheTime.wMinute,    //   2
         langs[language].timesep,  //   1
@@ -4371,18 +4379,22 @@ EXPORT void freelanguage(void)
 
 EXPORT void changelanguage(void)
 {   setcodepage();
-    closewindow();
-    load_catalog();
-    translate();
-    needaudit = TRUE;
-    openwindow(TRUE);
-}
+    if (MainWindowPtr)
+    {   closewindow();
+        load_catalog();
+        translate();
+        needaudit = TRUE;
+        openwindow(TRUE);
+    } else
+    {   load_catalog();
+        translate();
+}   }
 
 EXPORT void load_catalog(void)
-{   UBYTE        *p8data,
-                 *fbase;
-    UBYTE         LocalIOBuffer[8];
-    UBYTE*        dataptr = NULL;
+{   UBYTE         LocalIOBuffer[8];
+    UBYTE        *dataptr = NULL,
+                 *p8data,
+                 *fbase   = NULL;
     int           code;
     struct Chunk* p8Chunk;
     ULONG         fsize,
@@ -4398,6 +4410,7 @@ EXPORT void load_catalog(void)
 
     groupsep = langs[language].groupsep;
     decpoint = langs[language].decpoint;
+    highestid = 0;
 
     if (language == LANGUAGE_ENG)
     {   return;
@@ -4427,7 +4440,6 @@ EXPORT void load_catalog(void)
           +  LocalIOBuffer[7];
     if (!(fbase = (UBYTE*) malloc(fsize)))
     {   code = 4;
-        free(fbase);
         DISCARD fclose(TheLocalHandle);
         // TheLocalHandle = NULL;
         goto DONE;
@@ -4435,7 +4447,6 @@ EXPORT void load_catalog(void)
     p8data = fbase;
     if (fread(p8data, fsize, 1, TheLocalHandle) != 1)
     {   code = 5;
-        free(fbase);
         DISCARD fclose(TheLocalHandle);
         // TheLocalHandle = NULL;
         goto DONE;
@@ -4450,12 +4461,15 @@ EXPORT void load_catalog(void)
 
     if (MAKE_ID(*p8data, *(p8data + 1), *(p8data + 2), *(p8data + 3)) != ID_CTLG)
     {   code = 6;
-        free(fbase);
+        goto DONE;
+    }
+    if (fsize < 4)
+    {   code = 7;
         goto DONE;
     }
     p8data += 4;
 
-    while (p8data < fbase + fsize)
+    while (p8data < fbase + fsize + 8)
     {   thesize = (p8data[4] * 16777216)
                 + (p8data[5] *    65536)
                 + (p8data[6] *      256)
@@ -4464,6 +4478,7 @@ EXPORT void load_catalog(void)
         switch (p8Chunk->ckID)
         {
         case ID_STRS:
+            // If we have already seen an ID_STRS chunk, we should probably complain to the user.
             langs[language].size = (int) thesize;
             dataptr = (UBYTE*) (p8data + 8);
         }
@@ -4473,15 +4488,13 @@ EXPORT void load_catalog(void)
     }   }
 
     if (dataptr == NULL) // no STRS chunk found
-    {   code = 7;
-        free(fbase);
+    {   code = 8;
         goto DONE;
     }
 
     langs[language].winbuffer = (UBYTE*) malloc((ULONG) langs[language].size);
     if (langs[language].winbuffer == NULL)
-    {   code = 8;
-        free(fbase);
+    {   code = 9;
         goto DONE;
     }
 
@@ -4489,8 +4502,10 @@ EXPORT void load_catalog(void)
     memcpy(langs[language].winbuffer, dataptr, (unsigned int) langs[language].size);
 
 DONE:
-    free(fbase);
-    // fbase = NULL;
+    if (fbase)
+    {   free(fbase);
+        // fbase = NULL;
+    }
 
     if (code)
     {   zprintf(TEXTPEN_ERROR, "Can't load \"%s\" (error %d)!\n\n", langs[language].filename, code);
@@ -4506,6 +4521,7 @@ EXPORT STRPTR GetCatalogStr(int catalog, LONG stringNum, STRPTR defaultString)
      || langs[language].offset            == NULL
      || stringNum                         >  highestid
      || langs[language].offset[stringNum] == 0
+     || langs[language].offset[stringNum] >= (ULONG) langs[language].size
     )
     {   return defaultString;
     } // implied else
@@ -4521,8 +4537,8 @@ EXPORT void parse_catalog(void)
 
     // find the highest ID
     i = 0;
-    highestid = 0;
-    while (i < langs[language].size)
+    // highestid = 0; is already done in load_catalog()
+    while (i + 8 <= langs[language].size)
     {   id     = (langs[language].winbuffer[i    ] * 16777216)
                + (langs[language].winbuffer[i + 1] *    65536)
                + (langs[language].winbuffer[i + 2] *      256)
@@ -4544,7 +4560,7 @@ EXPORT void parse_catalog(void)
     // fill langs[].offset[] array
     langs[language].offset = (ULONG*) calloc((size_t) (4 * (highestid + 1)), 1);
     i = 0;
-    while (i < langs[language].size)
+    while (i + 8 <= langs[language].size)
     {   id     = (langs[language].winbuffer[i    ] * 16777216)
                + (langs[language].winbuffer[i + 1] *    65536)
                + (langs[language].winbuffer[i + 2] *      256)
@@ -4553,6 +4569,9 @@ EXPORT void parse_catalog(void)
                + (langs[language].winbuffer[i + 5] *    65536)
                + (langs[language].winbuffer[i + 6] *      256)
                + (langs[language].winbuffer[i + 7]);
+        /* if (langs[language].offset[id] != 0)
+        {   ; // complain to user
+        } */
         langs[language].offset[id] = (ULONG) (i + 8);
 
         // zprintf(TEXTPEN_VERBOSE, "%d,%d,%d:%s\n", i, id, length, &langs[language].winbuffer[langs[language].offset[id]]);
@@ -4566,6 +4585,7 @@ EXPORT void parse_catalog(void)
                 {   langs[language].winbuffer[j] = 162;
         }   }   }
 
+        // CTLG.STRS fields are aligned to 4-byte boundaries.
         i += 8 + length + 1;
         if   ((i % 4) == 1) i += 3;
         elif ((i % 4) == 2) i += 2;
@@ -4613,13 +4633,13 @@ MODULE void translate(void)
 EXPORT void capslock_off(void)
 {   UBYTE keys[256];
 
-    GetKeyboardState(keys);
-    if (keys[VK_CAPITAL] & 1)
-    {   // simulate keypress
-        keybd_event(VK_CAPITAL, 0x45, KEYEVENTF_EXTENDEDKEY | 0, 0);
-        // simulate key release
-        keybd_event(VK_CAPITAL, 0x45, KEYEVENTF_EXTENDEDKEY | KEYEVENTF_KEYUP, 0);
-}   }
+    if (GetKeyboardState(keys))
+    {   if (keys[VK_CAPITAL] & 1)
+        {   // simulate keypress
+            keybd_event(VK_CAPITAL, 0x45, KEYEVENTF_EXTENDEDKEY                  , 0);
+            // simulate key release
+            keybd_event(VK_CAPITAL, 0x45, KEYEVENTF_EXTENDEDKEY | KEYEVENTF_KEYUP, 0);
+}   }   }
 
 EXPORT void ReadJoystick(int joy)
 {   ff_ReadJoystick((UWORD) joy);
@@ -4632,21 +4652,21 @@ EXPORT void setpri(void)
     switch (priority)
     {
 	case PRI_HIGH:
-        SetPriorityClass(ProcessPtr, HIGH_PRIORITY_CLASS);
-        SetThreadPriority(MainThreadPtr, THREAD_PRIORITY_NORMAL      ); //  0
-     // SetThreadPriority(MainThreadPtr, THREAD_PRIORITY_ABOVE_NORMAL); // +1
+        DISCARD SetPriorityClass(ProcessPtr, HIGH_PRIORITY_CLASS);
+        DISCARD SetThreadPriority(MainThreadPtr, THREAD_PRIORITY_NORMAL      ); //  0
+     // DISCARD SetThreadPriority(MainThreadPtr, THREAD_PRIORITY_ABOVE_NORMAL); // +1
 #ifdef VERBOSE
         zprintf(TEXTPEN_VERBOSE, "High priority.\n");
 #endif
     acase PRI_NORMAL:
-        SetPriorityClass(ProcessPtr, NORMAL_PRIORITY_CLASS);
-        SetThreadPriority(MainThreadPtr, THREAD_PRIORITY_NORMAL      ); //  0
+        DISCARD SetPriorityClass(ProcessPtr, NORMAL_PRIORITY_CLASS);
+        DISCARD SetThreadPriority(MainThreadPtr, THREAD_PRIORITY_NORMAL      ); //  0
 #ifdef VERBOSE
         zprintf(TEXTPEN_VERBOSE, "Normal priority.\n");
 #endif
     acase PRI_LOW:
-        SetPriorityClass(ProcessPtr, BELOW_NORMAL_PRIORITY_CLASS);
-        SetThreadPriority(MainThreadPtr, THREAD_PRIORITY_BELOW_NORMAL); // -1
+        DISCARD SetPriorityClass(ProcessPtr, BELOW_NORMAL_PRIORITY_CLASS);
+        DISCARD SetThreadPriority(MainThreadPtr, THREAD_PRIORITY_BELOW_NORMAL); // -1
 #ifdef VERBOSE
         zprintf(TEXTPEN_VERBOSE, "Low priority.\n");
 #endif
@@ -4673,7 +4693,8 @@ EXPORT void flipbool(int* thevar, int command, FLAG doit)
 }   }
 
 EXPORT void help_manual(int menunum)
-{   openurl("WinArcadia.htm");
+{   // cd_progdir(); is not needed
+    openurl("WinArcadia.htm");
 }
 
 EXPORT void calibrate(void)
@@ -4699,7 +4720,8 @@ EXPORT void make_statusbar(void)
             "",
             MainWindowPtr,
             IDC_STATUSBAR
-        );
+        ); // this can theoretically fail
+        // assert(hStatusBar);
         if (language == LANGUAGE_GRE)
         {   DISCARD SendMessage(hStatusBar, WM_SETFONT, (WPARAM) hGreekFont,   MAKELPARAM(FALSE, 0));
         } elif (language == LANGUAGE_RUS)
@@ -4744,7 +4766,7 @@ EXPORT void process_code(void)
     acase SCAN_FULLSTOP:
         if (ctrl())
         {   if (shift())
-            {   if (fn_script[0] != EOS && (!cheevos || !RA_HardcoreModeIsActive()))
+            {   if (paths[PATHS_SCRIPTS].filename[0] != EOS && (!cheevos || !RA_HardcoreModeIsActive()))
                 {   macro_rexx(FALSE, FALSE);
             }   }
             else
@@ -4779,7 +4801,7 @@ EXPORT void process_code(void)
         if (ctrl() && !shift())
         {   if
             (   machine == ARCADIA
-          // || machine == BINBUG
+             || machine == BINBUG
              || machines[machine].pvis
              || memmap == MEMMAP_8600
             )
@@ -4816,7 +4838,7 @@ EXPORT void process_code(void)
         (   ctrl()
          && !shift()
          && speedup > SPEED_MIN
-         && (!cheevos || !RA_HardcoreModeIsActive() || speedup >= SPEED_5QUARTERS)
+         && (!cheevos || !RA_HardcoreModeIsActive() || speedup > SPEED_4QUARTERS)
         )
         {   speedup--;
             update_speed();
@@ -4844,7 +4866,7 @@ EXPORT void process_code(void)
         }
     acase SCAN_J:
         if (ctrl() && !shift())
-        {   if (machines[machine].joystick && machine != BINBUG)
+        {   if (machines[machine].joystick)
             {   swapped = swapped ? FALSE : TRUE;
                 docommand(MENUITEM_SWAPPED);
         }   }
@@ -4920,7 +4942,7 @@ EXPORT void process_code(void)
         }   }
     acase SCAN_S:
         if (ctrl() && !shift())
-        {   if (!crippled && machine != PONG)
+        {   if (!crippled)
             {   project_save(KIND_COS);
         }   }
     acase SCAN_T:
@@ -4966,7 +4988,7 @@ EXPORT void process_code(void)
         if (ctrl() && !shift())
         {   if
             (   machine == ARCADIA
-          // || machine == BINBUG
+             || machine == BINBUG
              || machines[machine].pvis
              || memmap == MEMMAP_8600
             )
@@ -5125,30 +5147,29 @@ EXPORT void process_code(void)
             {   if (!fullscreen && size != 5)
                 {   resize(5, FALSE);
         }   }   }
+        elif (shift())
+        {   if
+            (   machine == ELEKTOR
+             || machine == PIPBUG
+             || machine == BINBUG
+             || machine == INSTRUCTOR
+             || machine == CD2650
+             || machine == PHUNSY
+             || machine == SELBST
+             || machine == MIKIT
+            )
+            {   docommand(MENUITEM_RESETTOMONITOR); // Shift+F5
+        }   }
         else
-        {   if (shift())
-            {   if
-                (   machine == ELEKTOR
-                 || machine == PIPBUG
-                 || machine == BINBUG
-                 || machine == INSTRUCTOR
-                 || machine == CD2650
-                 || machine == PHUNSY
-                 || machine == SELBST
-                 || machine == MIKIT
-                )
-                {   docommand(MENUITEM_RESETTOMONITOR); // Shift+F5
-            }   }
-            else
-            {   if (!crippled)
-                {
+        {   if (!crippled)
+            {
 #ifdef _WIN64
-                    if (fujinet && machine == ARCADIA)
-                    {   reset_2650();
-                    } else
+                if (fujinet && machine == ARCADIA)
+                {   reset_2650();
+                } else
 #endif
-                        project_reset(FALSE); // F5
-        }   }   }
+                    project_reset(FALSE); // F5
+        }   }
     acase SCAN_F6:
         if (ctrl())
         {   if (shift())
@@ -5391,6 +5412,8 @@ EXPORT void process_code(void)
 MODULE void sidebar_up(void)
 {   int oldcurrentgame;
 
+    // assert(hSideBar);
+
     oldcurrentgame = currentgame;
     if (currentgame == -1 || shift())
     {   if (foundgames > 2)
@@ -5400,7 +5423,9 @@ MODULE void sidebar_up(void)
     {   currentgame--; // move up by 1
     }
     if (currentgame != oldcurrentgame)
-    {   ListView_SetItemState(hSideBar, oldcurrentgame, 0, 0x000F);
+    {   if (oldcurrentgame != -1)
+        {   ListView_SetItemState(hSideBar, oldcurrentgame, 0, 0x000F);
+        }
         ListView_SetItemState(hSideBar, currentgame, (LVIS_FOCUSED | LVIS_SELECTED), 0x000F);
         if (currentgame != foundgames - 1)
         {   DISCARD ListView_EnsureVisible(hSideBar, currentgame, TRUE); // doesn't seem to work properly for items in the rightmost column
@@ -5412,6 +5437,8 @@ MODULE void sidebar_up(void)
 MODULE void sidebar_down(void)
 {   int oldcurrentgame;
 
+    // assert(hSideBar);
+
     oldcurrentgame = currentgame;
     if (currentgame == -1 || shift())
     {   if (foundgames > 2)
@@ -5421,7 +5448,9 @@ MODULE void sidebar_down(void)
     {   currentgame++; // move down by 1
     }
     if (currentgame != oldcurrentgame)
-    {   ListView_SetItemState(hSideBar, oldcurrentgame, 0, 0x000F);
+    {   if (oldcurrentgame != -1)
+        {   ListView_SetItemState(hSideBar, oldcurrentgame, 0, 0x000F);
+        }
         ListView_SetItemState(hSideBar, currentgame, (LVIS_FOCUSED | LVIS_SELECTED), 0x000F);
         if (currentgame != foundgames - 1)
         {   DISCARD ListView_EnsureVisible(hSideBar, currentgame, TRUE); // doesn't seem to work properly for items in the rightmost column
@@ -5576,12 +5605,12 @@ EXPORT void audit(FLAG user)
     }
     needaudit = FALSE;
 
-    audit_coinops();
+    audit_builtin();
 
-    DISCARD SetCurrentDirectory(path_games);
+    DISCARD SetCurrentDirectory(paths[PATHS_GAMES].path);
 
 #ifdef VERBOSE
-    zprintf(TEXTPEN_VERBOSE, "Sidebar directory is %s!\n", path_games);
+    zprintf(TEXTPEN_VERBOSE, "Sidebar directory is %s!\n", paths[PATHS_GAMES].path);
 #endif
 
     FindHandle = FindFirstFile("*", &FindData);
@@ -5613,7 +5642,7 @@ EXPORT void audit(FLAG user)
         }   }
         else
         {   thelength = (int) strlen(FindData.cFileName);
-            strcpy(activefile, path_games);
+            strcpy(activefile, paths[PATHS_GAMES].path);
             thelength = (int) strlen(activefile);
             if
             (   thelength >= 1
@@ -5626,7 +5655,7 @@ EXPORT void audit(FLAG user)
             DISCARD SetCurrentDirectory(ProgDir);
             thesize = (int) getsize(activefile);
             auditfile(activefile, thesize, user);
-            DISCARD SetCurrentDirectory(path_games);
+            DISCARD SetCurrentDirectory(paths[PATHS_GAMES].path);
     }   }
     while (FindNextFile(FindHandle, &FindData));
 
@@ -5636,7 +5665,7 @@ EXPORT void audit(FLAG user)
     buildlistbrowser();
 
     if (user)
-    {   DISCARD ShellExecute(MainWindowPtr, "explore", path_games, NULL, NULL, SW_SHOWNORMAL);
+    {   DISCARD ShellExecute(MainWindowPtr, "explore", paths[PATHS_GAMES].path, NULL, NULL, SW_SHOWNORMAL);
         makeaudittext(resultstring);
         sound_off(FALSE);
         normalpointer();
@@ -5683,7 +5712,6 @@ EXPORT void buildlistbrowser(void)
 
     EnableWindow(hSideBar, TRUE);
     currentgame = -1;
-
     setselection();
 }
 
@@ -5739,7 +5767,8 @@ EXPORT void updatepointer(FLAG force, FLAG full)
 {   int x, y;
 
     if (!MainWindowPtr)
-    {   return;
+    {   ClipCursor(NULL);
+        return;
     }
 
     ThePoint.x = 0;
@@ -5826,7 +5855,7 @@ EXPORT void traymenu(void)
 {   int          i;
     HMENU        TraySubMenuPtr;
     MENUITEMINFO mii =
-    {   44,
+    {   sizeof(MENUITEMINFO), // different for x86 vs. x64
         MIIM_STATE,
         0,
         MFS_DEFAULT, // to embolden it
@@ -5844,7 +5873,13 @@ EXPORT void traymenu(void)
     DISCARD SetForegroundWindow(MainWindowPtr);
     DISCARD GetCursorPos(&ThePoint);
 
-    TrayMenuPtr = LoadMenu(InstancePtr, MAKEINTRESOURCE(langs[language].traymenu));
+    if (TrayMenuPtr)
+    {   DestroyMenu(TrayMenuPtr);
+        // TrayMenuPtr = NULL;
+    }
+    if (!(TrayMenuPtr = LoadMenu(InstancePtr, MAKEINTRESOURCE(langs[language].traymenu))))
+    {   return;
+    }
     for (i = 0; i < MIBS; i++)
     {   DISCARD SetMenuItemBitmaps
         (   TrayMenuPtr,                      // handle of menu
@@ -5893,7 +5928,7 @@ EXPORT void setselection(void)
     }
 
     for (i = 0; i < foundgames; i++)
-    {   if (auditlist[sidebar[i]].filename[0] != EOS && !stricmp(auditlist[sidebar[i]].filename, fn_game)) // entry has a filename and it matches ours
+    {   if (auditlist[sidebar[i]].filename[0] != EOS && !stricmp(auditlist[sidebar[i]].filename, paths[PATHS_GAMES].filename)) // entry has a filename and it matches ours
         {   currentgame = i;
             goto DONE;
     }   }
@@ -5905,12 +5940,13 @@ EXPORT void setselection(void)
     }   }
 
 DONE:
-    ListView_SetItemState(hSideBar, currentgame, LVIS_FOCUSED | LVIS_SELECTED, 0x000F);
-    DISCARD ListView_EnsureVisible(hSideBar, currentgame, TRUE);
-}
+    if (currentgame != -1)
+    {   ListView_SetItemState(hSideBar, currentgame, LVIS_FOCUSED | LVIS_SELECTED, 0x000F);
+        DISCARD ListView_EnsureVisible(hSideBar, currentgame, TRUE);
+}   }
 
 EXPORT void clip_open(FLAG empty)
-{   DISCARD OpenClipboard(NULL);
+{   DISCARD OpenClipboard(NULL); // we should check this return code
     if (empty)
     {   DISCARD EmptyClipboard();
 }   }
@@ -5918,22 +5954,24 @@ EXPORT void clip_open(FLAG empty)
 EXPORT void clip_write(STRPTR data, int localsize, UINT kind)
 {   HGLOBAL hGlobal;
     STRPTR  pGlobal;
-    int     i;
 
-    hGlobal = GlobalAlloc(GMEM_MOVEABLE | GMEM_DDESHARE, (DWORD) localsize + 1);
-    pGlobal = GlobalLock(hGlobal);
-    for (i = 0; i < localsize; i++)
-    {   pGlobal[i] = data[i]; // perhaps use memcpy() instead?
+    if (!(hGlobal = GlobalAlloc(GMEM_MOVEABLE | GMEM_DDESHARE, (DWORD) localsize + 1)))
+    {   return;
     }
+    if (!(pGlobal = GlobalLock(hGlobal)))
+    {   GlobalFree(hGlobal);
+        return;
+    }
+    memcpy(pGlobal, data, (size_t) localsize);
     pGlobal[localsize] = EOS; // because it must be NUL-terminated
     GlobalUnlock(hGlobal);
-
-    DISCARD SetClipboardData(kind, hGlobal);
-}
+    if (!SetClipboardData(kind, hGlobal))
+    {   GlobalFree(hGlobal);
+}   }
 
 EXPORT void clip_read(void)
-{   TRANSIENT HGLOBAL hGlobal;
-    TRANSIENT STRPTR  pGlobal;
+{   TRANSIENT HGLOBAL hGlobal /* = NULL */ ;
+    TRANSIENT STRPTR  pGlobal /* = NULL */ ;
     TRANSIENT int     i, j,
                       thesize;
     PERSIST   TEXT    PasteBuffer[QUEUESIZE + 1]; // PERSISTent so as not to blow the stack
@@ -5953,11 +5991,14 @@ EXPORT void clip_read(void)
     {   if (thesize > QUEUESIZE)
         {   thesize = QUEUESIZE;
     }   }
-    pGlobal = GlobalLock(hGlobal);
+    if (!(pGlobal = GlobalLock(hGlobal)))
+    {   return;
+    }
     for (i = 0; i < thesize; i++)
     {   PasteBuffer[i] = pGlobal[i];
     }
     GlobalUnlock(hGlobal);
+    // hGlobal = NULL;
     PasteBuffer[thesize] = EOS;
 
     if (thesize <= 1) // because it's NULL-terminated
@@ -5970,7 +6011,7 @@ EXPORT void clip_read(void)
 
     for (i = 0; i < thesize - 1; i++)
     {   if
-        (   (machine == CD2650 && queuepos >= QUEUESIZE - 1)
+        (   (machine == CD2650 && queuepos + 2 > QUEUESIZE)
          || queuepos >= QUEUESIZE
          || PasteBuffer[i] == EOS
         )
@@ -5995,7 +6036,7 @@ EXPORT void clip_read(void)
         {   thequeue[queuepos++] = 0xFF;
         } elif (machine == PIPBUG && PasteBuffer[i] == CR)
         {   for (j = 0; j < 13; j++)
-            {   thequeue[queuepos++] = NC;
+            {   thequeue[queuepos++] = NC; // this is a reason why QUEUESIZE allowes 2 bytes per character
 }   }   }   }
 
 EXPORT void clip_close(void)
@@ -6025,26 +6066,27 @@ EXPORT void iconify(void)
     {   return;
     }
 
-    if (autopause)
-    {   emu_pause();
-    }
-
     tnid.cbSize           = sizeof(NOTIFYICONDATA);
     tnid.hWnd             = MainWindowPtr;
     tnid.uID              = 1;
     tnid.uFlags           = NIF_MESSAGE | NIF_ICON | NIF_TIP;
     tnid.uCallbackMessage = USR_NOTIFYICON;
     tnid.hIcon            = smlicon;
-    strcpy(tnid.szTip, titlebartext);
-    DISCARD Shell_NotifyIcon(NIM_ADD, &tnid);
+    lstrcpyn(tnid.szTip, titlebartext, sizeof(tnid.szTip) / sizeof(tnid.szTip[0]));
+    if (!Shell_NotifyIcon(NIM_ADD, &tnid))
+    {   return;
+    }
+
+    if (autopause)
+    {   emu_pause();
+    }
+    blanker_on();
 
     ShowWindow(MainWindowPtr, SW_HIDE);
     for (i = 0; i < SUBWINDOWS; i++)
     {   if (subwin[i].hwnd)
         {   ShowWindow(subwin[i].hwnd, SW_HIDE);
     }   }
-
-    blanker_on();
 
     iconified = TRUE;
 }
@@ -6059,7 +6101,7 @@ EXPORT void uniconify(FLAG exiting)
         {   if (subwin[i].hwnd)
             {   ShowWindow(subwin[i].hwnd, SW_SHOW);
         }   }
-        DISCARD SetActiveWindow(MainWindowPtr);
+        DISCARD SetForegroundWindow(MainWindowPtr);
     }
 
     tnid.cbSize = sizeof(NOTIFYICONDATA);
@@ -6077,22 +6119,26 @@ EXPORT void uniconify(FLAG exiting)
 }
 
 EXPORT void getpointerpos(int* x, int* y)
-{   DISCARD GetCursorPos(&ThePoint);
+{   // assert(MainWindowPtr);
+
+    DISCARD GetCursorPos(&ThePoint);
     DISCARD ScreenToClient(MainWindowPtr, &ThePoint);
     *x = ThePoint.x;
     *y = ThePoint.y;
-    if (*x < xoffset) *x = xoffset;
-    if (*y < yoffset) *y = yoffset;
+    if (*x < xoffset             ) *x = xoffset;
+    if (*y < yoffset             ) *y = yoffset;
     if (*x > xoffset + hostwidth ) *x = xoffset + hostwidth;
     if (*y > yoffset + hostheight) *y = yoffset + hostheight;
     *x -= xoffset;
     *y -= yoffset;
-    // assert(*x >= 0     );
-    // assert(*y >= 0     );
-    // assert(*x <  hostwidth );
-    // assert(*y <  hostheight);
-    *x *= (65535 / hostwidth ); // scale from 0..width  up to 0..65535
-    *y *= (65535 / hostheight); // scale from 0..height up to 0..65535
+    // assert(*x         >= 0         );
+    // assert(*y         >= 0         );
+    // assert(*x         <  hostwidth );
+    // assert(*y         <  hostheight);
+    // assert(hostwidth  >= 1         );
+    // assert(hostheight >= 1         );
+    *x = (*x * 65535) / hostwidth;  // scale from 0..width  up to 0..65535
+    *y = (*y * 65535) / hostheight; // scale from 0..height up to 0..65535
 }
 
 EXPORT void update_joynames(void)
@@ -6110,7 +6156,7 @@ EXPORT void update_joynames(void)
     }
 
     if (showmenubars[wsm])
-    {   if (joyname[0][0])
+    {   if (joyname[0][0]) // we should check for excessive lengths of these
         {   strcpy(gtempstring, joyname[0]);
             strcat(gtempstring, " (&1)");
             ModifyMenu( MenuPtr, ID_LEFT_1STDJOY,  MF_BYCOMMAND | MF_STRING, ID_LEFT_1STDJOY,  gtempstring);
@@ -6156,76 +6202,58 @@ EXPORT void add_recent(void)
                            i;
     PERSIST   MENUITEMINFO nmi;
 
-    SHAddToRecentDocs(SHARD_PATH, fn_game);
+    SHAddToRecentDocs(SHARD_PATH, paths[PATHS_GAMES].filename);
 
     found = -1;
-    if (recents)
-    {   for (i = 0; i < recents; i++)
-        {   if (!stricmp(fn_game, &recent[i][3]))
-            {   found = i;
-                break;
-    }   }   }
+    for (i = 0; i < recents; i++)
+    {   if (!stricmp(paths[PATHS_GAMES].filename, &recent[i][3]))
+        {   found = i;
+            break;
+    }   }
 
-    if (found == 0) // game is already at top of list
+    if (found == 0)
     {   return;
-    } // implied else
+    }
 
     if (recents >= 1)
     {   if (MenuPtr)
-        {   RemoveMenu(         MenuPtr, ID_FILE_RECENTSEPARATOR, MF_BYCOMMAND);
+        {   RemoveMenu(MenuPtr, ID_FILE_RECENTSEPARATOR, MF_BYCOMMAND);
         }
         if (PopUpMenuPtr2)
-        {   RemoveMenu(    PopUpMenuPtr2, ID_FILE_RECENTSEPARATOR, MF_BYCOMMAND);
+        {   RemoveMenu(PopUpMenuPtr2, ID_FILE_RECENTSEPARATOR, MF_BYCOMMAND);
         }
-        for (i = 1; i <= recents; i++)
-        {   if (MenuPtr)
-            {   RemoveMenu(     MenuPtr, ID_FILE_RECENT1 - 1 + i, MF_BYCOMMAND);
-                DeleteObject(smlbitmap[0][i - 1]);
-                // smlbitmap[0][i - 1] = NULL;
-            }
-            if (PopUpMenuPtr2)
-            {   RemoveMenu(PopUpMenuPtr2, ID_FILE_RECENT1 - 1 + i, MF_BYCOMMAND);
-                DeleteObject(smlbitmap[1][i - 1]);
-                // smlbitmap[0][i - 1] = NULL;
-    }   }   }
 
-    if (found >= 1 && found <= 6) // item is further down the list, remove it
-    {   for (i = found; i <= 6; i++)
-        {   strcpy(&recent[i][3], &recent[i + 1][3]);
-            recentmemmap[i] = recentmemmap[i + 1];
-            recentgame[  i] = recentgame[  i + 1];
-    }   }
-    elif (found == -1 && recents < 8)
+        for (i = 0; i < recents; i++)
+        {   if (MenuPtr)
+            {   RemoveMenu(MenuPtr, ID_FILE_RECENT1 + i, MF_BYCOMMAND);
+                if (smlbitmap[0][i])
+                {   DeleteObject(smlbitmap[0][i]);
+                    smlbitmap[0][i] = NULL;
+            }   }
+            if (PopUpMenuPtr2)
+            {   RemoveMenu(PopUpMenuPtr2, ID_FILE_RECENT1 + i, MF_BYCOMMAND);
+                if (smlbitmap[1][i])
+                {   DeleteObject(smlbitmap[1][i]);
+                    smlbitmap[1][i] = NULL;
+    }   }   }   }
+
+    if (found >= 0)
+    {   recents--;
+    }
+    if (recents < 8)
     {   recents++;
     }
+    if (recents > 1)
+    {   for (i = recents - 1; i > 0; i--)
+        {   strcpy(&recent[i][3], &recent[i - 1][3]);
+            recentmemmap[i] = recentmemmap[i - 1];
+            recentgame[i] = recentgame[i - 1];
+    }   }
+    strcpy(&recent[0][3], paths[PATHS_GAMES].filename);
+    recentmemmap[0] = memmap;
+    recentgame[0] = whichgame;
 
-    // add item to top of list
-    strcpy(&recent[7][3], &recent[6][3]);
-    strcpy(&recent[6][3], &recent[5][3]);
-    strcpy(&recent[5][3], &recent[4][3]);
-    strcpy(&recent[4][3], &recent[3][3]);
-    strcpy(&recent[3][3], &recent[2][3]);
-    strcpy(&recent[2][3], &recent[1][3]);
-    strcpy(&recent[1][3], &recent[0][3]);
-    strcpy(&recent[0][3], fn_game);
-    recentmemmap[7]      = recentmemmap[6];
-    recentmemmap[6]      = recentmemmap[5];
-    recentmemmap[5]      = recentmemmap[4];
-    recentmemmap[4]      = recentmemmap[3];
-    recentmemmap[3]      = recentmemmap[2];
-    recentmemmap[2]      = recentmemmap[1];
-    recentmemmap[1]      = recentmemmap[0];
-    recentmemmap[0]      = memmap;
-    recentgame[7]        = recentgame[6];
-    recentgame[6]        = recentgame[5];
-    recentgame[5]        = recentgame[4];
-    recentgame[4]        = recentgame[3];
-    recentgame[3]        = recentgame[2];
-    recentgame[2]        = recentgame[1];
-    recentgame[1]        = recentgame[0];
-    recentgame[0]        = whichgame;
-
-    if (     MenuPtr) do_recents(     MenuPtr);
+    if (     MenuPtr ) do_recents(     MenuPtr );
     if (PopUpMenuPtr2) do_recents(PopUpMenuPtr2);
 }
 
@@ -6252,6 +6280,7 @@ EXPORT void do_recents(HMENU themenu)
 
     for (i = 1; i <= recents; i++)
     {   localicon = LoadImage(InstancePtr, MAKEINTRESOURCE(getsmallimage1(recentgame[i - 1], recentmemmap[i - 1])), IMAGE_ICON, 16, 16, 0);
+        // assert(localicon);
         if (GetIconInfo(localicon, &iconInfo))
         {   smlbitmap[(themenu == MenuPtr) ? 0 : 1][i - 1] = iconInfo.hbmColor;
             DeleteObject(iconInfo.hbmMask);
@@ -6278,6 +6307,8 @@ EXPORT void cls(void)
 EXPORT void hexify(int y, UBYTE thebyte)
 {   TEXT tempstring[2 + 1];
 
+    // assert(y < 16);
+
     hex1(tempstring, thebyte);
     DISCARD SetDlgItemText(subwin[SUBWINDOW_SPRITES].hwnd, IDC_SPRITEHEX_0 + y, tempstring);
     if (sprad[y][0] == '-' && sprad[y][1] == EOS)
@@ -6287,7 +6318,9 @@ EXPORT void hexify(int y, UBYTE thebyte)
 }   }
 
 EXPORT void dospraddress(int y, STRPTR thetext)
-{   DISCARD SetDlgItemText(subwin[SUBWINDOW_SPRITES].hwnd, IDC_SPRITEADDR_1 + y, thetext);
+{   // assert(y < 16);
+
+    DISCARD SetDlgItemText(subwin[SUBWINDOW_SPRITES].hwnd, IDC_SPRITEADDR_1 + y, thetext);
     strcpy(sprad[y], thetext);
 }
 
@@ -6326,9 +6359,7 @@ EXPORT void emptyclipboard(void)
 }
 
 LRESULT CALLBACK CustomEditProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
-{   PERSIST FLAG debugctrl = FALSE;
-
-    switch (msg)
+{   switch (msg)
     {
     case WM_KEYDOWN:
         switch (wParam)
@@ -6336,7 +6367,7 @@ LRESULT CALLBACK CustomEditProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPara
         case VK_TAB:
             if (GetKeyState(VK_CONTROL) & 0x8000)
             {   if (subwin[SUBWINDOW_OUTPUT].hwnd)
-                {   SetActiveWindow(subwin[SUBWINDOW_OUTPUT].hwnd);
+                {   SetForegroundWindow(subwin[SUBWINDOW_OUTPUT].hwnd);
             }   }
             else
             {   DISCARD GetWindowText(hDebugger, userinput, sizeof(userinput));
@@ -6350,7 +6381,7 @@ LRESULT CALLBACK CustomEditProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPara
             DISCARD SendMessage(hDebugger, WM_SETTEXT, 0, (LPARAM) userinput);
             debugger_exit();
         acase VK_RETURN:
-			if (!GetWindowText(hDebugger, userinput, MAX_PATH + 80 + 1)) // doesn't work when started from inside Visual C 6.0SP6 (empty string always)
+			if (!GetWindowText(hDebugger, userinput, sizeof(userinput))) // doesn't work when started from inside Visual C 6.0SP6 (empty string always)
             {   TEXT  tempstring[80 + 1];
                 DWORD rc;
 
@@ -6408,9 +6439,6 @@ LRESULT CALLBACK CustomEditProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPara
 	acase WM_KEYUP:
         if (!incli)
         {   return 0;
-        }
-        if (wParam == VK_CONTROL)
-        {   debugctrl = FALSE;
     }   }
 
     // Pass the messages we don't process here on to the
@@ -6451,13 +6479,13 @@ EXPORT double zatof(STRPTR inputstr)
            temp;
     double result   = 0.0;
 
-    if (inputstr[0] == '-')
+    if (inputstr[0] == '-' || inputstr[0] == '+')
     {   start = 1;
     } else
     {   start = 0;
     }
 
-    length = (int) strlen(inputstr);
+    decpoint = length = (int) strlen(inputstr);
     for (i = start; i < length; i++)
     {   if (inputstr[i] == '.')
         {   decpoint = i;
@@ -6466,7 +6494,10 @@ EXPORT double zatof(STRPTR inputstr)
 
     j = 1;
     for (i = decpoint - 1; i >= start; i--)
-    {   temp = inputstr[i] - '0';
+    {   if (inputstr[i] < '0' || inputstr[i] > '9')
+        {   break;
+        }
+        temp = inputstr[i] - '0';
         result += (double) (temp * j);
         j *= 10;
     }
@@ -6503,21 +6534,22 @@ EXPORT void do_eol(STRPTR thestring)
 MODULE void dragndrop(HDROP wParam)
 {   TRANSIENT WIN32_FIND_DATA FindData;
     TRANSIENT HANDLE          FindHandle;
-    TRANSIENT int             length,
-                              rc;
+    TRANSIENT int             rc;
     PERSIST   TEXT            tempstring[MAX_PATH + 1];
 
-    DISCARD DragQueryFile((HDROP) wParam, 0, tempstring, MAX_PATH);
+    if (!(DragQueryFile((HDROP) wParam, 0, tempstring, MAX_PATH + 1))) // length includes terminator
+    {   DragFinish((HDROP) wParam);
+        return;
+    } // implied else
     DragFinish((HDROP) wParam);
-    length = (int) strlen(tempstring);
-    // assert(length <= MAX_PATH);
     FindHandle = FindFirstFile(tempstring, &FindData);
     if (FindHandle == INVALID_HANDLE_VALUE)
     {   return;
     }
     if (FindData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
     {   DISCARD FindClose(FindHandle);
-        strcpy(path_games, tempstring);
+        strcpy(paths[PATHS_GAMES].path, tempstring);
+        fix_paths();
         audit(FALSE);
         setselection();
         return;
@@ -6529,31 +6561,30 @@ MODULE void dragndrop(HDROP wParam)
         return;
     }
 
-    strcpy(fn_game, tempstring);
+    strcpy(paths[PATHS_GAMES].filename, tempstring);
     rc = engine_load(FALSE);
     if (rc == 1 || rc == 3)
-    {   break_pathname(fn_game, path_games, file_game);
+    {   break_pathname(paths[PATHS_GAMES].filename, paths[PATHS_GAMES].path, file_game);
         add_recent();
     }
-    audit(FALSE);
+    audit(FALSE); // even if loading fails as path may have changed
     if (incli)
     {   debugger_enter();
 }   }
 
 EXPORT ULONG thetime(void)
-{   FAST LARGE_INTEGER perffreq,
-                       perftime;
+{   FAST LARGE_INTEGER perftime;
 
-    QueryPerformanceFrequency(&perffreq);
-    QueryPerformanceCounter(&perftime);
-    perftime.QuadPart *= ONE_MILLION;
-    perftime.QuadPart /= perffreq.QuadPart;
-
-    return (ULONG) (perftime.LowPart);
+    DISCARD QueryPerformanceCounter(&perftime);
+    return (ULONG)
+    (    ((perftime.QuadPart / perffreq.QuadPart) * ONE_MILLION)
+      + (((perftime.QuadPart % perffreq.QuadPart) * ONE_MILLION) / perffreq.QuadPart)
+    );
 }
 
 EXPORT void drawitem(LPDRAWITEMSTRUCT lpDIS, FLAG pushed)
 {   int    centrex, centrey,
+           saved,
            totalwidth, totalheight;
     FLAG   multiline = FALSE;
     ULONG  stateflag;
@@ -6657,16 +6688,20 @@ EXPORT void drawitem(LPDRAWITEMSTRUCT lpDIS, FLAG pushed)
         stringptr2 = LLL(MSG_EDIT_COPYTEXT  , "Copy all text");
         localicon  = icons[14];
         multiline  = FALSE;
+    adefault: // should never happen
+        return;
     }
+
+    saved = SaveDC(hdc);
 
     centrex = (localrect.right  - localrect.left + 1) / 2;
     centrey = (localrect.bottom - localrect.top  + 1) / 2;
     if ((lpDIS->itemState & ODS_SELECTED) || pushed)
-	{   DrawFrameControl(hdc, &localrect, DFC_BUTTON, DFCS_BUTTONPUSH | DFCS_PUSHED);
+	{   DISCARD DrawFrameControl(hdc, &localrect, DFC_BUTTON, DFCS_BUTTONPUSH | DFCS_PUSHED);
         centrex++;
         centrey++;
     } else
-    {   DrawFrameControl(hdc, &localrect, DFC_BUTTON, DFCS_BUTTONPUSH);
+    {   DISCARD DrawFrameControl(hdc, &localrect, DFC_BUTTON, DFCS_BUTTONPUSH);
     }
     if (lpDIS->itemState & ODS_DISABLED)
     {   stateflag = DSS_DISABLED;
@@ -6746,10 +6781,15 @@ EXPORT void drawitem(LPDRAWITEMSTRUCT lpDIS, FLAG pushed)
         localrect.top    += 3;
         localrect.bottom -= 3;
         DrawFocusRect(hdc, &localrect);
-}   }
+    }
+
+    RestoreDC(hdc, saved);
+}
 
 EXPORT void thesleep(int microseconds)
-{   Sleep(microseconds / 1000);
+{   // assert(microseconds >= 0);
+
+    Sleep(microseconds / 1000);
 }
 
 EXPORT void debugger_enter(void)
@@ -6768,57 +6808,22 @@ EXPORT void debugger_exit(void)
 }
 
 EXPORT void fix_paths(void)
-{   int length;
+{   int i,
+        length;
 
     // Removes trailing slashes from paths (except roots, eg. C:\ ).
 
-    if (path_disks[1] == ':' && path_disks[2] == '\\' && path_disks[3] == EOS)
-    {   ; // C:\ or similar, which is OK
-    } else
-    {   length = (int) strlen(path_disks);
-        if (length >= 1 && path_disks[length - 1] == '\\')
-        {   path_disks[length - 1] = EOS; // remove trailing backslash
-    }   }
-
-    if (path_games[1] == ':' && path_games[2] == '\\' && path_games[3] == EOS)
-    {   ; // C:\ or similar, which is OK
-    } else
-    {   length = (int) strlen(path_games);
-        if (length >= 1 && path_games[length - 1] == '\\')
-        {   path_games[length - 1] = EOS; // remove trailing backslash
-    }   }
-
-    if (path_projects[1] == ':' && path_projects[2] == '\\' && path_projects[3] == EOS)
-    {   ; // C:\ or similar, which is OK
-    } else
-    {   length = (int) strlen(path_projects);
-        if (length >= 1 && path_projects[length - 1] == '\\')
-        {   path_projects[length - 1] = EOS; // remove trailing backslash
-    }   }
-
-    if (path_screenshots[1] == ':' && path_screenshots[2] == '\\' && path_screenshots[3] == EOS)
-    {   ; // C:\ or similar, which is OK
-    } else
-    {   length = (int) strlen(path_screenshots);
-        if (length >= 1 && path_screenshots[length - 1] == '\\')
-        {   path_screenshots[length - 1] = EOS; // remove trailing backslash
-    }   }
-
-    if (path_scripts[1] == ':' && path_scripts[2] == '\\' && path_scripts[3] == EOS)
-    {   ; // C:\ or similar, which is OK
-    } else
-    {   length = (int) strlen(path_scripts);
-        if (length >= 1 && path_scripts[length - 1] == '\\')
-        {   path_scripts[length - 1] = EOS; // remove trailing backslash
-    }   }
-
-    if (path_tapes[1] == ':' && path_tapes[2] == '\\' && path_tapes[3] == EOS)
-    {   ; // C:\ or similar, which is OK
-    } else
-    {   length = (int) strlen(path_tapes);
-        if (length >= 1 && path_tapes[length - 1] == '\\')
-        {   path_tapes[length - 1] = EOS; // remove trailing backslash
-}   }   }
+    for (i = 0; i < PATHS; i++)
+    {   if
+        (   (paths[i].path[1] == ':' && paths[i].path[2] == '\\' && paths[i].path[3] == EOS) // C:\ or similar, which is OK
+         || (paths[i].path[0] == '\\' && paths[i].path[1] == EOS) // \ , which is OK
+        )
+        {   ;
+        } else
+        {   length = (int) strlen(paths[i].path);
+            if (length >= 1 && paths[i].path[length - 1] == '\\')
+            {   paths[i].path[length - 1] = EOS; // remove trailing backslash
+}   }   }   }
 
 MODULE void RebuildMenu(void) 
 {   // assert(cheevos);
@@ -6901,7 +6906,7 @@ EXPORT void init_cheevos(void)
 #endif
     RA_AttemptLogin(TRUE); // this is what actually shows the requester to the user
     raname = (STRPTR) RA_UserName();
-    if (raname[0] == EOS) // in case eg. the user cancelled the requester
+    if (!raname || raname[0] == EOS) // in case eg. the user cancelled the requester
     {   cheevos = FALSE;
         normalpointer();
         return;
@@ -7068,28 +7073,30 @@ MODULE void refresh_quals(void)
     HWND activewin;
 
     activewin = GetForegroundWindow();
-    if (activewin != MainWindowPtr)
+    if (activewin == MainWindowPtr || IsChild(MainWindowPtr, activewin))
+    {   ok = TRUE;
+    } else
     {   for (i = 0; i < SUBWINDOWS; i++)
-        {   if (activewin == subwin[i].hwnd)
+        {   if (activewin == subwin[i].hwnd || IsChild(subwin[i].hwnd, activewin))
             {   ok = TRUE;
-                break;
+                break; // for speed
         }   }
-        if (!ok)
-        {   return;
+        if (MagnifierWindowPtr && (activewin == MagnifierWindowPtr || IsChild(MagnifierWindowPtr, activewin)))
+        {   ok = TRUE;
     }   }
 
-    if (GetAsyncKeyState(VK_LSHIFT  ) & 0x8000) KeyMatrix[SCAN_LSHIFT / 8] |=  (1 << (SCAN_LSHIFT % 8));
-    else                                        KeyMatrix[SCAN_LSHIFT / 8] &= ~(1 << (SCAN_LSHIFT % 8));
-    if (GetAsyncKeyState(VK_RSHIFT  ) & 0x8000) KeyMatrix[SCAN_RSHIFT / 8] |=  (1 << (SCAN_RSHIFT % 8));
-    else                                        KeyMatrix[SCAN_RSHIFT / 8] &= ~(1 << (SCAN_RSHIFT % 8));
-    if (GetAsyncKeyState(VK_LCONTROL) & 0x8000) KeyMatrix[SCAN_LCTRL  / 8] |=  (1 << (SCAN_LCTRL  % 8));
-    else                                        KeyMatrix[SCAN_LCTRL  / 8] &= ~(1 << (SCAN_LCTRL  % 8));
-    if (GetAsyncKeyState(VK_RCONTROL) & 0x8000) KeyMatrix[SCAN_RCTRL  / 8] |=  (1 << (SCAN_RCTRL  % 8));
-    else                                        KeyMatrix[SCAN_RCTRL  / 8] &= ~(1 << (SCAN_RCTRL  % 8));
-    if (GetAsyncKeyState(VK_LMENU   ) & 0x8000) KeyMatrix[SCAN_LALT   / 8] |=  (1 << (SCAN_LALT   % 8));
-    else                                        KeyMatrix[SCAN_LALT   / 8] &= ~(1 << (SCAN_LALT   % 8));
-    if (GetAsyncKeyState(VK_RMENU   ) & 0x8000) KeyMatrix[SCAN_RALT   / 8] |=  (1 << (SCAN_RALT   % 8));
-    else                                        KeyMatrix[SCAN_RALT   / 8] &= ~(1 << (SCAN_RALT   % 8));
+    if (ok && (GetAsyncKeyState(VK_LSHIFT  ) & 0x8000)) KeyMatrix[SCAN_LSHIFT / 8] |=  (1 << (SCAN_LSHIFT % 8));
+    else                                                KeyMatrix[SCAN_LSHIFT / 8] &= ~(1 << (SCAN_LSHIFT % 8));
+    if (ok && (GetAsyncKeyState(VK_RSHIFT  ) & 0x8000)) KeyMatrix[SCAN_RSHIFT / 8] |=  (1 << (SCAN_RSHIFT % 8));
+    else                                                KeyMatrix[SCAN_RSHIFT / 8] &= ~(1 << (SCAN_RSHIFT % 8));
+    if (ok && (GetAsyncKeyState(VK_LCONTROL) & 0x8000)) KeyMatrix[SCAN_LCTRL  / 8] |=  (1 << (SCAN_LCTRL  % 8));
+    else                                                KeyMatrix[SCAN_LCTRL  / 8] &= ~(1 << (SCAN_LCTRL  % 8));
+    if (ok && (GetAsyncKeyState(VK_RCONTROL) & 0x8000)) KeyMatrix[SCAN_RCTRL  / 8] |=  (1 << (SCAN_RCTRL  % 8));
+    else                                                KeyMatrix[SCAN_RCTRL  / 8] &= ~(1 << (SCAN_RCTRL  % 8));
+    if (ok && (GetAsyncKeyState(VK_LMENU   ) & 0x8000)) KeyMatrix[SCAN_LALT   / 8] |=  (1 << (SCAN_LALT   % 8));
+    else                                                KeyMatrix[SCAN_LALT   / 8] &= ~(1 << (SCAN_LALT   % 8));
+    if (ok && (GetAsyncKeyState(VK_RMENU   ) & 0x8000)) KeyMatrix[SCAN_RALT   / 8] |=  (1 << (SCAN_RALT   % 8));
+    else                                                KeyMatrix[SCAN_RALT   / 8] &= ~(1 << (SCAN_RALT   % 8));
 }
 
 EXPORT void debugger_partial(STRPTR thecommand)
@@ -7119,10 +7126,12 @@ EXPORT void setstatus(STRPTR thetext)
 }   }
 
 EXPORT void resize(int newsize, FLAG force)
-{   if (force || newsize != size)
+{   if (MainWindowPtr && (force || newsize != size))
     {   closewindow();
         size = newsize;
         openwindow(TRUE);
+    } else
+    {   size = newsize;
 }   }
 
 LRESULT CALLBACK MagnifierWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)

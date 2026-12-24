@@ -144,7 +144,6 @@ EXPORT     int   aifffile              = FALSE,
                  wavfile               = FALSE,
                  ymfile                = FALSE;
 #ifdef WIN32
-    EXPORT TEXT  fn_bkgrnd[MAX_PATH + 1] = "";
     EXPORT ULONG viewkybdas2           = 0; // means desktop
     EXPORT int   candy[CANDIES]        = { TRUE, TRUE, TRUE, FALSE, TRUE },
                  colourlog             = TRUE,
@@ -170,13 +169,7 @@ IMPORT     UBYTE                    aw_dips1, aw_dips2,
                                     lb_dips,
                                     lz_dips2, lz_dips3,
                                     si50_toggles;
-IMPORT     TEXT                     path_disks[MAX_PATH + 1],
-                                    path_games[MAX_PATH + 1],
-                                    path_projects[MAX_PATH + 1],
-                                    path_screenshots[MAX_PATH + 1],
-                                    path_scripts[MAX_PATH + 1],
-                                    path_tapes[MAX_PATH + 1],
-                                    recent[8][MAX_PATH + 1];
+IMPORT     TEXT                     recent[8][MAX_PATH + 1];
 IMPORT     UWORD                    console[4];
 IMPORT     ULONG                    analog,
                                     keymap,
@@ -256,6 +249,7 @@ IMPORT     UBYTE*                   IOBuffer;
 IMPORT     struct DriveStruct       drive[DRIVES_MAX];
 IMPORT     struct KeyTableStruct    keytable[NUMKEYS];
 IMPORT     struct MemMapInfoStruct  memmapinfo[MEMMAPS];
+IMPORT     struct PathStruct        paths[PATHS];
 IMPORT     struct PrinterStruct     printer[2];
 #ifdef WIN32
     IMPORT TEXT                     fujinethost[255 + 1];
@@ -629,14 +623,14 @@ MODULE void serializeconfig(void)
     {   aserialize_str("fujinethost" , (STRPTR) fujinethost);
     }
 #endif
-    aserialize_str("path_disks"      , (STRPTR) path_disks);
-    aserialize_str("path_games"      , (STRPTR) path_games);
-    aserialize_str("path_projects"   , (STRPTR) path_projects);
-    aserialize_str("path_screenshots", (STRPTR) path_screenshots);
-    aserialize_str("path_scripts"    , (STRPTR) path_scripts);
-    aserialize_str("path_tapes"      , (STRPTR) path_tapes);
+    aserialize_str("path_disks"      , (STRPTR) paths[PATHS_DISKS      ].path);
+    aserialize_str("path_games"      , (STRPTR) paths[PATHS_GAMES      ].path);
+    aserialize_str("path_projects"   , (STRPTR) paths[PATHS_PROJECTS   ].path);
+    aserialize_str("path_screenshots", (STRPTR) paths[PATHS_SCREENSHOTS].path);
+    aserialize_str("path_scripts"    , (STRPTR) paths[PATHS_SCRIPTS    ].path);
+    aserialize_str("path_tapes"      , (STRPTR) paths[PATHS_TAPES      ].path);
 #ifdef WIN32
-    aserialize_str("file_bkgrnd"     , (STRPTR) fn_bkgrnd);
+    aserialize_str("file_bkgrnd"     , (STRPTR) paths[PATHS_BKGRNDS    ].filename);
 #endif
 
     for (i = 0; i < 8; i++)

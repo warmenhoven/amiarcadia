@@ -5,7 +5,6 @@
     #define EXEC_TYPES_H
     #include "resource.h"
     #include <commctrl.h>
-    typedef unsigned char bool;
 #endif
 
 #include <ctype.h>
@@ -55,7 +54,7 @@ EXPORT     int            diskblocksize;
 // IMPORTED VARIABLES-----------------------------------------------------
 
 IMPORT     TEXT           fn_tape[4][MAX_PATH + 1],
-                          gtempstring[256 + 1],
+                          gtempstring[1024],
                           papertapetitlestring[40 + MAX_PATH + 1],
                           tapeposstring[13 + 1],
                           tapetitlestring[40 + MAX_PATH + 1];

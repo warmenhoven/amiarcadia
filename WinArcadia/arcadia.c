@@ -50,13 +50,10 @@ IMPORT       FLAG                  donecpu,
                                    lmb, mmb, rmb;
 IMPORT       FILE*                 MacroHandle;
 IMPORT       TEXT                  file_game[MAX_PATH + 1],
-                                   fn_game[MAX_PATH + 1],    // the entire pathname (path and file)
-                                   fn_project[MAX_PATH + 1], // the entire pathname (path and file)
                                    friendly[FRIENDLYLENGTH + 1],
                                    imgbits[8 + 1],
                                    interpretstr[1024 + 1],
                                    netmsg_out[80 + 1],
-                                   path_projects[MAX_PATH + 1],
                                    ProjectBuffer[PROJECTSIZE],
                                    stringchar[19 + 1];
 IMPORT       int                   absxmin, absxmax,

@@ -4035,7 +4035,7 @@ Colours, Horizontal Scroll, Music, Show Text, 8 Sprites, Target 1 and 2 */
 "Left paddle up: thrust\n" \
 "Left paddle left/right: turn"
 },
-{ // 294. Meteor Belt
+{ // 294. Meteor Belt (Interton)
         "Fire" ,                "-----",
 "-----","-----","-----","-----","-----","-----",
 "Telep","-----","Telep","-----","-----","-----",
@@ -4051,7 +4051,7 @@ Colours, Horizontal Scroll, Music, Show Text, 8 Sprites, Target 1 and 2 */
 "Left paddle left/right: turn"
 },
 { // 295. Race
-        "Start" ,                "-----",
+        "Start" ,               "-----",
 "-----","-----","-----","-----","-----","-----",
 "-----","-----","Accel","-----","-----","-----",
 "Left" ,"Right","Brake","-----","-----","-----",
@@ -4064,5 +4064,131 @@ Colours, Horizontal Scroll, Music, Show Text, 8 Sprites, Target 1 and 2 */
 "During play:\n" \
 "Left paddle up/down: accelerate/brake\n" \
 "Left paddle left/right: steer"
+},
+{ // 296. Burger Attack                          // -----Correct------  ----Incorrect-----
+        "Peppe",                "Peppe",         //     2         2         2         2
+"Left" ,"Up"   ,"Right","Left" ,"Up"   ,"Right", // x1 x2 x3  x1 x2 x3  x1 x2 x3  x1 x2 x3
+"Peppe","Down" ,"Peppe","Peppe","Down" ,"Peppe", //  1 x4  3   1 x4  3   1  2  3   1  2  3
+"Left" ,"Up"   ,"Right","Left" ,"Up"   ,"Right", //  4  5  6   4  5  6   4  5  6   4  5  6
+"-----","Down" ,"Music","-----","Down" ,"Music", //  7  8  9   7  8  9   7  8  9   7  8  9
+"Pause","Pause","Pause","Pause","Pause","Pause", // Cl  0 En  Cl  0 En  Cl  0 En  Cl  0 En
+"A (F2): toggle novice/expert difficulty\n" \
+"B (F3): change starting level (1..9)\n" \
+"START (F1): start game\n" \
+"Peppe = Pepper"
+},
+{ // 297. Deep Strike (Arcadia)                  // -----Correct------  ----Incorrect-----
+        "Fire" ,                "Fire" ,         //     2         2         2         2
+"Left" ,"Up"   ,"Right","Left" ,"Up"   ,"Right", // x1 x2 x3  x1 x2 x3  x1 x2 x3  x1 x2 x3
+"Bomb" ,"Down" ,"Bomb" ,"Bomb" ,"Down" ,"Bomb" , //  1 x4  3   1 x4  3   1  2  3   1  2  3
+"Left" ,"Up"   ,"Right","Left" ,"Up"   ,"Right", //  4  5  6   4  5  6   4  5  6   4  5  6
+"-----","Down" ,"Music","-----","Down" ,"Music", //  7  8  9   7  8  9   7  8  9   7  8  9
+"Pause","Pause","Pause","Pause","Pause","Pause", // Cl  0 En  Cl  0 En  Cl  0 En  Cl  0 En
+"A (F2): toggle novice/expert difficulty\n" \
+"B (F3): change starting section (1..6)\n" \
+"Left/paddle left: 1 player\n" \
+"Right/paddle right: 2 players\n" \
+"START (F1)/Fire: start game"
+},
+{ // 298. Meteor Belt (Arcadia)                  // -----Correct------  ----Incorrect-----
+        "Fire" ,                "Fire" ,         //     2         2         2         2
+"Left" ,"Thrus","Right","Left" ,"Thrus","Right", // x1 x2 x3  x1 x2 x3  x1 x2 x3  x1 x2 x3
+"Fire" ,"Warp" ,"Fire" ,"Fire" ,"Warp" ,"Bomb" , //  1 x4  3   1 x4  3   1  2  3   1  2  3
+"Left" ,"Thrus","Right","Left" ,"Thrus","Right", //  4  5  6   4  5  6   4  5  6   4  5  6
+"Auto" ,"Warp" ,"Smart","Auto" ,"Warp" ,"Smart", //  7  8  9   7  8  9   7  8  9   7  8  9
+"Pause","Pause","Pause","Pause","Pause","Pause", // Cl  0 En  Cl  0 En  Cl  0 En  Cl  0 En
+"A (F2): toggle novice/expert difficulty\n" \
+"B (F3): change starting level (1..9)\n" \
+"Left/paddle left: 1 player\n" \
+"Right/paddle right: 2 players\n" \
+"START (F1)/Fire/Pause: start game\n" \
+"Thrus = Thrust"
+},
+{ // 299. Moon Ranger                            // -----Correct------  ----Incorrect-----
+        "Fire" ,                "Fire" ,         //     2         2         2         2
+"Brake","Jump" ,"Speed","Brake","Jump" ,"Speed", // x1 x2 x3  x1 x2 x3  x1 x2 x3  x1 x2 x3
+"Fire" ,"-----","Fire" ,"Fire" ,"-----","Fire" , //  1 x4  3   1 x4  3   1  2  3   1  2  3
+"Brake","Jump" ,"Speed","Brake","Jump" ,"Speed", //  4  5  6   4  5  6   4  5  6   4  5  6
+"-----","-----","Music","-----","-----","Music", //  7  8  9   7  8  9   7  8  9   7  8  9
+"Pause","Pause","Pause","Pause","Pause","Pause", // Cl  0 En  Cl  0 En  Cl  0 En  Cl  0 En
+"A (F2): toggle novice/expert difficulty\n" \
+"B (F3): change start point\n" \
+"Left/paddle left: 1 player\n" \
+"Right/paddle right: 2 players\n" \
+"START (F1): start game"
+},
+{ // 300. Brick Storm
+        "Go"   ,                "-----",
+"-----","-----","-----","-----","-----","-----",
+"Start","-----","Go"   ,"-----","-----","-----",
+"Left" ,"-----","Right","-----","-----","-----",
+"-----","-----","-----","-----","-----","-----",
+"Pause","Pause","Pause","-----","-----","-----",
+"A (F2): toggle novice/expert difficulty (on title screen)/pause (during play)\n" \
+"Left/paddle left: 1 player\n" \
+"Right/paddle right: 2 players\n" \
+"START (F1)/Start/Go: start game"
+},
+{ // 301. Deep Strike (Interton)
+        "Laser",                "-----",
+"-----","-----","-----","-----","-----","-----",
+"Laser","-----","Bomb" ,"-----","-----","-----",
+"Left" ,"Up"   ,"Right","-----","-----","-----",
+"-----","Down" ,"-----","-----","-----","-----",
+"Pause","Pause","Pause","-----","-----","-----",
+"A (F2): toggle novice/expert difficulty (on title screen)/pause (during play)\n" \
+"Left/paddle left: 1 player\n" \
+"Right/paddle right: 2 players\n" \
+"Up/paddle up: previous stage\n" \
+"Down/paddle down: next stage\n" \
+"START (F1)/Laser/Bomb: start game"
+},
+{ // 302. Moon Rescue
+        "Push" ,                "-----",
+"-----","-----","-----","-----","-----","-----",
+"Push" ,"-----","Push" ,"-----","-----","-----",
+"Left" ,"Push" ,"Right","-----","-----","-----",
+"-----","Push" ,"-----","-----","-----","-----",
+"Pause","Pause","Pause","-----","-----","-----",
+"A (F2): toggle novice/expert difficulty\n" \
+"Left/paddle left: 1 player\n" \
+"Right/paddle right: 2 players\n" \
+"START (F1)/Push: start game"
+},
+{ // 303. Robot Maze
+        "Fire" ,                "-----",
+"-----","-----","-----","-----","-----","-----",
+"Fire" ,"-----","Fire" ,"-----","-----","-----",
+"Left" ,"Up"   ,"Right","-----","-----","-----",
+"-----","Down" ,"-----","-----","-----","-----",
+"Pause","Pause","Pause","-----","-----","-----",
+"A (F2): toggle novice/expert difficulty (on title screen)/pause (during play)\n" \
+"Left/paddle left: 1 player\n" \
+"Right/paddle right: 2 players\n" \
+"START (F1)/Fire: start game"
+},
+{ // 304. Star Swarm
+        "Fire" ,                "-----",
+"-----","-----","-----","-----","-----","-----",
+"Fire" ,"-----","Fire" ,"-----","-----","-----",
+"Left" ,"-----","Right","-----","-----","-----",
+"-----","-----","-----","-----","-----","-----",
+"Pause","Pause","Pause","-----","-----","-----",
+"A (F2): toggle novice/expert difficulty (on title screen)/pause (during play)\n" \
+"Left/paddle left: 1 player\n" \
+"Right/paddle right: 2 players\n" \
+"START (F1)/Fire: start game"
+},
+{ // 305. TV Sports 7
+        "2Axis",                "-----",
+"-----","-----","-----","-----","-----","-----",
+"Large","-----","Speed","-----","-----","-----",
+"Left" ,"Up"   ,"Right","-----","-----","-----",
+"Angle","Down" ,"Colou","-----","-----","-----",
+"Stage","Point","Point","-----","-----","-----",
+"A (F2): Next game (on title screen)/pause (during play)\n" \
+"START (F1)/2Axis/Stage/Point: start game\n" \
+"Colou = Colour\n" \
+"2Axis/Stage/Point: fire (during rifle games)"
 },
 };

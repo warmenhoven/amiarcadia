@@ -1228,7 +1228,6 @@ IMPORT       int                         absymin,
                                          console_a,
                                          console_b,
                                          console_reset,
-                                         crippled,
                                          editscreen,
                                          errors,
                                          fastsize,
@@ -1271,7 +1270,6 @@ IMPORT       int                         absymin,
                                          scale2x,
                                          scrnaddr,
                                          selbst_biosver,
-                                         sensegame,
                                          showdebugger[2],
                                          showleds,
                                          showmenubars[2],
@@ -1838,7 +1836,6 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         if
         (    showsidebars[wsm]
           && foundgames
-          && !crippled
           && ctrl()
         )
         {   movement += (short) HIWORD(wParam);
@@ -2959,10 +2956,9 @@ EXPORT void wa_checkinput(void)
     ReadJoystick(1);
 
     if
-    (   !crippled
-     && (   (jf[0] & JOYRESET)
-         || (jf[1] & JOYRESET)
-    )   )
+    (   (jf[0] & JOYRESET)
+     || (jf[1] & JOYRESET)
+    )
     {   storedcode = SCAN_F5; // ie. pending |= PENDING_RESET;
     }
 
@@ -3608,43 +3604,16 @@ EXPORT void make_toolbar(void)
     }
 
     if (sparewidth >= (8 * BUTTONWIDTH) + SEPARATORWIDTH)
-    {   tbb[0].iBitmap   = 0;
-        tbb[0].fsState   = 0;
-        tbb[0].fsStyle   = TBSTYLE_BUTTON;
-        tbb[0].idCommand = ID_FILE_RESET;
-        tbb[1].iBitmap   = 1;
-        tbb[1].fsState   = TBSTATE_ENABLED;
-        tbb[1].fsStyle   = TBSTYLE_BUTTON;
-        tbb[1].idCommand = ID_FILE_OPEN;
-        tbb[2].iBitmap   = 2;
-        tbb[2].fsState   = 0;
-        tbb[2].fsStyle   = TBSTYLE_BUTTON;
-        tbb[2].idCommand = ID_FILE_SAVESNP;
-        tbb[3].iBitmap   = 3;
-        tbb[3].fsState   = TBSTATE_ENABLED;
-        tbb[3].fsStyle   = TBSTYLE_BUTTON;
-        tbb[3].idCommand = ID_FILE_SAVEBMP;
-        tbb[4].iBitmap   = 4;
-        tbb[4].fsState   = TBSTATE_ENABLED;
-        tbb[4].fsStyle   = TBSTYLE_BUTTON;
-        tbb[4].idCommand = ID_EDIT_COPY;
-        tbb[5].iBitmap   = 5;
-        tbb[5].fsState   = TBSTATE_ENABLED;
-        tbb[5].fsStyle   = TBSTYLE_BUTTON;
-        tbb[5].idCommand = ID_MACRO_RUNREXX;
-        tbb[6].iBitmap   = 6;
-        tbb[6].fsState   = TBSTATE_ENABLED;
-        tbb[6].fsStyle   = TBSTYLE_BUTTON;
-        tbb[6].idCommand = ID_FILE_QUICKLOAD;
-        tbb[7].iBitmap   = 7;
-        tbb[7].fsState   = TBSTATE_ENABLED;
-        tbb[7].fsStyle   = TBSTYLE_BUTTON;
-        tbb[7].idCommand = ID_FILE_QUICKSAVE;
+    {   tbb[0].iBitmap = 0; tbb[0].fsState = TBSTATE_ENABLED; tbb[0].fsStyle = TBSTYLE_BUTTON; tbb[0].idCommand = ID_FILE_RESET;
+        tbb[1].iBitmap = 1; tbb[1].fsState = TBSTATE_ENABLED; tbb[1].fsStyle = TBSTYLE_BUTTON; tbb[1].idCommand = ID_FILE_OPEN;
+        tbb[2].iBitmap = 2; tbb[2].fsState = TBSTATE_ENABLED; tbb[2].fsStyle = TBSTYLE_BUTTON; tbb[2].idCommand = ID_FILE_SAVESNP;
+        tbb[3].iBitmap = 3; tbb[3].fsState = TBSTATE_ENABLED; tbb[3].fsStyle = TBSTYLE_BUTTON; tbb[3].idCommand = ID_FILE_SAVEBMP;
+        tbb[4].iBitmap = 4; tbb[4].fsState = TBSTATE_ENABLED; tbb[4].fsStyle = TBSTYLE_BUTTON; tbb[4].idCommand = ID_EDIT_COPY;
+        tbb[5].iBitmap = 5; tbb[5].fsState = TBSTATE_ENABLED; tbb[5].fsStyle = TBSTYLE_BUTTON; tbb[5].idCommand = ID_MACRO_RUNREXX;
+        tbb[6].iBitmap = 6; tbb[6].fsState = TBSTATE_ENABLED; tbb[6].fsStyle = TBSTYLE_BUTTON; tbb[6].idCommand = ID_FILE_QUICKLOAD;
+        tbb[7].iBitmap = 7; tbb[7].fsState = TBSTATE_ENABLED; tbb[7].fsStyle = TBSTYLE_BUTTON; tbb[7].idCommand = ID_FILE_QUICKSAVE;
 
-        tbb[8].iBitmap   = 0;
-        tbb[8].fsState   = 0;
-        tbb[8].fsStyle   = TBSTYLE_SEP;
-        tbb[8].idCommand = 0;
+        tbb[8].iBitmap = 0; tbb[8].fsState = 0;               tbb[8].fsStyle = TBSTYLE_SEP;    tbb[8].idCommand = 0;
 
         next             = 9;
         sparewidth       -= (8 * BUTTONWIDTH) + SEPARATORWIDTH;
@@ -4323,7 +4292,6 @@ EXPORT void do_autopause(WPARAM wParam, LPARAM lParam)
     if
     (   LOWORD(wParam) == WA_INACTIVE
      && autopause
-     && !crippled
      && !paused
      && !opening
      && (       (HWND) lParam == NULL
@@ -4909,7 +4877,7 @@ EXPORT void process_code(void)
             resize(size, TRUE);
         }
     acase SCAN_O:
-        if (!crippled && ctrl() && !shift())
+        if (ctrl() && !shift())
         {   project_open();
         }
     acase SCAN_P:
@@ -4937,14 +4905,13 @@ EXPORT void process_code(void)
         }   }   }   }
     acase SCAN_R:
         if (ctrl() && !shift())
-        {   if (!crippled && game)
+        {   if (game)
             {   docommand(MENUITEM_REVERT);
         }   }
     acase SCAN_S:
         if (ctrl() && !shift())
-        {   if (!crippled)
-            {   project_save(KIND_COS);
-        }   }
+        {   project_save(KIND_COS);
+        }
     acase SCAN_T:
         if (ctrl() && !shift())
         {   turbo = turbo ? FALSE : TRUE;
@@ -5101,10 +5068,8 @@ EXPORT void process_code(void)
     case SCAN_N0:
         if (ctrl())
         {   if (shift())
-            {   if (!crippled)
-                {   docommand(MENUITEM_QUICKSAVE);
-            }   }
-            else
+            {   docommand(MENUITEM_QUICKSAVE);
+            } else
             {   change_machine(SELBST, MEMMAP_SELBST, TRUE);
         }   }
     acase SCAN_F1:
@@ -5161,15 +5126,14 @@ EXPORT void process_code(void)
             {   docommand(MENUITEM_RESETTOMONITOR); // Shift+F5
         }   }
         else
-        {   if (!crippled)
-            {
+        {
 #ifdef _WIN64
-                if (fujinet && machine == ARCADIA)
-                {   reset_2650();
-                } else
+            if (fujinet && machine == ARCADIA)
+            {   reset_2650();
+            } else
 #endif
-                    project_reset(FALSE); // F5
-        }   }
+                project_reset(FALSE); // F5
+        }
     acase SCAN_F6:
         if (ctrl())
         {   if (shift())
@@ -5228,10 +5192,8 @@ EXPORT void process_code(void)
     acase SCAN_OB:
         if (ctrl())
         {   if (shift())
-            {   if (!crippled)
-                {   project_save(KIND_COR);
-            }   }
-            else
+            {   project_save(KIND_COR);
+            } else
             {   if (recmode == RECMODE_NORMAL && (machine == ARCADIA || machine == INTERTON || machine == ELEKTOR || machine == PONG))
                 {   region = REGION_NTSC;
                     docommand(MENUFAKE_REGION);
@@ -5324,7 +5286,6 @@ EXPORT void process_code(void)
         (   ctrl()
          && showsidebars[wsm]
          && foundgames
-         && !crippled
         )
         {   sidebar_up();
         }
@@ -5332,7 +5293,6 @@ EXPORT void process_code(void)
         if
         (   showsidebars[wsm]
          && foundgames
-         && !crippled
         )
         {   sidebar_up();
         }
@@ -5342,7 +5302,6 @@ EXPORT void process_code(void)
         (   ctrl()
          && showsidebars[wsm]
          && foundgames
-         && !crippled
         )
         {   sidebar_down();
         }
@@ -5350,7 +5309,6 @@ EXPORT void process_code(void)
         if
         (   showsidebars[wsm]
          && foundgames
-         && !crippled
         )
         {   sidebar_down();
     }   }
@@ -5367,18 +5325,12 @@ EXPORT void process_code(void)
             docommand(MENUITEM_SWAPPED);
         }
     acase SCAN_L:
-        if (!crippled)
-        {   storedaltcode = 0; // important!
-            docommand(MENUITEM_QUICKLOAD);
-        }
+        storedaltcode = 0; // important!
+        docommand(MENUITEM_QUICKLOAD);
     acase SCAN_R:
-        if (!crippled)
-        {   project_reset(FALSE);
-        }
+        project_reset(FALSE);
     acase SCAN_S:
-        if (!crippled)
-        {   docommand(MENUITEM_QUICKSAVE);
-        }
+        docommand(MENUITEM_QUICKSAVE);
     acase SCAN_W:
         turbo = turbo ? FALSE : TRUE;
         docommand(MENUITEM_TURBO);
@@ -6555,11 +6507,6 @@ MODULE void dragndrop(HDROP wParam)
         return;
     }
     DISCARD FindClose(FindHandle);
-
-    if (crippled)
-    {   say("You can only do this between frames!");
-        return;
-    }
 
     strcpy(paths[PATHS_GAMES].filename, tempstring);
     rc = engine_load(FALSE);

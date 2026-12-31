@@ -214,7 +214,6 @@ IMPORT       int                      ambient,
                                       coinop_joy2right,
                                       colourlog,
                                       cpb,
-                                      crippled,
                                       currentgame,
                                       elektor_biosver,
                                       exactspeed,
@@ -375,8 +374,7 @@ MODULE int         badframes,
                    foundsnaps,
                    foundicons,
                    found_unknowns,
-                   startoffset,
-                   wantmemmap;
+                   startoffset;
 MODULE FILE*       LogfileHandle = NULL;
 
 #ifdef WIN32
@@ -431,7 +429,6 @@ MODULE void sortbymachine(void);
 MODULE __inline void swapgames(int game1, int game2);
 // MODULE void quicksort_bymachine(int m, int n);
 // MODULE void quicksort_byname(int m, int n);
-MODULE void write_log_string(STRPTR string);
 
 // CODE-------------------------------------------------------------------
 
@@ -522,6 +519,8 @@ MODULE FLAG autosense(void)
 {   int   i;
     ULONG thecrc32; // crc32() is a function name
 
+    // assert(IOBuffer);
+
     if (filesize < 1 || filesize > LARGESTKNOWN)
     {   whichgame = -1;
         return FALSE;
@@ -588,7 +587,6 @@ EXPORT int oct2int(STRPTR thestring, int length)
 
     // this assumes the string is in range and only has valid characters (0..7)
 
-    length = (int) strlen(thestring);
     for (i = length - 1, j = 0; i >= 0; i--, j++)
     {   if (thestring[i] == '-')
         {   if (i == 0)
@@ -604,24 +602,26 @@ EXPORT int oct2int(STRPTR thestring, int length)
 }
 
 EXPORT FLAG IsZip(STRPTR filename)
-{   UBYTE buf[2];
+{   FLAG  rc = FALSE;
+    UBYTE buf[2];
     FILE* fp;
 
     if ((fp = fopen(filename, "rb")))
-    {   DISCARD fread(buf, 2, 1, fp);
+    {   if (fread(buf, 1, 2, fp) == 2)
+        {   rc = (FLAG) (memcmp(buf, "PK", 2) == 0);
+        }
         fclose(fp);
-        return (FLAG) (memcmp(buf, "PK", 2) == 0);
     }
 
-    return FALSE;
+    return rc;
 }
 
-EXPORT FLAG loadzip(STRPTR passedname, FLAG auditing, FLAG quiet)
+EXPORT int loadzip(STRPTR passedname, FLAG quiet)
 {   TRANSIENT unzFile       fp;
     TRANSIENT unz_file_info info;
     TRANSIENT TEXT          buf[3 + 1];
     TRANSIENT TEXT*         ptr;
-    TRANSIENT FLAG          found;
+    TRANSIENT int           kind = KIND_ZIP;
     PERSIST   TEXT          filename_buf[MAX_PATH + 1],
                             tempstring[80 + 1];
 
@@ -631,7 +631,7 @@ EXPORT FLAG loadzip(STRPTR passedname, FLAG auditing, FLAG quiet)
 
     if (!(fp = (unzFile) unzOpen(passedname)))
     {   if (!quiet) say(LLL(MSG_CANTOPENZIP, "Can't open ZIP archive!"));
-        return FALSE;
+        return KIND_ZIP;
     } // implied else
     if (unzGoToFirstFile(fp) != 0) // UNZ_OK
     {   DISCARD unzClose(fp);
@@ -639,36 +639,34 @@ EXPORT FLAG loadzip(STRPTR passedname, FLAG auditing, FLAG quiet)
         {   sprintf((char*) tempstring, LLL(MSG_CORRUPTFILE, "Corrupt %s file!"), "ZIP");
             say((STRPTR) tempstring);
         }
-        return FALSE;
+        return KIND_ZIP;
     } // implied else
 
-    found = FALSE;
     for (;;)
     {   // Get file descriptor and analyse
         if (unzGetCurrentFileInfo(fp, &info, (char*) filename_buf, 0x100, NULL, 0, NULL, 0) != 0) // UNZ_OK
         {   break; // implied else
         }
-        ptr = (TEXT*) strchr((const char*) filename_buf, '.');
-        if (!ptr)
-        {   break;
+        ptr = strrchr((const char*) filename_buf, '.');
+        if (!ptr || strlen(ptr + 1) != 3)
+        {   if (unzGoToNextFile(fp) != 0)
+            {   break;
+            }
+            continue;
         }
-        ptr++; buf[0] = (TEXT) toupper(*ptr);
-        ptr++; buf[1] = (TEXT) toupper(*ptr);
-        ptr++; buf[2] = (TEXT) toupper(*ptr);
-        buf[3] = 0;
+        buf[0] = (TEXT) toupper((unsigned char) ptr[1]);
+        buf[1] = (TEXT) toupper((unsigned char) ptr[2]);
+        buf[2] = (TEXT) toupper((unsigned char) ptr[3]);
+        buf[3] = EOS;
 
-        if
-        (   !stricmp((const char*) buf, "BIN")
-         || !stricmp((const char*) buf, "ROM")
-         || !stricmp((const char*) buf, "TVC")
-         || (   !auditing
-             && (   !stricmp((const char*) buf, "AOF")
-                 || !stricmp((const char*) buf, "COS")
-                 || !stricmp((const char*) buf, "COR")
-                 || !stricmp((const char*) buf, "EOF")
-        )   )   )
-        {   found = TRUE;
-            break;
+        if   (!stricmp((const char*) buf, "BIN") || !stricmp((const char*) buf, "ROM")) kind = KIND_BIN;
+        elif (!stricmp((const char*) buf, "TVC")                                      ) kind = KIND_TVC;
+        elif (!stricmp((const char*) buf, "EOF")                                      ) kind = KIND_EOF;
+        elif (!stricmp((const char*) buf, "AOF") || !stricmp((const char*) buf, "PIP")) kind = KIND_AOF;
+        elif (!stricmp((const char*) buf, "COS")                                      ) kind = KIND_COS;
+        elif (!stricmp((const char*) buf, "COR")                                      ) kind = KIND_COR;
+        if (kind != KIND_ZIP)
+        {   break;
         }
 
         // No match so let's try the next file
@@ -676,12 +674,12 @@ EXPORT FLAG loadzip(STRPTR passedname, FLAG auditing, FLAG quiet)
         {   break;
     }   }
 
-    if (!found)
+    if (kind == KIND_ZIP)
     {   DISCARD unzClose(fp);
         if (!quiet)
         {   say(LLL(MSG_EMPTYZIP, "No Signetics files found in ZIP archive!"));
         }
-        return FALSE;
+        return KIND_ZIP;
     } // implied else
 
     if (unzOpenCurrentFile(fp) != 0) // UNZ_OK
@@ -690,24 +688,33 @@ EXPORT FLAG loadzip(STRPTR passedname, FLAG auditing, FLAG quiet)
         {   sprintf((char*) tempstring, LLL(MSG_CORRUPTFILE, "Corrupt %s file!"), "ZIP");
             say((STRPTR) tempstring);
         }
-        return FALSE;
+        return KIND_ZIP;
     } // implied else
 
     ZIPBufferSize = (int) (info.uncompressed_size);
     ZIPBufferPtr  = malloc((unsigned int) ZIPBufferSize);
+    if (!ZIPBufferPtr)
+    {   DISCARD unzCloseCurrentFile(fp);
+        DISCARD unzClose(fp);
+        say("Out of memory!");
+        return KIND_ZIP;
+    }
 
     if (unzReadCurrentFile(fp, ZIPBufferPtr, (unsigned int) ZIPBufferSize) != (int) ZIPBufferSize)
-    {   DISCARD unzCloseCurrentFile(fp);
+    {   free(ZIPBufferPtr);
+        ZIPBufferPtr = NULL;
+        DISCARD unzCloseCurrentFile(fp);
         DISCARD unzClose(fp);
         if (!quiet)
         {   sprintf((char*) tempstring, LLL(MSG_CORRUPTFILE, "Corrupt %s file!"), "ZIP");
+            say((STRPTR) tempstring);
         }
-        return FALSE;
+        return KIND_ZIP;
     } // implied else
 
     DISCARD unzCloseCurrentFile(fp);
     DISCARD unzClose(fp);
-    return TRUE;
+    return kind;
 }
 
 EXPORT void audit_builtin(void)
@@ -819,8 +826,7 @@ EXPORT void auditfile(STRPTR passedname, int passedsize, FLAG user)
 {   TRANSIENT UBYTE* AuditBufferPtr /* = NULL */ ;
     TRANSIENT FILE*  TheLocalHandle /* = NULL */ ; // LocalHandle is a variable of winbase.h
     TRANSIENT int    i,
-                     kind,
-                     length;
+                     kind;
     TRANSIENT FLAG   found;
     TRANSIENT ULONG  crc; // crc32() is a function name
 #ifdef WIN32
@@ -828,7 +834,8 @@ EXPORT void auditfile(STRPTR passedname, int passedsize, FLAG user)
     PERSIST   TEXT   tempstring[MAX_PATH + 1];
 #endif
 #ifdef AMIGA
-    TRANSIENT int    j;
+    TRANSIENT int    j,
+                     length;
 #endif
 
     if (foundgames >= FOUNDGAMES_MAX)
@@ -836,7 +843,8 @@ EXPORT void auditfile(STRPTR passedname, int passedsize, FLAG user)
     }
 
     if (IsZip(passedname))
-    {   if (!loadzip(passedname, TRUE, TRUE))
+    {   kind = loadzip(passedname, TRUE);
+        if (kind == KIND_ZIP)
         {   return;
         }
         passedsize     = ZIPBufferSize;
@@ -859,7 +867,7 @@ EXPORT void auditfile(STRPTR passedname, int passedsize, FLAG user)
         if (!(TheLocalHandle = fopen((char*) passedname, "rb"))) // just cast for lint
         {   return;
         }
-        AuditBufferPtr = malloc((unsigned int) passedsize);
+        AuditBufferPtr = malloc((size_t) passedsize);
         if (!AuditBufferPtr)
         {   fclose(TheLocalHandle);
             // TheLocalHandle = NULL;
@@ -874,9 +882,10 @@ EXPORT void auditfile(STRPTR passedname, int passedsize, FLAG user)
         }
         fclose(TheLocalHandle);
         // TheLocalHandle = NULL;
+
+        kind = identify(passedname);
     }
 
-    kind = identify(passedname);
     switch (kind)
     {
     case KIND_AOF:
@@ -957,11 +966,11 @@ EXPORT void auditfile(STRPTR passedname, int passedsize, FLAG user)
         found_rexx++;
     acase KIND_COS:
     case KIND_COR:
-        length = (int) strlen(passedname);
+        /* length = (int) strlen(passedname);
         for (i = 0; i < length; i++)
         {   if (passedname[i] >= 'a' && passedname[i] <= 'z')
             {   passedname[i] -= 32; // convert to uppercase
-        }   }
+        }   } */
         strcpy((char*) auditlist[foundgames].filename, passedname);
 #ifdef AMIGA
         strcpy((char*) auditlist[foundgames].gamename, FilePart(passedname));
@@ -997,7 +1006,9 @@ EXPORT void auditfile(STRPTR passedname, int passedsize, FLAG user)
         } else
         {   auditlist[foundgames].whichgame = (AuditBufferPtr[36] * 256)
                                             +  AuditBufferPtr[37];
-        }
+            if (auditlist[foundgames].whichgame >= KNOWNGAMES)
+            {   auditlist[foundgames].whichgame = -1;
+        }   }
         auditlist[foundgames].glyph     = getsmallimage2(auditlist[foundgames].whichgame, auditlist[foundgames].memmap);
         sidebar[foundgames]             = foundgames;
         foundgames++;
@@ -1035,6 +1046,9 @@ EXPORT void free_iobuffer(void)
     {   return;
     }
 
+    if ((UBYTE*) ZIPBufferPtr == IOBuffer)
+    {   ZIPBufferPtr = NULL;
+    }
     free(IOBuffer);
     IOBuffer = NULL;
 #ifdef VERBOSE
@@ -1046,7 +1060,7 @@ EXPORT void endofframe(UNUSED int newsky)
 {   int i,
         resolved;
 #if defined(WIN32) && defined(USEACTIVISIONSAMPLES)
-PERSIST const STRPTR outfn[11] = {
+PERSIST const STRPTR outfn[10] = {
    "Sounds\\OUT01.WAV", // phone: girlfriend (1st)
    "Sounds\\OUT02.WAV", // door:  brother
    "Sounds\\OUT03.WAV", // door:  sister
@@ -1063,6 +1077,7 @@ PERSIST const STRPTR outfn[11] = {
     FAST FLAG ok;
 
 #ifndef BENCHMARK_EMU
+    // assert(frameskip >= 1);
     if (frameskip != FRAMESKIP_INFINITE && frames % (ULONG) frameskip == 0)
     {   updatescreen();
     }
@@ -1087,9 +1102,6 @@ PERSIST const STRPTR outfn[11] = {
     }   }
 
     inframe = FALSE;
-    if (crippled)
-    {   uncripple();
-    }
 
     resolved = resolvegame();
     if (resolved != -1)
@@ -1135,7 +1147,7 @@ PERSIST const STRPTR outfn[11] = {
 
 #if defined(WIN32) && defined(USEACTIVISIONSAMPLES)
     if (sound && hostvolume && ambient && !(rand() % (((region == REGION_PAL) ? 50 : 60) * SECSPERSAMPLE)))
-    {   DISCARD PlaySound(outfn[rand() % 11], NULL, SND_ASYNC);
+    {   DISCARD PlaySound(outfn[rand() % 10], NULL, SND_ASYNC);
     }
 #endif
 
@@ -1243,8 +1255,7 @@ EXPORT void wait_first(void)
             acase SPEED_32QUARTERS: /* 800% */ waitfor /= 8;
         }   }
         waittill += waitfor;
-
-        if (waittill < newtime) // already too late
+        if ((ULONG) (waittill - newtime) > 0x7FFFFFFF) // already too late
         {   waittill = newtime + waitfor;
 }   }   }
 
@@ -1256,7 +1267,8 @@ EXPORT void wait_second(void)
     {   if
         (   autoframeskip
          && frameskip < FRAMESKIP_MAX
-         && newtime   > waittill
+         && (ULONG) (newtime - waittill) != 0
+         && (ULONG) (newtime - waittill) < 0x80000000
         )
         {   badframes++;
             if (badframes >= BADFRAMES)
@@ -1277,8 +1289,8 @@ EXPORT void wait_second(void)
         {   badframes = 0;
         }
 
-        while (newtime < waittill)
-        {   if (newtime + 1000 >= waittill) // 1 millisecond
+        while ((ULONG) (waittill - newtime) != 0 && (ULONG) (waittill - newtime) < 0x80000000)
+        {   if ((ULONG) (waittill - newtime) <= 1000) // 1 millisecond
             {   thesleep(990); // not 1000! 999 seems OK but we give it some margin just in case
             } else
             {   thesleep(0); // with thesleep(1) we get occasional slowdown
@@ -1314,6 +1326,11 @@ EXPORT void update_fps(void)
     }
     elapsedtime    = (double) (newtime     - oldfpstime); // elapsed time   since last update (in microseconds)
     oldfpstime     = newtime;
+    if (exactspeed)
+    {   localfps = (region == REGION_NTSC) ? 60.0 : 50.0;
+    } else
+    {   localfps = machines[machine].fps[region];
+    }
 
     if (elapsedcyc == 0.0 || elapsedtime == 0.0)
     {   StatusText[2][0] = '-';
@@ -1321,11 +1338,6 @@ EXPORT void update_fps(void)
     } else
     {   elapsedtime /= 1000000.0;                       // convert from microseconds to seconds
         elapsedcyc  /= elapsedtime;                     // scale elapsedcyc as if it was for one second
-        if (exactspeed)
-        {   localfps = (region == REGION_NTSC) ? 60.0 : 50.0;
-        } else
-        {   localfps = machines[machine].fps[region];
-        }
 
         switch (viewspeedas)
         {
@@ -1339,6 +1351,7 @@ EXPORT void update_fps(void)
             adefault:
                 idealpersec = machines[machine].cpf * localfps;
             }
+            // assert(idealpersec > 0.0);
             amount =  elapsedcyc / idealpersec;
             amount *= localfps;
          // sprintf(StatusText[2], "%f", amount);
@@ -1360,7 +1373,7 @@ EXPORT void update_fps(void)
                 } elif (ulongval >= ONE_MILLION) // 1-999 MHz
                 {   sprintf
                     (   (char*) StatusText[2],
-                        "%u,%03u.%01u", // eg. 123,456.7   is 123.4567 MHz
+                        "%u,%03u.%01u", // eg. 123,456.7
                         (unsigned int)  (ulongval / ONE_MILLION),
                         (unsigned int) ((ulongval % ONE_MILLION) / 1000),
                         (unsigned int) ((ulongval % 1000       ) /  100)
@@ -1368,7 +1381,7 @@ EXPORT void update_fps(void)
                 } else // < 1 MHz
                 {   sprintf
                     (   (char*) StatusText[2],
-                        "%u.%03u",      // eg.     123.456 is 123.456  KHz
+                        "%u.%03u",      // eg. 123.456
                         (unsigned int)  (ulongval /        1000),
                         (unsigned int)  (ulongval %        1000)
                     );
@@ -1384,6 +1397,7 @@ EXPORT void update_fps(void)
             adefault:
                 idealpersec = machines[machine].cpf * localfps;
             }
+            // assert(idealpersec > 0.0);
             amount = elapsedcyc / idealpersec;
             amount *= 100.0;
          // sprintf(StatusText[2], "%f%%", amount);
@@ -1474,20 +1488,23 @@ EXPORT int readnum_hex(STRPTR input, int length)
     if (length >= 2 && (input[length - 1] == 'H' || input[length - 1] == 'h'))
     {   length--;
     }
-    zstrncpy(gtempstring, input, length);
+    if (length < 1)
+    {   return OUTOFRANGE;
+    }
 
     for (i = 0; i < length; i++)
     {   if
-        (   (input[i] >= 'a' && input[i] <= 'f')
+        (   (      i  == 0   && input[0] == '-')
+         || (input[i] >= 'a' && input[i] <= 'f')
          || (input[i] >= 'A' && input[i] <= 'F')
          || (input[i] >= '0' && input[i] <= '9')
-         ||  input[i] == '-'
         )
-        {   ;
+        {   ; // OK
         } else
         {   return OUTOFRANGE;
     }   }
 
+    zstrncpy(gtempstring, input, length);
     DISCARD stch_l(gtempstring, (void*) &value); // hexstring -> number
 
     return value;
@@ -1499,8 +1516,17 @@ EXPORT int readnum_decimal(STRPTR input, int length)
 
     lastparse = BASE_DECIMAL;
 
+    if (length < 1)
+    {   return OUTOFRANGE;
+    }
+
     for (i = 0; i < length; i++)
-    {   if ((input[i] < '0' || input[i] > '9') && input[i] != '-')
+    {   if
+        (   (      i  == 0   && input[0] == '-')
+         || (input[i] >= '0' && input[i] <= '9')
+        )
+        {   ; // OK
+        } else
         {   return OUTOFRANGE;
     }   }
 
@@ -1515,16 +1541,23 @@ EXPORT int readnum_binary(STRPTR input, int length)
 
     lastparse = BASE_BINARY;
 
+    if (length < 1)
+    {   return OUTOFRANGE;
+    }
+
     for (i = 0; i < length; i++)
     {   if
-        (   input[i] != '0'
-         && input[i] != '1'
-         && input[i] != '.'
-         && input[i] != '#'
-         && input[i] != '-'
+        (   (i == 0 && input[0] == '-')
+         || input[i] == '0'
+         || input[i] == '1'
+         || input[i] == '.'
+         || input[i] == '#'
         )
+        {   ; // OK
+        } else
         {   return OUTOFRANGE;
     }   }
+
     return bin2int(input, length);
 }
 
@@ -1533,8 +1566,15 @@ EXPORT int readnum_octal(STRPTR input, int length)
 
     lastparse = BASE_OCTAL;
 
+    if (length < 1)
+    {   return OUTOFRANGE;
+    }
+
     for (i = 0; i < length; i++)
-    {   if (input[i] != '-' && (input[i] < '0' || input[i] > '7'))
+    {   if
+        (   (      i  == 0   && input[0] == '-')
+         || (input[i] >= '0' && input[i] <= '7')
+        )
         {   return OUTOFRANGE;
     }   }
 
@@ -1632,7 +1672,12 @@ EXPORT void zprintf(UNUSED int whichcolour, const char* format, ...)
     }
 
     va_start(list, format);
-    DISCARD vsprintf((char*) ENDOF(string), format, list);
+#ifdef WIN32
+    DISCARD vsnprintf((char*) string, sizeof(string), format, list);
+#endif
+#ifdef AMIGA
+    DISCARD vsprintf((char*) string, format, list);
+#endif
     va_end(list);
 
 #ifdef WIN32
@@ -1655,7 +1700,7 @@ EXPORT void zprintf(UNUSED int whichcolour, const char* format, ...)
 
 #ifdef WIN32
     if (climode)
-    {   printf(string);
+    {   printf("%s", string);
         return;
     }
 
@@ -1703,27 +1748,35 @@ EXPORT void zprintf(UNUSED int whichcolour, const char* format, ...)
 }
 
 EXPORT void logfile_open(FLAG quiet)
-{   PERSIST char string[256 + 1]; // PERSISTent so as not to blow the stack
-    // If we allowed the user to specify their own filename, string[]
-    // would need to be enlarged (to MAX_PATH + enough for the rest of the
-    // string).
-
-    // assert(logfile != LOGFILE_IGNORE);
+{   // assert(logfile != LOGFILE_IGNORE);
 
     cd_projects();
 
     if (!(LogfileHandle = fopen(LOGFILENAME, ((logfile == LOGFILE_REPLACE) ? "w" : "a"))))
     {   logfile = LOGFILE_IGNORE;
         updatemenu(MENUFAKE_LOGTOFILE);
-    }
-
-    if (!quiet) // otherwise caller does it
-    {   write_log_string(string);
         zprintf
-        (   TEXTPEN_LOG,
-            string
+        (   TEXTPEN_ERROR,
+            LLL(MSG_CANTOPENLOG, "Can't open %s for writing!\n\n"),
+            LOGFILENAME
         );
-    }
+    } elif (!quiet) // otherwise caller does it
+    {   datestamp2();
+        if (logfile == LOGFILE_REPLACE)
+        {   zprintf
+            (   TEXTPEN_LOG,
+                LLL(MSG_LOGREPLACED, "Opened %s for writing at %s.\n\n"), // we should say "reopened" instead of "opened" if it already exists
+                LOGFILENAME,
+                datetimestring
+            );
+        } else
+        {   zprintf
+            (   TEXTPEN_LOG,
+                LLL(MSG_LOGOPENED, "Opened %s for appending at %s.\n\n"), // we should say "reopened" instead of "opened" if it already exists
+                LOGFILENAME,
+                datetimestring
+            );
+    }   }
 
     cd_progdir();
 }
@@ -1753,10 +1806,11 @@ EXPORT void dosidebar(void)
         if (sidebar[currentgame] == 0)
         {   strcpy((char*) paths[PATHS_GAMES].path, STRING_ROOT);
         } elif (sidebar[currentgame] == 1)
-        {   if (paths[PATHS_GAMES].path[strlen((const char*) paths[PATHS_GAMES].path) - 1] != CHAR_PARENT)
+        {   length = (int) strlen((const char*) paths[PATHS_GAMES].path);
+            if (length >= 1 && paths[PATHS_GAMES].path[length - 1] != CHAR_PARENT)
             {   strcat((char*) paths[PATHS_GAMES].path, STRING_PARENT);
+                length = (int) strlen((const char*) paths[PATHS_GAMES].path);
             }
-            length = (int) strlen((const char*) paths[PATHS_GAMES].path);
             if (length >= 2)
             {   for (i = length - 2; i >= 0; i--)
                 {   if (paths[PATHS_GAMES].path[i] == CHAR_PARENT || paths[PATHS_GAMES].path[i] == CHAR_ROOT)
@@ -1777,7 +1831,8 @@ EXPORT void dosidebar(void)
         setselection();
     acase -1:
 #ifdef WIN32
-        if (paths[PATHS_GAMES].path[strlen(paths[PATHS_GAMES].path) - 1] != CHAR_PARENT)
+        length = (int) strlen((const char*) paths[PATHS_GAMES].path);
+        if (length >= 1 && paths[PATHS_GAMES].path[length - 1] != CHAR_PARENT)
         {   strcat(paths[PATHS_GAMES].path, STRING_PARENT);
         }
         strcat(paths[PATHS_GAMES].path, auditlist[sidebar[currentgame]].filename);
@@ -1914,7 +1969,10 @@ MODULE int aof_readblock(int localsize)
 #endif
             return -1;
         } // implied else
-
+        if (loadaddr + blocklength > 0x8000)
+        {   zprintf(TEXTPEN_ERROR, "Error: address is out of range!\n");
+            return 1;
+        }
         if (!isok(cursor + 7, cursor + 10 + (blocklength * 2)))
         {   zprintf(TEXTPEN_ERROR, "Error: illegal character found in bytes %d..%d!\n", cursor + 7, cursor + 10 + (blocklength * 2));
             return 1;
@@ -1961,12 +2019,11 @@ MODULE int aof_readblock(int localsize)
 
         cursor += 11 + (blocklength * 2);
         while
-        (   (   IOBuffer[cursor] == LF
+        (   cursor < localsize
+         && (   IOBuffer[cursor] == LF
              || IOBuffer[cursor] == CR
              || IOBuffer[cursor] == ' '
-            )
-         && cursor < localsize
-        )
+        )   )
         {   cursor++;
         }
         return -2;
@@ -2027,18 +2084,28 @@ MODULE int iof_readblock(int localsize)
         (   (getdigit(IOBuffer[cursor + 7]) *   16)
           +  getdigit(IOBuffer[cursor + 8])
         );
-        if (blocklength == 0 && blocktype <= 1)
-        {   zprintf(TEXTPEN_CLIOUTPUT, "Found end-of-file block.\n", loadaddr);
+        if (blocktype == 1)
+        {   zprintf(TEXTPEN_CLIOUTPUT, "Found end-of-file block.\n");
+            if (blocklength != 0)
+            {   zprintf(TEXTPEN_CLIOUTPUT, "Warning: non-zero length for end-of-file block!\n");
+            }
+            if (loadaddr != 0)
+            {   zprintf(TEXTPEN_CLIOUTPUT, "Warning: non-zero address for end-of-file block!\n");
+            }
             return -1;
         } // implied else
 
         if (blocktype != 0)
-        {   zprintf(TEXTPEN_ERROR, "Unrecognized block type $%02X!\n", blocktype);
-            return -1;
+        {   zprintf(TEXTPEN_ERROR, "Error: unrecognized block type $%02X!\n", blocktype);
+            return 1;
         } // implied else
 
-        if (!isok(cursor + 11, cursor + 10 + (blocklength * 2)))
-        {   zprintf(TEXTPEN_ERROR, "Error: illegal character found in bytes %d..%d!\n", cursor + 10, cursor + 10 + (blocklength * 2));
+        if (loadaddr + blocklength > 0x8000)
+        {   zprintf(TEXTPEN_ERROR, "Error: address is out of range!\n");
+            return 1;
+        }
+        if (!isok(cursor + 9, cursor + 10 + (blocklength * 2)))
+        {   zprintf(TEXTPEN_ERROR, "Error: illegal character found in bytes %d..%d!\n", cursor + 9, cursor + 10 + (blocklength * 2));
             return 1;
         }
 
@@ -2065,12 +2132,11 @@ MODULE int iof_readblock(int localsize)
 
         cursor += 11 + (blocklength * 2);
         while
-        (   (   IOBuffer[cursor] == LF
+        (   cursor < localsize
+         && (   IOBuffer[cursor] == LF
              || IOBuffer[cursor] == CR
              || IOBuffer[cursor] == ' '
-            )
-         && cursor < localsize
-        )
+        )   )
         {   cursor++;
         }
         return -2;
@@ -2145,14 +2211,14 @@ EXPORT void serialize_cos(void)
         offset += 2;                         // 38..39
         serialize_byte(&startaddr_h);
         serialize_byte(&startaddr_l);
-        serialize_long(&frames);
-        serialize_long(&cycles_2650);
-        serialize_long(&oldcycles);
+        serialize_ulong(&frames);
+        serialize_ulong(&cycles_2650);
+        serialize_ulong(&oldcycles);
         serialize_word_int(&nextinst);
         t = 0;
         serialize_byte(&t); // unused
         serialize_byte(&ininterrupt);
-        serialize_long((ULONG*) &slice_2650);
+        serialize_int(&slice_2650);
         serialize_byte_int(&vdu_x);
         serialize_byte_int(&vdu_y);
         serialize_byte(&glow);
@@ -2182,21 +2248,21 @@ EXPORT void serialize_cos(void)
     case ARCADIA:
         if (cosversion < 39)
         {   temp = 0; // to avoid spurious warning
-            serialize_long((ULONG*) &temp);
+            serialize_ulong((ULONG*) &temp); // spare
         }
         serialize_byte_int((int*) &region);
     //lint -fallthrough
     case INTERTON:
-        serialize_long((ULONG*) &cheevosize);
+        serialize_int(&cheevosize);
         for (i =      0; i <= 0x7FFF; i++) /*  32K   */ serialize_byte(&memory[i]);
-        serialize_long((ULONG*) &nextinst);
-        serialize_long((ULONG*) &cpl);
+        serialize_int(&nextinst);
+        serialize_int(&cpl);
     acase ELEKTOR:
         for (i =  0x800; i <= 0x1FFF; i++) /*   6K   */ serialize_byte(&memory[i]);
-        serialize_long((ULONG*) &nextinst);
-        serialize_long((ULONG*) &cpl);
+        serialize_int(&nextinst);
+        serialize_int(&cpl);
         serialize_byte_int(&elektor_biosver);
-        serialize_long((ULONG*) &cheevosize);
+        serialize_int(&cheevosize);
         for (i = 0; i < cheevosize; i++)
         {   serialize_byte(&cheevomem[i]);
         }
@@ -2276,7 +2342,7 @@ EXPORT void serialize_cos(void)
             serialize_byte(&lb_spritex);
             serialize_byte(&lb_spritey);
             serialize_byte(&lb_tone);
-            serialize_long(&lb_snd);
+            serialize_ulong(&lb_snd);
             for (i = 0x1500; i <= 0x1FFF; i++) /* 3K */ serialize_byte(&memory[i]);
             serialize_byte(&circle);
             for (i = 0; i < 512; i++)
@@ -2315,7 +2381,7 @@ EXPORT void serialize_cos(void)
         serialize_byte(&ticks);
         serialize_byte(&rate);
         serialize_byte(&banked);
-        serialize_long((ULONG*) &nextinst);
+        serialize_int(&nextinst);
         serialize_byte(&ioport[0x10].contents);
         serialize_byte(&ioport[0x11].contents);
         serialize_byte(&ioport[0x12].contents);
@@ -2358,12 +2424,19 @@ EXPORT void serialize_word(UWORD* var)
     {   // assert(serializemode == SERIALIZE_READ);
         *var = ReadWord();
 }   }
-EXPORT void serialize_long(ULONG* var)
+EXPORT void serialize_ulong(ULONG* var)
 {   if (serializemode == SERIALIZE_WRITE)
     {   WriteLong(*var);
     } else
     {   // assert(serializemode == SERIALIZE_READ);
         *var = ReadLong();
+}   }
+EXPORT void serialize_int(int* var)
+{   if (serializemode == SERIALIZE_WRITE)
+    {   WriteLong((ULONG) *var);
+    } else
+    {   // assert(serializemode == SERIALIZE_READ);
+        *var = (int) ReadLong();
 }   }
 EXPORT void serialize_byte_int(int* var)
 {   if (serializemode == SERIALIZE_WRITE)
@@ -2435,8 +2508,8 @@ MODULE void sortbyname(void)
 
  // quicksort_byname(0, foundgames - 1); // rough quicksort
 
-    for (i = 0; i < foundgames - 1; i++) // fine bubble sort
-    {   for (j = 2; j < foundgames - i - 1; j++)
+    for (i = 2; i < foundgames - 1; i++) // fine bubble sort
+    {   for (j = 2; j < foundgames - 1 - (i - 2); j++)
         {   if
             (   stricmp
                 (   (const char*) auditlist[sidebar[j    ]].gamename,
@@ -2451,8 +2524,8 @@ MODULE void sortbymachine(void)
 
  // quicksort_bymachine(0, foundgames - 1); // rough quicksort
 
-    for (i = 0; i < foundgames - 1; i++) // fine bubble sort
-    {   for (j = 2; j < foundgames - i - 1; j++)
+    for (i = 2; i < foundgames - 1; i++) // fine bubble sort
+    {   for (j = 2; j < foundgames - 1 - (i - 2); j++)
         {   if
             (   auditlist[sidebar[j    ]].machine
               > auditlist[sidebar[j + 1]].machine
@@ -2660,7 +2733,7 @@ EXPORT void make_opcodetip(int i, STRPTR stringptr)
         } else
         {   strcpy((char*) formatstring, opcodes[style][i].name);
     }   }
-    
+
     switch (table_addrmode_2650[supercpu][i])
     {
     case  'A': addrmode = (STRPTR) LLL(MSG_ABSOLUTE,  "Absolute");
@@ -3269,7 +3342,7 @@ EXPORT void patchrom(void)
             memory[ 0x660] = trainer_time          ? 0xC0 : 0xD0; // RRL,r0                -> NOP
             memory[ 0x662] = trainer_time          ? 0xFF : 0xFE; // ANDI,r0 $FE           -> ANDI,r0 $FF
 
-            memory[ 0x77E] = trainer_lives         ? 0x00 : 0x10; // SUBI,r1 $10           -> SUBI,r0 0
+            memory[ 0x77E] = trainer_lives         ? 0x00 : 0x10; // SUBI,r1 $10           -> SUBI,r1 0
         acase OMEGALANDINGPOS:
             // player-enemy collisions
             memory[ 0xF00] = trainer_invincibility ? 0x1B : 0x18; // BCTR,eq $F13          -> BCTR,un $F13
@@ -3365,10 +3438,10 @@ EXPORT void patchrom(void)
         case SUPERGOBBLERPOS:
             memory[ 0x281] = trainer_lives         ? 0x00 : 0x01; // ADDI,r0 1             -> ADDI,r0 0
         acase SPACERAIDERSPOS:
-            memory[ 0x10C] = trainer_time          ? 0x00 : 0xFF; // ADDI,r1 $FF           -> ADDI,r0 0
+            memory[ 0x10C] = trainer_time          ? 0x00 : 0xFF; // ADDI,r1 $FF           -> ADDI,r1 0
 
             memory[ 0x1A5] = trainer_lives         ? 0x00 : 0x01; // SUBI,r0 1             -> SUBI,r0 0
-        // execution flows through here
+        //lint -fallthrough
         case SPACESQUADRON1POS:
         case SPACESQUADRON2POS:
             if (whichgame != SPACERAIDERSPOS)
@@ -3510,7 +3583,6 @@ EXPORT int parse_bytes(void)
 
     // mode is 0 for normal load, or 1 when looping playback.
 
-    // assert(!crippled);
     // assert(!inframe);
 
 #ifdef WIN32
@@ -3535,7 +3607,18 @@ EXPORT int parse_bytes(void)
     $BF = BSXA    = COS/COR
     all others    = Arcadia/Interton/SI50/PHUNSY BIN */
 
-    kind = identify(paths[PATHS_GAMES].filename);
+    if (IsZip(paths[PATHS_GAMES].filename))
+    {   kind = loadzip(paths[PATHS_GAMES].filename, TRUE);
+        if (kind == KIND_ZIP)
+        {   // complain to the user
+            return 0;
+        }
+        filesize = ZIPBufferSize;
+        IOBuffer = (UBYTE*) ZIPBufferPtr;
+    } else
+    {   kind = identify(paths[PATHS_GAMES].filename);
+    }
+
     offset = 0;
     switch (kind)
     {
@@ -3770,9 +3853,8 @@ EXPORT int parse_bytes(void)
         memcpy(cheevomem, IOBuffer, cheevosize);
         if (sensegame)
         {   autosense(); // this sets whichgame but not machine
-        }
-        if (whichgame == -1)
-        {   wantmemmap = MEMMAP_F;
+        } else
+        {   whichgame = -1;
         }
     acase KIND_AOF:
         if (ReadByteAt(0) != ':')
@@ -3786,6 +3868,8 @@ EXPORT int parse_bytes(void)
 #endif
         if (sensegame)
         {   autosense(); // this sets whichgame but not machine
+        } else
+        {   whichgame = -1;
         }
         if (whichgame == -1)
         {   switch (machine)
@@ -3816,6 +3900,11 @@ EXPORT int parse_bytes(void)
             return FALSE;
         }
         newmachine = memmapinfo[newmemmap].machine;
+        if (newmachine >= MACHINES)
+        {   sprintf((char*) tempstring, LLL(MSG_UNSUPPORTEDVER1, "Unsupported %s version (future guest?)!"), "COS/COR");
+            say((STRPTR) tempstring);
+            return FALSE;
+        }
         if (cosversion != machines[newmachine].cosversion)
         {   if
             (   cosversion < machines[newmachine].cosversion
@@ -3875,6 +3964,8 @@ EXPORT int parse_bytes(void)
         cheevosize = filesize;
         if (sensegame)
         {   autosense(); // this sets whichgame but not machine
+        } else
+        {   whichgame = -1;
         }
         if (whichgame == -1)
         {   switch (machine)
@@ -4045,7 +4136,9 @@ EXPORT int parse_bytes(void)
             thequeue[queuepos++] = CR;
         }
     acase KIND_TVC:
-        // assert(machine == ELEKTOR);
+        if (whichgame == -1)
+        {   change_machine(ELEKTOR, MEMMAP_ELEKTOR, FALSE);
+        }
         loadaddress = ReadWordAt(1);
         offset = 5;
         for (i = 0; i < filesize - 5; i++)
@@ -4246,6 +4339,7 @@ MODULE int identify(STRPTR passedname)
             {   continue;
             }
             length2 = (int) strlen(filekind[i].extension[j]);
+            // assert(length2 >= 1);
             if (length1 >= length2 && !stricmp(&passedname[length1 - length2], filekind[i].extension[j]))
             {   return i;
     }   }   }
@@ -4266,32 +4360,6 @@ EXPORT void sound_reset(void)
 #endif
     squeal          = 0;
 }
-
-MODULE void write_log_string(STRPTR string)
-{   if (LogfileHandle)
-    {   datestamp2();
-        if (logfile == LOGFILE_REPLACE)
-        {   sprintf
-            (   string,
-                LLL(MSG_LOGREPLACED, "Opened %s for writing at %s.\n\n"), // we should say "reopened" instead of "opened" if it already exists
-                LOGFILENAME,
-                datetimestring
-            );
-        } else
-        {   sprintf
-            (   string,
-                LLL(MSG_LOGOPENED, "Opened %s for appending at %s.\n\n"), // we should say "reopened" instead of "opened" if it already exists
-                LOGFILENAME,
-                datetimestring
-            );
-    }   }
-    else
-    {   sprintf
-        (   string,
-            LLL(MSG_CANTOPENLOG, "Can't open %s for writing!\n\n"),
-            LOGFILENAME
-        );
-}   }
 
 EXPORT void getimgbits(UBYTE data)
 {   int i;
@@ -4329,7 +4397,9 @@ EXPORT void axes_mousedown(int side, int mousex, int mousey)
 #ifdef WIN32
     thepoint.x = mousex;
     thepoint.y = mousey;
-    ClientToScreen(subwin[SUBWINDOW_MONITOR_XVI].hwnd, &thepoint);
+    if (!ClientToScreen(subwin[SUBWINDOW_MONITOR_XVI].hwnd, &thepoint))
+    {   return;
+    }
     DISCARD GetWindowRect(GetDlgItem(subwin[SUBWINDOW_MONITOR_XVI].hwnd, IDC_AXES), &therect);
     mousex = thepoint.x - therect.left;
     mousey = thepoint.y - therect.top;

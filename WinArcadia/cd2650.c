@@ -2161,7 +2161,7 @@ EXPORT void cd2650_serialize_cos(void)
         }   }
         serialize_byte(&drive[whichdrive].track);
         serialize_byte(&drive[whichdrive].sector);
-        serialize_long((ULONG*) &drive[whichdrive].blockoffset);
+        serialize_int(&drive[whichdrive].blockoffset);
         serialize_byte_int((int*) &drive[whichdrive].writeprotect);
     }
     serialize_byte_int((int*) &curdrive);
@@ -2185,7 +2185,7 @@ EXPORT void cd2650_serialize_cos(void)
     {   memory[0x60BE] = cd2650_userdrives - 1;
     }
     serialize_byte((UBYTE*) &sectordone);
-    serialize_long((ULONG*) &timeoutat);
+    serialize_ulong(&timeoutat);
     serialize_byte_int(&belling[0]);
 
     if (serializemode == SERIALIZE_READ)

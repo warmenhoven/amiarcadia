@@ -90,7 +90,6 @@ IMPORT       int                      base,
                                       cd2650_vdu,
                                       connected,
                                       cpux, cpuy,
-                                      crippled,
                                       debugdrive,
                                       disassembling,
                                       fromnum,
@@ -3127,8 +3126,7 @@ EXPORT FLAG debug_command(void)
                 );
             }
             if (!paused)
-            {   crippled = TRUE;
-                reset_fps();
+            {   reset_fps();
                 updatemenus();
         }   }
     acase MENUITEM_TRAIN:

@@ -35,7 +35,6 @@ IMPORT       UBYTE                memory[32 * KILOBYTE];
 IMPORT       UWORD                netport;
 IMPORT       ULONG                turbo;
 IMPORT       int                  CatalogPtr, // APTR doesn't work
-                                  crippled,
                                   game,
                                   machine,
                                   memmap,
@@ -401,25 +400,18 @@ APIRET APIENTRY rexx_windowtoback(  CONST CHAR* name, ULONG numargs, RXSTRING ar
 APIRET APIENTRY rexx_windowtofront( CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr) { SetWindowPos(MainWindowPtr, HWND_TOP,    0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE); return RXFUNC_OK; }
 
 APIRET APIENTRY rexx_clear(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
-{   if (crippled)
-    {   errno = 10;
-        error = "CLEAR is unavailable during the frame\n";
-    } else
-    {   project_reset(FALSE);
-    }
+{   project_reset(FALSE);
 
     // CLEAR doesn't return anything (unlike NEW)
-
     return RXFUNC_OK;
 }
 
 APIRET APIENTRY rexx_client(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
 {   if
-    (   !crippled
-     && (   machine == ARCADIA
-         || machine == INTERTON
-         || machine == ELEKTOR
-    )   )
+    (   machine == ARCADIA
+     || machine == INTERTON
+     || machine == ELEKTOR
+    )
     {   if (numargs >= 1)
         {   DISCARD strcpy(hostname, args[0].strptr);
             skiphostname = TRUE;
@@ -675,16 +667,15 @@ APIRET APIENTRY rexx_help(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONS
 
 APIRET APIENTRY rexx_jumptomonitor(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
 {   if
-    (   !crippled
-     && (   machine == ELEKTOR
-         || machine == PIPBUG
-         || machine == BINBUG
-         || machine == INSTRUCTOR
-         || machine == CD2650
-         || machine == PHUNSY
-         || machine == SELBST
-         || machine == MIKIT
-    )   )
+    (   machine == ELEKTOR
+     || machine == PIPBUG
+     || machine == BINBUG
+     || machine == INSTRUCTOR
+     || machine == CD2650
+     || machine == PHUNSY
+     || machine == SELBST
+     || machine == MIKIT
+    )
     {   docommand(MENUITEM_RESETTOMONITOR);
     }
 
@@ -738,9 +729,7 @@ APIRET APIENTRY rexx_movewindow(CONST CHAR* name, ULONG numargs, RXSTRING args[]
 
 APIRET APIENTRY rexx_new(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
 {   // Our implementation of NEW doesn't support changing the portname
-    if (!crippled)
-    {   project_reset(FALSE);
-    }
+    project_reset(FALSE);
 
     strcpy(retstr->strptr, "WINARCADIA");
     retstr->strlength = (ULONG) strlen(retstr->strptr);
@@ -749,14 +738,13 @@ APIRET APIENTRY rexx_new(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST
 }
 
 APIRET APIENTRY rexx_open(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
-{   if (!crippled)
-    {   if (numargs >= 1)
-        {   macro_stop();
-            strcpy(paths[PATHS_GAMES].filename, args[0].strptr);
-            DISCARD engine_load(FALSE);
-        } else
-        {   project_open();
-    }   }
+{   if (numargs >= 1)
+    {   macro_stop();
+        strcpy(paths[PATHS_GAMES].filename, args[0].strptr);
+        DISCARD engine_load(FALSE);
+    } else
+    {   project_open();
+    }
 
     return RXFUNC_OK;
 }
@@ -791,10 +779,8 @@ APIRET APIENTRY rexx_peek(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONS
 }
 
 APIRET APIENTRY rexx_revert(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
-{   if (!crippled)
-    {   macro_stop();
-        DISCARD engine_load(FALSE);
-    }
+{   macro_stop();
+    DISCARD engine_load(FALSE);
 
     return RXFUNC_OK;
 }
@@ -811,14 +797,13 @@ APIRET APIENTRY rexx_saveacbm(CONST CHAR* name, ULONG numargs, RXSTRING args[], 
 }
 
 APIRET APIENTRY rexx_saveas(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
-{   if (!crippled)
-    {   if (numargs >= 1)
-        {   macro_stop();
-            strcpy(paths[PATHS_GAMES].filename, args[0].strptr);
-            engine_save(KIND_COS, TRUE);
-        } else
-        {   project_save(KIND_COS);
-    }   }
+{   if (numargs >= 1)
+    {   macro_stop();
+        strcpy(paths[PATHS_GAMES].filename, args[0].strptr);
+        engine_save(KIND_COS, TRUE);
+    } else
+    {   project_save(KIND_COS);
+    }
 
     return RXFUNC_OK;
 }
@@ -891,11 +876,10 @@ APIRET APIENTRY rexx_savetiff(CONST CHAR* name, ULONG numargs, RXSTRING args[], 
 
 APIRET APIENTRY rexx_server(CONST CHAR* name, ULONG numargs, RXSTRING args[], CONST UCHAR* queuename, RXSTRING* retstr)
 {   if
-    (   !crippled
-     && (   machine == ARCADIA
-         || machine == INTERTON
-         || machine == ELEKTOR
-    )   )
+    (   machine == ARCADIA
+     || machine == INTERTON
+     || machine == ELEKTOR
+    )
     {   docommand(MENUITEM_SERVER);
     }
 

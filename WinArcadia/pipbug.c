@@ -3114,12 +3114,9 @@ EXPORT void pipbin_readtty(void)
             tt_kybdstate = 1; // start bit
             tt_kybdtill  = cycles_2650 + cpb;
             psu &= ~(PSU_S);
-#ifdef KEYCLICKS
             if (ambient)
             {   play_sample(SAMPLE_CLICK);
-            }
-#endif
-}   }   }
+}   }   }   }
 
 EXPORT void pipbug_serialize_cos(void)
 {   int i,
@@ -3154,8 +3151,8 @@ EXPORT void pipbug_serialize_cos(void)
     serialize_byte_int(&tt_scrn);
     serialize_byte(    &tt_kybdcode);
     serialize_byte(    &tt_scrncode);
-    serialize_long(    &tt_kybdtill);
-    serialize_long(    &tt_scrntill);
+    serialize_ulong(   &tt_kybdtill);
+    serialize_ulong(   &tt_scrntill);
     oldvdu = pipbug_vdu;
     serialize_byte_int(&pipbug_vdu);
     serialize_byte((UBYTE*) &paperreaderenabled);
@@ -3563,7 +3560,10 @@ EXPORT void pipbug_reset(void)
     // game
     if (game)
     {   iar = (startaddr_h * 256) + startaddr_l;
-    } else
+        if (iar == 0x22 /* && whichgame != -1 && known[whichgame].complang == CL_ZUG */ )
+        {   iar = 0x440;
+    }   }
+    else
     {   iar = 0;
 }   }
 

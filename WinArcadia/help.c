@@ -558,6 +558,7 @@ EXPORT void generate_autotext(void)
         acase CL_C2001: strcpy((char*) autotext[AUTOLINE_COMPLANG], "Compiler 2001");
         acase CL_8KB13: strcpy((char*) autotext[AUTOLINE_COMPLANG], "8K BASIC 1.3");
         acase CL_TCT:   strcpy((char*) autotext[AUTOLINE_COMPLANG], "TCT BASIC");
+        acase CL_ZUG:   strcpy((char*) autotext[AUTOLINE_COMPLANG], "Zug (compiled)");
         adefault: // should never happen
             strcpy((char*) autotext[AUTOLINE_COMPLANG], "?");
     }   }

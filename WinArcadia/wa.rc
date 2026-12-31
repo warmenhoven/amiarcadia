@@ -14142,8 +14142,8 @@ IDI_I_TOMB              ICON                    "i_grid1.ico"
 //
 
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION 37,1,2,1
- PRODUCTVERSION 37,1,2,1
+ FILEVERSION 37,1,3,1
+ PRODUCTVERSION 37,1,3,1
  FILEFLAGSMASK 0x3fL
 #ifdef _DEBUG
  FILEFLAGS 0x1L
@@ -14161,13 +14161,13 @@ BEGIN
             VALUE "Comments", "Think Signetics. Sig 'em! We want you to have the best."
             VALUE "CompanyName", "Amigan Software"
             VALUE "FileDescription", "WinArcadia multi-emulator"
-            VALUE "FileVersion", "37.12"
+            VALUE "FileVersion", "37.13"
             VALUE "InternalName", "WinArcadia"
             VALUE "LegalCopyright", "Copyright © 2006-2026 James Jacobs"
             VALUE "LegalTrademarks", "WinArcadia"
             VALUE "OriginalFilename", "WinArcadia.exe"
             VALUE "ProductName", "WinArcadia"
-            VALUE "ProductVersion", "37.12"
+            VALUE "ProductVersion", "37.13"
         END
     END
     BLOCK "VarFileInfo"

@@ -80,9 +80,9 @@ IMPORT       int                  elektor_biosver,
 IMPORT       MEMFLAG              memflags[ALLTOKENS];
 IMPORT       UBYTE*               IOBuffer;
 IMPORT       struct ConditionalStruct wp[ALLTOKENS];
-IMPORT const struct KnownStruct   known[KNOWNGAMES + 1];
-IMPORT       struct MachineStruct machines[MACHINES + 1];
-IMPORT       struct NoteStruct    notes[NOTES + 1];
+IMPORT const struct KnownStruct       known[KNOWNGAMES + 1];
+IMPORT       struct MachineStruct     machines[MACHINES + 1];
+IMPORT       struct NoteStruct        notes[NOTES + 1];
 IMPORT const struct CodeCommentStruct codecomment[];
 
 #ifdef AMIGA
@@ -775,7 +775,6 @@ E_LINEOUT4, E_LINEOUT5, E_LINEOUT6, E_LINEOUT7, // $1DF8..$1DFB
 E_LINEOUT4, E_LINEOUT5, E_LINEOUT6, E_LINEOUT7  // $1DFC..$1DFF
 };
 
-    // assert(!crippled);
     // assert(!inframe);
     bangercharging = FALSE;
 
@@ -1732,6 +1731,10 @@ MODULE int eof_readblock(int localsize)
         startaddr_l = (UBYTE) (loadaddr % 256); // 3
         zprintf(TEXTPEN_CLIOUTPUT, "Found end-of-file block. Start address is $%04X.\n", loadaddr);
         return -1;
+    }
+    if (loadaddr + blocklength > 0x8000)
+    {   zprintf(TEXTPEN_ERROR, "Error: address is out of range!\n");
+        return 1;
     }
     if (cursor + 6 + blocklength > localsize)
     {   zprintf(TEXTPEN_ERROR, "Error: incorrect length!\n");

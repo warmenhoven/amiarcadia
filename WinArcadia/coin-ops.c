@@ -157,13 +157,13 @@ MODULE void drawminorrow(int whichpvi, int whichsprite)
         c     = (UBYTE) from_galaxia_spr[  oldsprite[whichpvi][whichsprite].colour];
         xx    = oldsprite[whichpvi][whichsprite].x;
         rast2 = cpuy - 16;
-    acase  MEMMAP_LASERBATTLE:
+    acase MEMMAP_LASERBATTLE:
     case  MEMMAP_LAZARIAN:
         c     = (UBYTE) from_galaxia_spr[  oldsprite[whichpvi][whichsprite].colour];
         xx    = oldsprite[whichpvi][whichsprite].x;
         rast2 = cpuy - 14;
     acase MEMMAP_MALZAK1:
-    acase MEMMAP_MALZAK2:
+    case  MEMMAP_MALZAK2:
         c     = (UBYTE) from_malzak_spr[   oldsprite[whichpvi][whichsprite].colour];
         xx    = oldsprite[whichpvi][whichsprite].x;
         rast2 = cpuy;
@@ -712,7 +712,8 @@ EXPORT void coinop_playerinput(int source, int dest)
     }
 
     if (autofire[source])
-    {   if
+    {   // assert(DEF_TO >= 1);
+        if
         (   (   !requirebutton[source]
              || (jg & JOYFIRE1)
              || ((memmap == MEMMAP_LASERBATTLE || memmap == MEMMAP_LAZARIAN) && (jg & DAPTER_5  ))

@@ -392,10 +392,13 @@ IMPORT       UBYTE                  memory[32 * KILOBYTE],
                                     psu, other_psu,
                                     r[7], other_r[7];
 IMPORT       UWORD                  iar, other_iar,
+                                    mirror_r[32768],
+                                    mirror_w[32768],
                                     ras[8], other_ras[8];
 IMPORT       ULONG                  cycles_2650,
                                     frames,
                                     region;
+IMPORT       MEMFLAG                memflags[ALLTOKENS];
 IMPORT       char                   mn[1024 + 1];
 IMPORT       int                    cpux, cpuy,
                                     exactspeed,
@@ -403,6 +406,7 @@ IMPORT       int                    cpux, cpuy,
                                     pvibase,
                                     stage,
                                     style,
+                                    supercpu,
                                     tr_accuracy,
                                     tr_class,
                                     tr_errors,
@@ -1141,3 +1145,262 @@ MODULE void calcrunningtime(void)
     TimeStr[9]  = (TEXT) ('0' + (micros  / 100000)        );
     TimeStr[10] = (TEXT) ('0' + (micros  % 100000) / 10000);
 }
+
+EXPORT FLAG getmoncolour(int whichmongad, ULONG* whichemupen, int* whichemubrush)
+{   int addr;
+
+    addr = getmonitoraddr(whichmongad);
+
+    switch (whichmongad)
+    {
+    case  MONGAD_R0:
+    case  MONGAD_SLAVE_R0:
+        if (memflags[addr] & WATCHPOINT)
+        {   *whichemupen   = EMUPEN_ORANGE;
+            *whichemubrush = EMUBRUSH_ORANGE;
+        } else
+        {   *whichemupen   = EMUPEN_GREEN;
+            *whichemubrush = EMUBRUSH_GREEN;
+        }
+    acase MONGAD_R1:
+    case  MONGAD_R2:
+    case  MONGAD_R3:
+        if (memflags[addr] & WATCHPOINT)
+        {   *whichemupen   = EMUPEN_ORANGE;
+            *whichemubrush = EMUBRUSH_ORANGE;
+        } elif
+        (   (whichcpu == 0 && (      psl & PSL_RS))
+         || (whichcpu == 1 && (other_psl & PSL_RS))
+        )
+        {   *whichemupen   = EMUPEN_GREY;
+            *whichemubrush = EMUBRUSH_GREY;
+        } else
+        {   *whichemupen   = EMUPEN_GREEN;
+            *whichemubrush = EMUBRUSH_GREEN;
+        }
+    acase MONGAD_R4:
+    case  MONGAD_R5:
+    case  MONGAD_R6:
+        if (memflags[addr] & WATCHPOINT)
+        {   *whichemupen   = EMUPEN_ORANGE;
+            *whichemubrush = EMUBRUSH_ORANGE;
+        } elif
+        (   (whichcpu == 0 && !(      psl & PSL_RS))
+         || (whichcpu == 1 && !(other_psl & PSL_RS))
+        )
+        {   *whichemupen   = EMUPEN_GREY;
+            *whichemubrush = EMUBRUSH_GREY;
+        } else
+        {   *whichemupen   = EMUPEN_GREEN;
+            *whichemubrush = EMUBRUSH_GREEN;
+        }
+    acase MONGAD_SLAVE_R1:
+    case  MONGAD_SLAVE_R2:
+    case  MONGAD_SLAVE_R3:
+        if (memflags[addr] & WATCHPOINT)
+        {   *whichemupen   = EMUPEN_ORANGE;
+            *whichemubrush = EMUBRUSH_ORANGE;
+        } elif
+        (   (whichcpu == 0 && (other_psl & PSL_RS))
+         || (whichcpu == 1 && (      psl & PSL_RS))
+        )
+        {   *whichemupen   = EMUPEN_GREY;
+            *whichemubrush = EMUBRUSH_GREY;
+        } else
+        {   *whichemupen   = EMUPEN_GREEN;
+            *whichemubrush = EMUBRUSH_GREEN;
+        }
+    acase MONGAD_SLAVE_R4:
+    case  MONGAD_SLAVE_R5:
+    case  MONGAD_SLAVE_R6:
+        if (memflags[addr] & WATCHPOINT)
+        {   *whichemupen   = EMUPEN_ORANGE;
+            *whichemubrush = EMUBRUSH_ORANGE;
+        } elif
+        (   (whichcpu == 0 && !(other_psl & PSL_RS))
+         || (whichcpu == 1 && !(      psl & PSL_RS))
+        )
+        {   *whichemupen   = EMUPEN_GREY;
+            *whichemubrush = EMUBRUSH_GREY;
+        } else
+        {   *whichemupen   = EMUPEN_GREEN;
+            *whichemubrush = EMUBRUSH_GREEN;
+        }
+    acase MONGAD_RAS0:
+    case  MONGAD_RAS1:
+    case  MONGAD_RAS2:
+    case  MONGAD_RAS3:
+    case  MONGAD_RAS4:
+    case  MONGAD_RAS5:
+    case  MONGAD_RAS6:
+    case  MONGAD_RAS7:
+        if
+        (   (whichcpu == 0 && whichmongad - MONGAD_RAS0 == (      psu & PSU_SP))
+         || (whichcpu == 1 && whichmongad - MONGAD_RAS0 == (other_psu & PSU_SP))
+        )
+        {   *whichemupen   = EMUPEN_WHITE;
+            *whichemubrush = EMUBRUSH_WHITE;
+        } else
+        {   *whichemupen   = EMUPEN_GREY;   // grey so that the white one
+            *whichemubrush = EMUBRUSH_GREY; // stands out in comparison
+        }
+    acase MONGAD_SLAVE_RAS0:
+    case  MONGAD_SLAVE_RAS1:
+    case  MONGAD_SLAVE_RAS2:
+    case  MONGAD_SLAVE_RAS3:
+    case  MONGAD_SLAVE_RAS4:
+    case  MONGAD_SLAVE_RAS5:
+    case  MONGAD_SLAVE_RAS6:
+    case  MONGAD_SLAVE_RAS7:
+        if
+        (   (whichcpu == 0 && whichmongad - MONGAD_SLAVE_RAS0 == (other_psu & PSU_SP))
+         || (whichcpu == 1 && whichmongad - MONGAD_SLAVE_RAS0 == (      psu & PSU_SP))
+        )
+        {   *whichemupen   = EMUPEN_WHITE;
+            *whichemubrush = EMUBRUSH_WHITE;
+        } else
+        {   *whichemupen   = EMUPEN_GREY;   // grey so that the white one
+            *whichemubrush = EMUBRUSH_GREY; // stands out in comparison
+        }
+    acase MONGAD_S:
+    case MONGAD_SLAVE_S:
+        *whichemupen       = EMUPEN_BLUE;
+        *whichemubrush     = EMUBRUSH_BLUE;
+    acase MONGAD_IAR:
+    case MONGAD_SLAVE_IAR:
+        *whichemupen       = EMUPEN_YELLOW;
+        *whichemubrush     = EMUBRUSH_YELLOW;
+    acase MONGAD_UF1:
+    case  MONGAD_UF2:
+    case  MONGAD_SLAVE_UF1:
+    case  MONGAD_SLAVE_UF2:
+        if (supercpu)
+        {   *whichemupen   = EMUPEN_GREEN;
+            *whichemubrush = EMUBRUSH_GREEN;
+        } else
+        {   *whichemupen   = EMUPEN_RED;
+            *whichemubrush = EMUBRUSH_RED;
+        }
+    acase MONGAD_F:
+    case  MONGAD_II:
+    case  MONGAD_SP:
+    case  MONGAD_CC:
+    case  MONGAD_IDC:
+    case  MONGAD_RS:
+    case  MONGAD_WC:
+    case  MONGAD_OVF:
+    case  MONGAD_COM:
+    case  MONGAD_C:
+    case  MONGAD_SLAVE_F:
+    case  MONGAD_SLAVE_II:
+    case  MONGAD_SLAVE_SP:
+    case  MONGAD_SLAVE_CC:
+    case  MONGAD_SLAVE_IDC:
+    case  MONGAD_SLAVE_RS:
+    case  MONGAD_SLAVE_WC:
+    case  MONGAD_SLAVE_OVF:
+    case  MONGAD_SLAVE_COM:
+    case  MONGAD_SLAVE_C:
+        *whichemupen       = EMUPEN_GREEN;
+        *whichemubrush     = EMUBRUSH_GREEN;
+    adefault:
+        if (addr == OUTOFRANGE)
+        {   return FALSE;
+        } // implied else
+        if (memflags[addr] & BREAKPOINT)
+        {   *whichemupen   = EMUPEN_CYAN;
+            *whichemubrush = EMUBRUSH_CYAN;
+        } elif (memflags[addr] & WATCHPOINT)
+        {   *whichemupen   = EMUPEN_ORANGE;
+            *whichemubrush = EMUBRUSH_ORANGE;
+        } elif
+        (   mirror_r[addr] != addr
+         || mirror_w[addr] != addr
+        )
+        {   *whichemupen   = EMUPEN_PURPLE;
+            *whichemubrush = EMUBRUSH_PURPLE;
+        } elif (memflags[addr] & NOWRITE)
+        {   if (memflags[addr] & NOREAD)
+            {   *whichemupen   = EMUPEN_RED;
+                *whichemubrush = EMUBRUSH_RED;
+            } else
+            {   *whichemupen   = EMUPEN_BLUE;
+                *whichemubrush = EMUBRUSH_BLUE;
+        }   }
+        elif (memflags[addr] & NOREAD)
+        {   *whichemupen   = EMUPEN_YELLOW;
+            *whichemubrush = EMUBRUSH_YELLOW;
+        } else
+        {   *whichemupen   = EMUPEN_GREEN;
+            *whichemubrush = EMUBRUSH_GREEN;
+    }   }
+
+    return TRUE;
+}
+
+EXPORT int getmonitoraddr(int whichgad)
+{   int whichaddr;
+
+    whichaddr = monitor[whichgad].addr;
+    if
+    (   (whichgad >= PVI1ST_FIRSTMONGAD && whichgad <= PVI1ST_LASTMONGAD)
+     || (whichgad >= PVI2ND_FIRSTMONGAD && whichgad <= PVI2ND_LASTMONGAD)
+     || (whichgad >= PVI3RD_FIRSTMONGAD && whichgad <= PVI3RD_LASTMONGAD)
+    )
+    {   whichaddr += pvibase;
+    }
+
+    return whichaddr;
+}
+
+EXPORT void setmonused(void)
+{   int i;
+
+    // Only the XVI monitor uses this.
+
+    for (i = XVI_FIRSTMONGAD; i <= XVI_LASTMONGAD; i++)
+    {   monitor[i].used = FALSE;
+    }
+
+    if (machines[machine].pvis >= 1)
+    {   for (i = PVI1ST_FIRSTMONGAD; i <= PVI1ST_LASTMONGAD; i++)
+        {   monitor[i].used = TRUE;
+        }
+        if (machines[machine].pvis >= 2)
+        {   for (i = PVI2ND_FIRSTMONGAD; i <= PVI2ND_LASTMONGAD; i++)
+            {   monitor[i].used = TRUE;
+            }
+            if (machines[machine].pvis >= 3)
+            {   for (i = PVI3RD_FIRSTMONGAD; i <= PVI3RD_LASTMONGAD; i++)
+                {   monitor[i].used = TRUE;
+    }   }   }   }
+
+    switch (machine)
+    {
+    case ARCADIA:
+        for (i = ARCADIA_FIRSTMONGAD; i <= ARCADIA_LASTMONGAD; i++)
+        {   monitor[i].used = TRUE;
+        }
+    acase INTERTON:
+        for (i = INTERTON_FIRSTMONGAD; i <= INTERTON_LASTMONGAD; i++)
+        {   monitor[i].used = TRUE;
+        }
+    acase ELEKTOR:
+        for (i = ELEKTOR_FIRSTMONGAD; i <= ELEKTOR_LASTMONGAD; i++)
+        {   monitor[i].used = TRUE;
+}   }   }
+
+EXPORT void monchange(int which)
+{   int  address;
+    TEXT tempstring[40 + 1]; // shorten
+
+    address = getmonitoraddr(which);
+    sprintf((char*) tempstring, "$%X", address);
+    debug_edit((STRPTR) tempstring, TRUE, FALSE);
+}
+
+EXPORT void ghostmonitor(void)
+{   if (machine != TYPERIGHT)
+    {   ghostmonitorbutton(SUBWINDOW_MONITOR_CPU, monitor[MONGAD_UF1].gadget, supercpu ? FALSE : TRUE);
+        ghostmonitorbutton(SUBWINDOW_MONITOR_CPU, monitor[MONGAD_UF2].gadget, supercpu ? FALSE : TRUE);
+}   }

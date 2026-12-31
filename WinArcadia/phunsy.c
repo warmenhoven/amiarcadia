@@ -65,12 +65,28 @@
 #define MDCR_BLOCKNUMLEN          1333       // length of blocknumber in cpu cycles
 #define MDCR_BIT                  56         // 6000 bps
 
+// EXPORTED VARIABLES-----------------------------------------------------
+
+EXPORT       UBYTE                    banked,
+                                      ticks,
+                                      rate,
+                                      q_bank[16][16384],
+                                      u_bank[16][2048];
+EXPORT       int                      mdcrblock,
+                                      mdcrblocks,
+                                      mdcrfwdstate,
+                                      mdcrrevstate,
+                                      mdcrlength,
+                                      mdcrpos,
+                                      mdcrstate,
+                                      phunsy_fresh;
+EXPORT const STRPTR                   bcd_to_ascii = "0123456789ABCDEF";
+
 // IMPORTED VARIABLES-----------------------------------------------------
 
 IMPORT       FLAG                     capslock,
                                       inframe;
-IMPORT       UBYTE                    digitleds[DIGITLEDS],
-                                      guestkey,
+IMPORT       UBYTE                    guestkey,
                                       keys_column[7],
                                       memory[32768],
                                       OutputBuffer[18],
@@ -134,21 +150,6 @@ IMPORT const struct CodeCommentStruct codecomment[];
 #ifdef WIN32
     IMPORT   int                      CatalogPtr; // APTR doesn't work
 #endif
-
-// EXPORTED VARIABLES-----------------------------------------------------
-
-EXPORT       UBYTE                    banked,
-                                      ticks,
-                                      rate,
-                                      q_bank[16][16384],
-                                      u_bank[16][2048];
-EXPORT       int                      mdcrblock,
-                                      mdcrblocks,
-                                      mdcrfwdstate,
-                                      mdcrrevstate,
-                                      mdcrlength,
-                                      mdcrpos,
-                                      mdcrstate;
 
 // MODULE VARIABLES-------------------------------------------------------
 
@@ -216,20 +217,20 @@ EXPORT void phunsy_setmemmap(void)
             for (j = 0; j <= 0x3FFF; j++)
             {   q_bank[i][j] = 0;
         }   }
-        for (i = 0x800; i <= 0xBFF; i++)
-        {   memory[i] = 0xFF; // this matches the memory dump from MX-SYST.BIN
-        }
-        for (i = 0xC00; i <= 0x7FFF; i++)
-        {   memory[i] = 0;
-        }
         for (i = 0; i <= 0x7FF; i++)
         {   memory[i]    = phunsy_fullbios[i];
             u_bank[1][i] = pdcr[i];
             u_bank[2][i] = dass[i];
             u_bank[3][i] = labhnd[i];
         }
+        for (i = 0x800; i <= 0xBFF; i++)
+        {   memory[i] = 0xFF; // this matches the memory dump from MX-SYST.BIN
+        }
+        for (i = 0xC00; i <= 0x7FFF; i++)
+        {   memory[i] = 0;
+        }
 
-        if (known[whichgame].complang == CL_MWB)
+        if (whichgame != -1 && known[whichgame].complang == CL_MWB)
         {   for (i = 0; i <= 0x1983; i++)
             {   memory[0x4000 + i] = mwb[i];
             }
@@ -276,6 +277,8 @@ EXPORT void phunsy_setmemmap(void)
     mdcrblocks  = 0;
 #endif
     mdcrlength  = (MDCR_LEADER * 2) + (mdcrblocks * MDCR_BLOCK);
+
+    phunsy_fresh = 0;
 }
 
 EXPORT void phunsy_emulate(void)
@@ -427,20 +430,20 @@ MODULE void phunsy_endofframe(void)
 EXPORT void phunsy_writeport(int port, UBYTE data)
 {   switch (port)
     {
-    case 0x12:
+    case 0x10:
         ioport[port].contents = data;
-        phunsy_drawdigit(4);
-        phunsy_drawdigit(5);
+        phunsy_drawdigit(0);
+        phunsy_drawdigit(1);
     acase 0x11:
         ioport[port].contents = data;
         phunsy_drawdigit(2);
         phunsy_drawdigit(3);
-    acase 0x10:
+    acase 0x12:
         ioport[port].contents = data;
-        phunsy_drawdigit(0);
-        phunsy_drawdigit(1);
+        phunsy_drawdigit(4);
+        phunsy_drawdigit(5);
     acase 0x13:
-        ioport[port].contents = data;
+        ioport[port].contents = data; // values of 1..6 light the corresponding dot
         phunsy_drawdot(1);
         phunsy_drawdot(2);
         phunsy_drawdot(3);
@@ -473,7 +476,6 @@ EXPORT void phunsy_writeport(int port, UBYTE data)
 EXPORT UBYTE phunsy_readport(int port)
 {   TRANSIENT UBYTE t          = 0; // inititialized to avoid spurious SAS/C compiler warnings
     PERSIST   UBYTE lastkey;
-    PERSIST   int   localfresh = 0;
 
     switch (port)
     {
@@ -502,22 +504,22 @@ EXPORT UBYTE phunsy_readport(int port)
         else                                   t = 0xFF;
     acase PORTC:
         t = (UBYTE) (ioport[PORTC].contents | MDCR_WEN | PAR_TTYN);
-;   acase PORTD:
+    acase PORTD:
         if (queuekeystrokes)
-        {   switch (localfresh)
+        {   switch (phunsy_fresh)
             {
             case 0:
                 t = get_guest_key();
                 if (t != NC)
                 {   lastkey = t;
-                    localfresh = 1;
+                    phunsy_fresh = 1;
                 }
             acase 1:
                 t = lastkey;
-                localfresh = 2;
+                phunsy_fresh = 2;
             acase 2:
                 t = 0x80;
-                localfresh = 0;
+                phunsy_fresh = 0;
         }   }
         else
         {   t = guestkey;
@@ -627,9 +629,8 @@ EXPORT void qbanktoram(int bank)
 }
 
 EXPORT void phunsy_viewscreen(void)
-{   TRANSIENT       int    i,
-                           y;
-    PERSIST   const STRPTR bcd_to_ascii = "0123456789ABCDEF";
+{   int i,
+        y;
 
     // assert(machine == PHUNSY);
 
@@ -746,6 +747,9 @@ EXPORT float phunsy_getbelmachpitch(UWORD value)
     (const float) ( 987.80 * 3.0), // $3D: xhigh  B
 };
 
+    if (value >= 62) // should never happen
+    {   return 0.0;
+    } // implied else
     return (float) (phunsy_pitch[value] / 2.0);
 }
 
@@ -1285,7 +1289,7 @@ EXPORT void mdcr_show(STRPTR thestring, int theval)
 #ifdef MDCR_SHOWTIME
     sprintf(thestring, "%d.%06d", (theval * 3) / ONE_MILLION, (theval * 3) % ONE_MILLION);
 #else
-    if (mdcrpos >= ONE_MILLION)
+    if (theval >= ONE_MILLION)
     {   sprintf
         (   thestring,
             "%d,%03d,%03d",
@@ -1475,13 +1479,13 @@ MODULE void phunsy_drawdigit(int position)
   0x1, // ...#
   0x1, // ...#
 },
-{ 0x1, // ####
-  0x1, // #...
-  0x1, // #...
-  0x1, // ###.
+{ 0xF, // ####
+  0x8, // #...
+  0x8, // #...
+  0xE, // ###.
   0x1, // ...#
   0x1, // ...#
-  0x1, // ###.
+  0xE, // ###.
 },
 { 0x6, // .##.
   0x8, // #...
@@ -1570,6 +1574,7 @@ MODULE void phunsy_drawdigit(int position)
     y         =   machines[PHUNSY].height -  34;
     controlsx = (9 * position) + 1;
 
+    // assert(position >= 0 && position <= 5);
     switch (position)
     {
     case  0: t = (ioport[0x10].contents & 0xF0) >> 4;
@@ -1787,7 +1792,7 @@ EXPORT FLAG phunsy_edit_screen(UWORD code)
         acase SCAN_A4: memory[scrnaddr] = shift() ? 0x24 : 0x34; // $
         acase SCAN_A5: memory[scrnaddr] = shift() ? 0x25 : 0x35; // %
         acase SCAN_A6: memory[scrnaddr] = shift() ? 0x5E : 0x36; // ^
-        acase SCAN_A7: memory[scrnaddr] = shift() ? 0x26 : 0x37; // '
+        acase SCAN_A7: memory[scrnaddr] = shift() ? 0x26 : 0x37; // &
         acase SCAN_A8: memory[scrnaddr] = shift() ? 0x2A : 0x38; // *
         acase SCAN_A9: memory[scrnaddr] = shift() ? 0x28 : 0x39; // (
         acase SCAN_A0: memory[scrnaddr] = shift() ? 0x29 : 0x30; // )
@@ -1892,6 +1897,7 @@ EXPORT void phunsy_reset(void)
     }   }
 
     // LED digits
-    for (i = 0; i < DIGITLEDS; i++)
-    {   digitleds[i] = 0x3F; // PHUNSY LED hardware doesn't allow blank digits
-}   }
+    ioport[0x10].contents =
+    ioport[0x11].contents =
+    ioport[0x12].contents = 0;
+}

@@ -33,8 +33,8 @@
 #define FACE_LT   0 // faces left
 #define FACE_RT   1 // faces right
 #define FACE_EI   2 // either
-#define FACE_LF   3 // faces left but can shoot forward
-#define FACE_RF   4 // faces left but can shoot forward
+#define FACE_LF   3 // faces left  but can shoot forward
+#define FACE_RF   4 // faces right but can shoot forward
 
 #define DIR_VERT  0
 #define DIR_HORIZ 1
@@ -261,7 +261,7 @@ EXPORT void pong_simulate(void)
         acase PLAYERS_4:   teamleft =        teamright = TRUE;
     }   }
 
-    if (frames >= pongstop) // not ==
+    if (frames == pongstop)
     {   ponghertz = 0;
         playsound(FALSE);
     }
@@ -967,7 +967,8 @@ MODULE void pong_playerinput(int source, int dest)
          && pong_variant != VARIANT_8600_GRIDBALL
         )
         {   if (ballinplay)
-            {   if ((pong_variant != VARIANT_8550_SQUASH && pong_variant != VARIANT_8600_SQUASH) || whoseturn == dest)
+            {   pong_playerfire[dest] = 0;
+                if (1) // ((pong_variant != VARIANT_8550_SQUASH && pong_variant != VARIANT_8600_SQUASH) || whoseturn == dest)
                 {   centrebally = bally + 2;
                     if (robotspeed[dest] == ROBOTSPEED_INFINITE)
                     {   ay[dest] = centrebally - ((region == REGION_PAL) ? 32 : 10);
@@ -1004,7 +1005,8 @@ MODULE void pong_playerinput(int source, int dest)
 
             pong_playerfire[dest] = 0;
             if (memmap == MEMMAP_8600 && autofire[source])
-            {   if
+            {   // assert(DEF_TO >= 1);
+                if
                 (   (   !requirebutton[source]
                      || (jg & (JOYFIRE1 | DAPTER_TOP))
                      || KeyDown(keytable[GUESTKEY_1ST].keypads[source])
@@ -1227,7 +1229,7 @@ MODULE void calcangle(int whichbat)
             if   (newbally <= topbaty[whichbat] +  4) angle = 0; //  0.. 4 (5 rows)
             elif (newbally <= topbaty[whichbat] + 10) angle = 1; //  5..10 (6 rows)
             elif (newbally <= topbaty[whichbat] + 16) angle = 2; // 11..16 (6 rows)
-            elif (newbally <= topbaty[whichbat] + 20) angle = 3; // 17..22 (6 rows)
+            elif (newbally <= topbaty[whichbat] + 22) angle = 3; // 17..22 (6 rows)
             else                                      angle = 4; // 23..27 (5 rows)
     }   }
     fixy();
@@ -1763,15 +1765,15 @@ MODULE void drawfield(void)
         }
     acase VARIANT_8600_GRIDBALL:
         gridy[0] += (ay[0] - 128) / 12;
-        if   (gridy[0] <   0)
+        if   (gridy[0] < 0)
         {   gridy[0] += (region == REGION_PAL ? 227 : 188);
-        } elif (gridy[0] > (region == REGION_PAL ? 227 : 188))
+        } elif (gridy[0] >= (region == REGION_PAL ? 227 : 188))
         {   gridy[0] -= (region == REGION_PAL ? 227 : 188);
         }
         gridy[1] += (ay[1] - 128) / 12;
-        if   (gridy[1] <   0)
+        if   (gridy[1] < 0)
         {   gridy[1] += (region == REGION_PAL ? 227 : 188);
-        } elif (gridy[1] > (region == REGION_PAL ? 227 : 188))
+        } elif (gridy[1] >= (region == REGION_PAL ? 227 : 188))
         {   gridy[1] -= (region == REGION_PAL ? 227 : 188);
         }
 
@@ -1821,13 +1823,6 @@ MODULE void drawfield(void)
 EXPORT void pong_setmemmap(void)
 {   // assert(memmap == MEMMAP_8550 || memmap == MEMMAP_8600);
 
-#ifdef WIN32
-    switch (memmap)
-    {
-    case  MEMMAP_8550: hostmachines[machine].controls = IDD_CONTROLS_8550;
-    acase MEMMAP_8600: hostmachines[machine].controls = IDD_CONTROLS_8600;
-    }
-#endif
     keynames_from_overlay();
 
     key1                  = 2; // fire rifle
@@ -1945,40 +1940,43 @@ MODULE void checkrifle(int player)
 }   }
 
 EXPORT void pong_serialize_cos(void)
-{   serialize_byte_int(&score[0]       );
-    serialize_byte_int(&score[1]       );
-    serialize_byte(&pong_playerfire[0] );
-    serialize_byte(&pong_playerfire[1] );
-    serialize_byte_int(&pong_start     );
-    serialize_byte_int(&pong_a         );
-    serialize_byte_int(&pong_b         );
-    serialize_byte_int(&pong_reset     );
+{   int temp;
+
+    serialize_byte_int(&score[0]      );
+    serialize_byte_int(&score[1]      );
+    serialize_byte(&pong_playerfire[0]);
+    serialize_byte(&pong_playerfire[1]);
+    serialize_byte_int(&pong_start    );
+    serialize_byte_int(&pong_a        );
+    serialize_byte_int(&pong_b        );
+    serialize_byte_int(&pong_reset    );
     serialize_byte_int((int*) &pong_machine);
-    serialize_byte_int(&pong_variant   );
-    serialize_byte_int(&angles         );
-    serialize_byte_int(&pongspeed      );
-    serialize_byte_int(&serving        );
-    serialize_byte_int(&lockhoriz      );
-    serialize_byte_int(&playerid       );
-    serialize_byte_int(&batvalue       );
-    serialize_byte_int((int*) &region  );
-    serialize_byte_int(&ballinplay     );
-    serialize_long((ULONG*) &ltballx   );
-    serialize_long((ULONG*) &bally     );
-    serialize_long((ULONG*) &balldeltax);
-    serialize_long((ULONG*) &balldeltay);
-    serialize_long((ULONG*) &hits      );
-    serialize_long((ULONG*) &oldbatx[0]);
-    serialize_long((ULONG*) &oldbatx[1]);
-    serialize_long((ULONG*) &oldbatx[2]);
-    serialize_long((ULONG*) &oldbatx[3]);
-    serialize_long((ULONG*) &oldbatx[4]);
+    serialize_byte_int(&pong_variant  );
+    serialize_byte_int(&angles        );
+    serialize_byte_int(&pongspeed     );
+    serialize_byte_int(&serving       );
+    serialize_byte_int(&lockhoriz     );
+    serialize_byte_int(&playerid      );
+    serialize_byte_int(&batvalue      );
+    temp = 0;
+    serialize_byte_int(&temp); // spare
+    serialize_byte_int(&ballinplay);
+    serialize_int(     &ltballx);
+    serialize_int(     &bally);
+    serialize_int(     &balldeltax);
+    serialize_int(     &balldeltay);
+    serialize_int(     &hits);
+    serialize_int(     &oldbatx[0]);
+    serialize_int(     &oldbatx[1]);
+    serialize_int(     &oldbatx[2]);
+    serialize_int(     &oldbatx[3]);
+    serialize_int(     &oldbatx[4]);
     serialize_byte((UBYTE*) &freshfire[0]);
     serialize_byte((UBYTE*) &freshfire[1]);
-    serialize_byte(&shot[0]);
-    serialize_byte(&shot[1]);
-    serialize_long((ULONG*) &gridy[0]);
-    serialize_long((ULONG*) &gridy[1]);
+    serialize_byte(    &shot[0]);
+    serialize_byte(    &shot[1]);
+    serialize_int(     &gridy[0]);
+    serialize_int(     &gridy[1]);
     serialize_byte_int(&server);
     serialize_byte((UBYTE*) &served[0]);
     serialize_byte((UBYTE*) &served[1]);

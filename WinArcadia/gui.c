@@ -80,7 +80,6 @@ IMPORT     int                        aifffile,
                                       connected,
                                       coomer,
                                       cpuy,
-                                      crippled,
                                       darkenbg,
                                       debugdrive,
                                       dejitter,
@@ -126,6 +125,7 @@ IMPORT     int                        aifffile,
                                       pausebreak,
                                       pauselog,
                                       phunsy_biosver,
+                                      phunsy_fresh,
                                       pipbug_biosver,
                                       pipbug_vdu,
                                       post,
@@ -272,9 +272,7 @@ EXPORT void updatemenu(int which)
     switch (which)
     {
     // "Project" menu (mostly)
-    case MENUITEM_RESET:
-        ghost(which, crippled);
-    acase MENUITEM_RESETTOMONITOR:
+    case MENUITEM_RESETTOMONITOR:
         ghost(which,
             machine != ELEKTOR
          && machine != PIPBUG
@@ -285,15 +283,10 @@ EXPORT void updatemenu(int which)
          && machine != SELBST
          && machine != MIKIT
         ); // eg. ARCADIA, INTERTON, coin-ops
-    acase MENUITEM_REINITIALIZE:
-    case MENUITEM_OPEN:
-        ghost(which, crippled);
     acase MENUITEM_REVERT:
-        ghost(which, crippled || !game);
-    acase MENUITEM_QUICKLOAD:
-        ghost(which, crippled);
+        ghost(which, !game);
     acase MENUITEM_SAVESNP:
-        ghost(which, crippled || (machine == ARCADIA && fujinet));
+        ghost(which, machine == ARCADIA && fujinet);
     acase MENUITEM_SAVEASCII:
         ghost(which,
             machine != ARCADIA
@@ -313,14 +306,13 @@ EXPORT void updatemenu(int which)
     acase MENUITEM_SAVEASM:
         ghost(which, machine != ARCADIA && machine != INTERTON && machine != ELEKTOR);
     acase MENUITEM_QUICKSAVE:
-        ghost(which, crippled || (machine == ARCADIA && fujinet));
+        ghost(which, machine == ARCADIA && fujinet);
     acase MENUITEM_SERVER:
         ghost(which,
             (   machine != ARCADIA
              && machine != INTERTON
              && machine != ELEKTOR
             )
-         || crippled
 #ifdef AMIGA
          || !SocketBase
 #endif
@@ -332,7 +324,6 @@ EXPORT void updatemenu(int which)
              && machine != INTERTON
              && machine != ELEKTOR
             )
-         || crippled
 #ifdef AMIGA
          || !SocketBase
 #endif
@@ -438,11 +429,11 @@ EXPORT void updatemenu(int which)
         }
     // "Macros" menu
     acase MENUITEM_STARTRECORDING:
-        ghost(MENUITEM_STARTRECORDING , crippled || recmode == RECMODE_RECORD || (fujinet && machine == ARCADIA));
+        ghost(MENUITEM_STARTRECORDING , recmode == RECMODE_RECORD || (fujinet && machine == ARCADIA));
     acase MENUITEM_RESTARTPLAYBACK:
-        ghost(MENUITEM_RESTARTPLAYBACK, crippled || recmode != RECMODE_PLAY  );
+        ghost(MENUITEM_RESTARTPLAYBACK, recmode != RECMODE_PLAY  );
     acase MENUITEM_STOP:
-        ghost(MENUITEM_STOP           , crippled || recmode == RECMODE_NORMAL);
+        ghost(MENUITEM_STOP           , recmode == RECMODE_NORMAL);
     acase MENUITEM_LOOP:
         tick(which, loop);
     acase MENUITEM_APNG:
@@ -1784,8 +1775,8 @@ EXPORT void updatemenu(int which)
             checkmx(   MENUOPT_6XSIZE, MENUOPT_1XSIZE, MENUOPT_6XSIZE);
         else uncheckmx(MENUOPT_6XSIZE);
     acase MENUITEM_USEMARGINS:
-        ghost(which, crippled ||
-        (   machine != ARCADIA
+        ghost(which,
+            machine != ARCADIA
          && machine != INTERTON
          && machine != ELEKTOR
          && (machine != PIPBUG || pipbug_vdu != VDU_RADIOBULLETIN)
@@ -1794,7 +1785,7 @@ EXPORT void updatemenu(int which)
          && machine != CD2650
          && machine != PHUNSY
          && machine != PONG
-        ));
+        );
         tick(which, usemargins);
     acase MENUITEM_FULLSCREEN:
         tick(which, fullscreen);
@@ -1972,26 +1963,6 @@ EXPORT void updatemenu(int which)
 #endif
     // "Settings|Machine »" submenu
     acase MENUFAKE_MACHINE:
-        enable2(MENUOPT_ARCADIA,     !crippled);
-        enable2(MENUOPT_INTERTON,    !crippled);
-        enable2(MENUOPT_ELEKTOR,     !crippled);
-        enable2(MENUOPT_PIPBUG,      !crippled);
-        enable2(MENUOPT_BINBUG,      !crippled);
-        enable2(MENUOPT_INSTRUCTOR,  !crippled);
-        enable2(MENUOPT_TWIN,        !crippled);
-        enable2(MENUOPT_CD2650,      !crippled);
-        enable2(MENUOPT_ASTROWARS,   !crippled);
-        enable2(MENUOPT_GALAXIA,     !crippled);
-        enable2(MENUOPT_LASERBATTLE, !crippled);
-        enable2(MENUOPT_LAZARIAN,    !crippled);
-        enable2(MENUOPT_MALZAK1,     !crippled);
-        enable2(MENUOPT_MALZAK2,     !crippled);
-        enable2(MENUOPT_PHUNSY,      !crippled);
-        enable2(MENUOPT_SELBST,      !crippled);
-        enable2(MENUOPT_MIKIT,       !crippled);
-        enable2(MENUOPT_8550,        !crippled);
-        enable2(MENUOPT_8600,        !crippled);
-        enable2(MENUOPT_TYPERIGHT,   !crippled);
         checkmx(memmapinfo[memmap].menuopt, MENUOPT_ARCADIA, MENUOPT_TYPERIGHT);
         if (memmapinfo[memmap].menuopt != MENUOPT_ARCADIA    ) uncheckmx(MENUOPT_ARCADIA    );
         if (memmapinfo[memmap].menuopt != MENUOPT_INTERTON   ) uncheckmx(MENUOPT_INTERTON   );
@@ -2341,26 +2312,22 @@ EXPORT void updatesmlgad(int which, ULONG state, FLAG now)
     case GADPOS_TURBO:
         setbutton(which, TRUE, (FLAG) state);
     acase GADPOS_RECORD:
-        if (!crippled && (recmode == RECMODE_PLAY || recmode == RECMODE_NORMAL))
-        {   setbutton(which, TRUE,  FALSE);
-        } elif (!crippled && recmode == RECMODE_RECORD)
+        if (recmode == RECMODE_RECORD)
         {   setbutton(which, FALSE, TRUE);
         } else
-        {   setbutton(which, FALSE, FALSE);
+        {   setbutton(which, TRUE,  FALSE);
         }
     acase GADPOS_PLAY:
-        if (!crippled && recmode == RECMODE_PLAY)
+        if (recmode == RECMODE_PLAY)
         {   setbutton(which, TRUE,  TRUE);
         } else
         {   setbutton(which, FALSE, FALSE);
         }
     acase GADPOS_STOP:
-        if (!crippled && (recmode == RECMODE_RECORD || recmode == RECMODE_PLAY))
-        {   setbutton(which, TRUE,  FALSE);
-        } elif (!crippled && recmode == RECMODE_NORMAL)
+        if (recmode == RECMODE_NORMAL)
         {   setbutton(which, FALSE, TRUE);
         } else
-        {   setbutton(which, FALSE, FALSE);
+        {   setbutton(which, TRUE,  FALSE);
     }   }
 
 #ifdef AMIGA
@@ -3707,13 +3674,10 @@ EXPORT void docommand(int which)
     acase MENUITEM_REINITIALIZE:
         change_machine(machine, memmap, TRUE);
     acase MENUITEM_REVERT:
-        if (crippled || !game) return;
+        if (!game) return;
         macro_stop();
         DISCARD engine_load(FALSE); // arguably TRUE might be better
     acase MENUITEM_QUICKLOAD:
-        if (crippled)
-        {   return;
-        }
         macro_stop();
         changefilepart((STRPTR) paths[PATHS_GAMES].filename, (STRPTR) paths[PATHS_GAMES].path, (STRPTR) file_game, "QUICKSAV.COS");
 #ifdef VERBOSE
@@ -3723,9 +3687,6 @@ EXPORT void docommand(int which)
         {   beep();
         }
     acase MENUITEM_QUICKSAVE:
-        if (crippled)
-        {   return;
-        }
         strcpy((char*) fn_oldgame, (const char*) paths[PATHS_GAMES].filename);
         changefilepart((STRPTR) paths[PATHS_GAMES].filename, (STRPTR) paths[PATHS_GAMES].path, (STRPTR) file_game, "QUICKSAV.COS");
 #ifdef VERBOSE
@@ -3942,6 +3903,10 @@ EXPORT void docommand(int which)
     acase MENUITEM_CONFINE:
         updatemenu(MENUITEM_CONFINE);
         updatepointer(FALSE, TRUE);
+    acase MENUITEM_QUEUEKEYSTROKES:
+        if (!queuekeystrokes)
+        {   phunsy_fresh = 0;
+        }
     acase MENUITEM_SWAPPED:
         updatesmlgad(GADPOS_SWAPPED, swapped, TRUE);
         updatemenu(MENUITEM_SWAPPED);
@@ -4226,7 +4191,6 @@ EXPORT void updatemenus(void)
                                                                                         || (machine != INSTRUCTOR && machine != MIKIT && machine != TYPERIGHT) || d3d
 #endif
                                                                                                                                                                      );
-    ghost_submenu(MENUMENU_MACHINE       , MN_SETTINGS   , IN_MACHINE       , !crippled);
     ghost_submenu(MENUMENU_SPRITES       , MN_SETTINGS   , IN_SPRITES       , machine == ARCADIA || machine == PONG || machines[machine].pvis);
     ghost_submenu(MENUMENU_TRAINERS      , MN_SETTINGS   , IN_TRAINERS      , (machine == ARCADIA || machine == INTERTON || machine == ELEKTOR || machines[machine].coinop || machine == PIPBUG || machine == BINBUG)
 #ifdef WIN32
@@ -4245,77 +4209,17 @@ EXPORT void update_toolbar(void)
     }
 
 #ifdef WIN32
-    if (crippled)
-    {   if (hToolbar)
-        {   DISCARD SendMessage(hToolbar, TB_SETSTATE, ID_FILE_RESET,                      0);
-            DISCARD SendMessage(hToolbar, TB_SETSTATE, ID_FILE_OPEN,                       0);
-            DISCARD SendMessage(hToolbar, TB_SETSTATE, ID_FILE_SAVESNP,                    0);
-            DISCARD SendMessage(hToolbar, TB_SETSTATE, ID_FILE_QUICKLOAD,                  0);
-            DISCARD SendMessage(hToolbar, TB_SETSTATE, ID_FILE_QUICKSAVE,                  0);
-        }
-        if (hSideBar)
-        {   EnableWindow(hSideBar, FALSE);
-    }   }
-    else
-    {   if (hToolbar)
-        {   DISCARD SendMessage(hToolbar, TB_SETSTATE, ID_FILE_RESET,        TBSTATE_ENABLED);
-            DISCARD SendMessage(hToolbar, TB_SETSTATE, ID_FILE_OPEN,         TBSTATE_ENABLED);
-            DISCARD SendMessage(hToolbar, TB_SETSTATE, ID_FILE_SAVESNP,      TBSTATE_ENABLED);
-            DISCARD SendMessage(hToolbar, TB_SETSTATE, ID_FILE_QUICKLOAD,    (cheevos && RA_HardcoreModeIsActive()) ? 0 : TBSTATE_ENABLED);
-            DISCARD SendMessage(hToolbar, TB_SETSTATE, ID_FILE_QUICKSAVE,    TBSTATE_ENABLED);
-        }
-        if (hSideBar && foundgames)
-        {   EnableWindow(hSideBar, TRUE);
-    }   }
-
     if (hToolbar)
-    {   DISCARD SendMessage(hToolbar, TB_SETSTATE, ID_MACRO_RUNREXX,         (cheevos && RA_HardcoreModeIsActive()) ? 0 : TBSTATE_ENABLED);
+    {   SendMessage(hToolbar, TB_SETSTATE, ID_FILE_QUICKLOAD, (cheevos && RA_HardcoreModeIsActive()) ? 0 : TBSTATE_ENABLED);
+        SendMessage(hToolbar, TB_SETSTATE, ID_MACRO_RUNREXX,  (cheevos && RA_HardcoreModeIsActive()) ? 0 : TBSTATE_ENABLED);
     }
+
+    if (hSideBar && foundgames)
+    {   EnableWindow(hSideBar, TRUE);
+    }
+
 #endif
 #ifdef AMIGA
-    if (showtoolbars[wsm])
-    {   DISCARD SetGadgetAttrs
-        (   gadgets[GID_MA_SB1], MainWindowPtr, NULL,
-            SPEEDBAR_Buttons, (ULONG) ~0,
-        TAG_DONE);
-        SetSpeedButtonNodeAttrs
-        (   BigSpeedBarNodePtr[0], // reset
-            SBNA_Disabled, crippled,
-        TAG_DONE);
-        SetSpeedButtonNodeAttrs
-        (   BigSpeedBarNodePtr[1], // open
-            SBNA_Disabled, crippled,
-        TAG_DONE);
-        SetSpeedButtonNodeAttrs
-        (   BigSpeedBarNodePtr[2], // save
-            SBNA_Disabled, crippled,
-        TAG_DONE);
-        // 3 is "save screenshot..."
-        // 4 is "copy screenshot"
-        // 5 is "run arexx macro..."
-        SetSpeedButtonNodeAttrs
-        (   BigSpeedBarNodePtr[6], // quickload
-            SBNA_Disabled, crippled,
-        TAG_DONE);
-        SetSpeedButtonNodeAttrs
-        (   BigSpeedBarNodePtr[7], // quicksave
-            SBNA_Disabled, crippled,
-        TAG_DONE);
-        DISCARD SetGadgetAttrs
-        (   gadgets[GID_MA_SB1], MainWindowPtr, NULL,
-            SPEEDBAR_Buttons, &BigSpeedBarList,
-        TAG_DONE);
-        RefreshGList((struct Gadget*) gadgets[GID_MA_SB1], MainWindowPtr, NULL, 1);
-    }
-
-    if (showsidebars[wsm])
-    {   DISCARD SetGadgetAttrs
-        (   gadgets[GID_MA_LB1], MainWindowPtr, NULL,
-            GA_Disabled, crippled,
-        TAG_DONE);
-        // this autorefreshes
-    }
-
     if (!showtoolbars[wsm])
     {   return;
     }

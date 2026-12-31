@@ -82,7 +82,7 @@ EXPORT FLAG    paperreaderenabled,
                reghost                  = FALSE,
                resetdisabled;
 EXPORT TEXT    controltip[5][64 + 1],
-               fn_tape[4][MAX_PATH + 1] = { "", "", "" },
+               fn_tape[4][MAX_PATH + 1] = { "", "", "", "" },
                groupsep                 = ',',
                gtempstring[1024],
                papertapetitlestring[40 + MAX_PATH + 1],
@@ -144,7 +144,6 @@ IMPORT       int                      absxmin, absxmax,
                                       cpl,
                                       cpux,
                                       cpuy,
-                                      crippled,
                                       darkenbg,
                                       drawmode,
                                       editscreen,
@@ -168,8 +167,6 @@ IMPORT       int                      absxmin, absxmax,
                                       nextinst,
                                       offset,
                                       other_slice,
-                                      otl,
-                                      papertapemode[2],
                                       pipbug_baudrate,
                                       pipbug_biosver,
                                       pipbug_periph,
@@ -195,9 +192,6 @@ IMPORT       int                      absxmin, absxmax,
                                       spriteflip,
                                       spriteflips,
                                       sprviewcolour,
-                                      supercpu,
-                                      tapekind,
-                                      tapemode,
                                       timeunit,
                                       trace,
                                       tt_scrn,
@@ -227,7 +221,6 @@ IMPORT       UBYTE                    acca,
                                       binbug_joyunit,
                                       blank,
                                       bp_2nd[32768],
-                                      button[2][8],
                                       cc,
                                       cd2650_chars_bmp[128][10],
                                       coinignore,
@@ -239,7 +232,6 @@ IMPORT       UBYTE                    acca,
                                       keys_column[7],
                                       memory[32768],
                                       other_ininterrupt,
-                                      PapertapeBuffer[2][PAPERTAPEMAX],
                                       psg_reg1,
                                       psg_reg2,
                                       psl, other_psl,
@@ -276,7 +268,6 @@ IMPORT       ULONG                    analog,
                                       elektor_bigctrls,
                                       frames,
                                       interton_bigctrls,
-                                      inverttape,
                                       keyframes[SCANCODES],
                                       lb_snd,
                                       mikit_bigctrls,
@@ -298,10 +289,7 @@ IMPORT       ULONG                    analog,
                                       turbo,
                                       viewmemas,
                                       viewmemas2;
-IMPORT       double                   samplewhere_f;
-IMPORT       TEXT                     asciiname_short[259][3 + 1],
-                                      asciiname_long[259][9 + 1],
-                                      file_game[MAX_PATH + 1],
+IMPORT       TEXT                     file_game[MAX_PATH + 1],
                                       fn_asm[MAX_PATH + 1],
                                       MemoryStr[MEMGADGETS][2 + 1],
                                       olduserinput[HISTORYLINES][MAX_PATH + 80 + 1],
@@ -309,11 +297,10 @@ IMPORT       TEXT                     asciiname_short[259][3 + 1],
                                       userinput[MAX_PATH + 80 + 1];
 IMPORT       STRPTR                   colournames[GUESTCOLOURS + 1];
 IMPORT       MEMFLAG                  memflags[ALLTOKENS];
-IMPORT       UBYTE                   *IOBuffer,
-                                     *TapeCopy;
+IMPORT       UBYTE*                   IOBuffer;
 IMPORT       FILE                    *MacroHandle,
                                      *TapeHandle;
-IMPORT       struct CanvasStruct      canvas[CANVASES];
+IMPORT       struct CanvasStruct      canvas[CANVASES]; // needed for DRAWAXES
 IMPORT       struct ConditionalStruct wp[ALLTOKENS];
 IMPORT       struct HiScoreStruct     hiscore[HISCORES];
 IMPORT       struct HostMachineStruct hostmachines[MACHINES];
@@ -335,8 +322,7 @@ IMPORT const UBYTE                    arcadia_pdg[2][64][8],
                                       from_a[2][24],
                                       phunsy_chars[128][8],
                                       phunsy_gfx[16][8],
-                                      table_opcolours_2650[2][256],
-                                      tr_chars[91][7];
+                                      table_opcolours_2650[2][256];
 IMPORT const UWORD                    pvi_spritedata[4];
 IMPORT const ULONG                    defpencolours[COLOURSETS][GUESTCOLOURS];
 IMPORT const struct CodeCommentStruct codecomment[];
@@ -350,8 +336,7 @@ IMPORT const int                      from_astrowars_spr[8],
                                       from_malzak_spr[8],
                                       memmap_to_smlimage[MEMMAPS],
                                       to_galaxia_spr[8];
-IMPORT const STRPTR                   ccstring[4][4],
-                                      overlays[OVERLAYS][33];
+IMPORT const STRPTR                   ccstring[4][4];
 #ifdef AMIGA
     IMPORT       FLAG                  capslock;
     IMPORT       UBYTE                 bytepens[PENS];
@@ -360,8 +345,7 @@ IMPORT const STRPTR                   ccstring[4][4],
     IMPORT       ULONG                 longpens[PENS],
                                        pending,
                                        viewpadsas2;
-    IMPORT       int                   crippled,
-                                       foundgames,
+    IMPORT       int                   foundgames,
                                        morphos,
                                        pipbug_vdu,
                                        showsidebars[2],
@@ -428,15 +412,6 @@ MODULE ARRAYS-------------------------------------------------------------
 
 MODULE FUNCTIONS------------------------------------------------------- */
 
-MODULE void tape_foundcolon(UBYTE value);
-MODULE void tape_loaded(void);
-MODULE void tape_read(UBYTE value);
-MODULE void tape_rawread(UBYTE value);
-MODULE void tape_rawstart(void);
-MODULE void tape_rawreadbit(void);
-MODULE void tape_wrotecolon(TEXT colon);
-MODULE void tape_wrotebyte(UBYTE value);
-
 // music subwindow support
 MODULE void ghost_notes(void);
 
@@ -455,10 +430,6 @@ EXPORT void change_machine(int whichmachine, int whichmemmap, FLAG user)
     int  consoleid;
     FLAG oldcheevos;
 #endif
-
-    if (user && crippled)
-    {   return; // important!
-    }
 
 #ifdef WIN32
     if (cheevos)
@@ -611,7 +582,9 @@ EXPORT void change_machine(int whichmachine, int whichmemmap, FLAG user)
     {   usecsperframe[REGION_NTSC] = (int) (1000000.0 / 60.0                              );
         usecsperframe[REGION_PAL ] = (int) (1000000.0 / 50.0                              );
     } else
-    {   usecsperframe[REGION_NTSC] = (int) (1000000.0 / machines[machine].fps[REGION_NTSC]);
+    {   // assert(machines[machine].fps[REGION_NTSC]);
+        // assert(machines[machine].fps[REGION_PAL ]);
+        usecsperframe[REGION_NTSC] = (int) (1000000.0 / machines[machine].fps[REGION_NTSC]);
         usecsperframe[REGION_PAL ] = (int) (1000000.0 / machines[machine].fps[REGION_PAL ]);
     }
 
@@ -657,7 +630,8 @@ EXPORT void change_machine(int whichmachine, int whichmemmap, FLAG user)
 
 #ifdef WIN32
     if (cheevos)
-    {   switch (machine)
+    {   // assert(machine == ARCADIA || machine == INTERTON || machine == ELEKTOR);
+        switch (machine)
         {
         case  ARCADIA:                 consoleid = 73;
         acase INTERTON:                consoleid = 74;
@@ -686,8 +660,7 @@ EXPORT void change_machine(int whichmachine, int whichmemmap, FLAG user)
         zprintf(TEXTPEN_VERBOSE, "RA_ActivateGame(0)\n");
 #endif
         RA_ActivateGame(0);
-    }
-    elif (oldcheevos)
+    } elif (oldcheevos)
     {   remove_cheevos(TRUE);
     }
     updatemenu(MENUITEM_CHEEVOS2);
@@ -791,7 +764,8 @@ EXPORT void engine_reset(void)
 }
 
 EXPORT int engine_load(FLAG silent)
-{   int   rc;
+{   int   kind,
+          rc;
     ULONG prev_region;
     FILE* TheLocalHandle /* = NULL */ ; // LocalHandle is a variable of winbase.h
 
@@ -800,17 +774,22 @@ EXPORT int engine_load(FLAG silent)
 #endif
 
     if (IsZip((STRPTR) paths[PATHS_GAMES].filename))
-    {   if (!loadzip((STRPTR) paths[PATHS_GAMES].filename, FALSE, silent))
+    {   kind = loadzip((STRPTR) paths[PATHS_GAMES].filename, silent);
+        if (kind == KIND_ZIP)
         {   return 0;
         }
         filesize = ZIPBufferSize;
         IOBuffer = (UBYTE*) ZIPBufferPtr;
     } else
     {   filesize = (int) getsize((STRPTR) paths[PATHS_GAMES].filename);
+        if (filesize < 1)
+        {   return 0;
+        } // implied else
         alloc_iobuffer((ULONG) filesize); // should check return code
         // assert(IOBuffer);
         if (!(TheLocalHandle = fopen((char*) paths[PATHS_GAMES].filename, "rb"))) // just cast for lint
-        {   if (!silent)
+        {   free_iobuffer();
+            if (!silent)
             {   sprintf
                 (   (char*) gtempstring,
                     "%s \"%s\"!\n\n",
@@ -1352,6 +1331,7 @@ EXPORT void update_music(void)
     {   if
         (   ((memory[PSG_AMPLITUDEA1] & 0x1F) == 0)
          || ((memory[PSG_MIXER1     ] &    1) != 0)
+         || ((memory[PSG_PITCHA1_H] & 0x0F) == 0 && memory[PSG_PITCHA1_L] == 0)
         )
         {   newpsgnote[0] = NOTE_REST;
         } else
@@ -1363,6 +1343,7 @@ EXPORT void update_music(void)
         if
         (   ((memory[PSG_AMPLITUDEB1] & 0x1F) == 0)
          || ((memory[PSG_MIXER1     ] &    2) != 0)
+         || ((memory[PSG_PITCHB1_H] & 0x0F) == 0 && memory[PSG_PITCHB1_L] == 0)
         )
         {   newpsgnote[1] = NOTE_REST;
         } else
@@ -1374,6 +1355,7 @@ EXPORT void update_music(void)
         if
         (   ((memory[PSG_AMPLITUDEC1] & 0x1F) == 0)
          || ((memory[PSG_MIXER1     ] &    4) != 0)
+         || ((memory[PSG_PITCHC1_H] & 0x0F) == 0 && memory[PSG_PITCHC1_L] == 0)
         )
         {   newpsgnote[2] = NOTE_REST;
         } else
@@ -1385,6 +1367,7 @@ EXPORT void update_music(void)
         if
         (   ((memory[PSG_AMPLITUDEA2] & 0x1F) == 0)
          || ((memory[PSG_MIXER2     ] &    1) != 0)
+         || ((memory[PSG_PITCHA2_H] & 0x0F) == 0 && memory[PSG_PITCHA2_L] == 0)
         )
         {   newpsgnote[3] = NOTE_REST;
         } else
@@ -1396,6 +1379,7 @@ EXPORT void update_music(void)
         if
         (   ((memory[PSG_AMPLITUDEB2] & 0x1F) == 0)
          || ((memory[PSG_MIXER2     ] &    2) != 0)
+         || ((memory[PSG_PITCHB2_H] & 0x0F) == 0 && memory[PSG_PITCHB2_L] == 0)
         )
         {   newpsgnote[4] = NOTE_REST;
         } else
@@ -1407,6 +1391,7 @@ EXPORT void update_music(void)
         if
         (   ((memory[PSG_AMPLITUDEC2] & 0x1F) == 0)
          || ((memory[PSG_MIXER2     ] &    4) != 0)
+         || ((memory[PSG_PITCHC2_H] & 0x0F) == 0 && memory[PSG_PITCHC2_L] == 0)
         )
         {   newpsgnote[5] = NOTE_REST;
         } else
@@ -1427,7 +1412,7 @@ EXPORT void update_music(void)
                     break;
         }   }   }
 
-        temp = (lb_snd & 0x03FFE000) >> 12;
+        temp = (lb_snd & 0x03FFE000) >> 13;
         firstchan = TRUE;
         for (i = 1; i <= 13; i++)
         {   if (temp & (1 << (i - 1)))
@@ -1458,8 +1443,13 @@ EXPORT void update_music(void)
             {   newvol = 0;
         }   }
     acase INSTRUCTOR:
-        newpitch = idealfreq_pal[guestpitch[TONE_1STXVI] - 1].midi;
-        newvol   = 7;
+        if (guestpitch[TONE_1STXVI] == 0)
+        {   newpitch = NOTE_REST;
+            newvol   = 0;
+        } else
+        {   newpitch = idealfreq_pal[guestpitch[TONE_1STXVI] - 1].midi;
+            newvol   = 7;
+        }
     acase PONG:
         switch (ponghertz)
         {
@@ -1564,59 +1554,6 @@ EXPORT void tools_music_engine(void)
     update_music();
 }
 
-EXPORT void tapedeck_settitle(void)
-{   int i,
-        length,
-        where;
-
-    if (machine == PHUNSY)
-    {   strcpy((char*) tapetitlestring, LLL(MSG_HAIL_TAPEDECKS, "Cassette Tape Decks"));
-    } else
-    {   strcpy((char*) tapetitlestring, LLL(MSG_HAIL_TAPEDECK,  "Cassette Tape Deck" ));
-    }
-    if (tapemode != TAPEMODE_NONE)
-    {   where = -1;
-        length = (int) strlen((const char*) fn_tape[0]);
-        for (i = 0; i < length; i++)
-        {   if
-            (   fn_tape[0][i] == ':'
-             || fn_tape[0][i] == '\\'
-             || fn_tape[0][i] == '/'
-            )
-            {   where = i;
-                // don't break, we want the LAST component, not the FIRST
-        }   }
-        strcat((char*) tapetitlestring, ": ");
-        strcat((char*) tapetitlestring, (const char*) &fn_tape[0][where + 1]);
-}   }
-
-EXPORT void papertape_settitle(void)
-{   int i, j, k,
-        length;
-
-    if (machine == TWIN)
-    {   strcpy((char*) papertapetitlestring, LLL(MSG_HAIL_PAPERTAPES, "Papertape Units"));
-    } else
-    {   strcpy((char*) papertapetitlestring, LLL(MSG_HAIL_PAPERTAPE,  "Papertape Unit" ));
-    }
-
-    for (k = 0; k < ((machine == TWIN) ? 2 : 1); k++) // these parentheses are needed!
-    {   if (papertapemode[k] != TAPEMODE_NONE && fn_tape[2 + k])
-        {   length = (int) strlen(fn_tape[2 + k]);
-            j = 0;
-            for (i = length - 1; i >= 0; i--)
-            {   if (fn_tape[2 + k][i] == '\\' || fn_tape[2 + k][i] == '/' || fn_tape[2 + k][i] == ':')
-                {   j = i + 1;
-                    break;
-            }   }
-            if (k == 0 || papertapemode[0] == TAPEMODE_NONE || fn_tape[2][0] == EOS) // first
-            {   strcat(papertapetitlestring, ": ");
-            } else
-            {   strcat(papertapetitlestring, " & ");
-            }
-            strcat(papertapetitlestring, &fn_tape[2 + k][j]);
-}   }   }
-
 EXPORT void enqueue(UWORD hostcode, TEXT guestcode)
 {   if (machine == TWIN)
     {   switch (hostcode)
@@ -1671,258 +1608,10 @@ EXPORT void enqueue(UWORD hostcode, TEXT guestcode)
         {   thequeue[queuepos++] = guestcode;
 }   }   }
 
-EXPORT void verbosetape_load(void)
-{   // assert(verbosetape);
-
-    switch (machine)
-    {
-    case ELEKTOR:
-        if (iar == 0xD4)
-        {   if (oldiar == 0x26A)
-            {   zprintf(TEXTPEN_TAPE, LLL(MSG_VERBOSETAPE1, "BIOS has finished loading from tape.\n"));
-        }   }
-        elif (iar == 0x722)
-        {   gettapepos();
-            zprintf
-            (   TEXTPEN_TAPE,
-                "Read bit %d as %d at tape position %d (%s).\n",
-                memory[0x89B] - 1,
-                memory[0x89C] & 1,
-                samplewhere,
-                tapeposstring
-            );
-        } elif (iar == 0x72F)
-        {   tape_read(r[1]); // $8AA
-        }
-    acase PIPBUG:
-        if (pipbug_biosver == PIPBUG_PIPBUG1BIOS)
-        {   switch (iar)
-            {
-            case  0x292: tape_rawstart();
-            acase 0x29B: tape_rawreadbit();
-            acase 0x2A7: tape_rawread(r[0]);
-            acase 0x3B8: tape_foundcolon(r[0]);
-            acase 0x3D1: tape_loaded();
-            acase 0x3F0: tape_read(r[0]); // $42C
-        }   }
-    acase BINBUG:
-        if (binbug_biosver == BINBUG_61)
-        {   if (iar == 0x63CB)
-            {   tape_read(r[0]); // -1
-            } elif (iar == 0x63FD)
-            {   do_postamble();
-        }   }
-    acase CD2650:
-        switch (iar)
-        {
-        case  0x249: tape_loaded();
-        acase 0x2F1: tape_rawstart();
-        acase 0x2FB: tape_rawreadbit();
-        acase 0x29B: tape_foundcolon(r[3]);
-        acase 0x303: tape_rawread(r[3]);
-        acase 0x30E: tape_read(r[3]); // $17F9
-}   }   }
-
-EXPORT void verbosetape_save(void)
-{   switch (machine)
-    {
-    case ELEKTOR:
-        if (iar == 0xD4)
-        {   if (oldiar == 0x6E9)
-            {   zprintf(TEXTPEN_TAPE, LLL(MSG_VERBOSETAPE2, "BIOS has finished saving to tape.\n"));
-        }   }
-        elif (iar == 0x6D3)
-        {   gettapepos();
-            zprintf
-            (   TEXTPEN_TAPE,
-                LLL
-                (   MSG_WROTETAPE,
-                    "Wrote $%02X (%s) to tape position %d (%s).\n"
-                ),
-                (int) r[0],
-                asciiname_short[r[0]],
-                samplewhere,
-                tapeposstring
-            );
-        } elif (iar == 0x6EC || iar == 0x6F0)
-        {   gettapepos();
-            zprintf
-            (   TEXTPEN_TAPE,
-                "Writing bit %d as %d at tape position %d (%s).\n",
-                r[5] - 1,
-                (iar == 0x6EC) ? 1 : 0,
-                samplewhere,
-                tapeposstring
-            );
-        }
-    acase PIPBUG:
-        if (pipbug_biosver == PIPBUG_PIPBUG1BIOS)
-        {   switch (iar)
-            {
-            case  0x2D4: tape_wrotebyte(r[0]);
-            acase 0x334: tape_wrotecolon(':');
-            acase 0x358: zprintf(TEXTPEN_TAPE, LLL(MSG_VERBOSETAPE1, "BIOS has finished saving to tape.\n"));
-        }   }
-    acase BINBUG:
-        if (binbug_biosver == BINBUG_61)
-        {   if (iar == 0x6323)
-            {   tape_wrotebyte(r[0]);
-            } elif (iar == 0x6384)
-            {   do_postamble();
-        }   }
-    acase CD2650:
-        switch (iar)
-        {
-        case  0x217: tape_wrotecolon(':');
-        acase 0x24C: zprintf(TEXTPEN_TAPE, LLL(MSG_VERBOSETAPE2, "BIOS has finished saving to tape.\n"));
-        acase 0x26E: tape_wrotebyte(r[3]);
-}   }   }
-
-EXPORT void gettapepos(void)
-{   FAST float rem,
-               totalsecs_f;
-    FAST int   mins,
-               totalsecs;
-
-    // Ideally we should format this string according to the user's locale.
-
-    // assert(tape_hz > 0.0);
-    totalsecs_f = (float) samplewhere_f / (float) tape_hz;
-    totalsecs   = (int) totalsecs_f;
-    mins        = totalsecs / 60;
-    rem         = totalsecs_f - (float) (mins * 60.0);
-    if (mins >= 0 && mins <= 999)
-    {   if (rem < 10.0)
-        {   sprintf((char*) tapeposstring, "%d:0%6f", mins, rem);
-        } else
-        {   sprintf((char*) tapeposstring, "%d:%6f", mins, rem);
-    }   }
-    else
-    {   sprintf((char*) tapeposstring, "###:##.######");
-}   }
-
-MODULE void tape_foundcolon(UBYTE value)
-{   gettapepos();
-    if (value == ':')
-    {   zprintf
-        (   TEXTPEN_TAPE,
-            LLL(MSG_TAPEFOUND1, "Found start character (':') at tape position %d (%s).\n"),
-            samplewhere,
-            tapeposstring
-        );
-    } else
-    {   zprintf
-        (   TEXTPEN_TAPE,
-            LLL(MSG_TAPEFOUND2, "Searching for start character (':'), instead found %s at tape position %d (%s).\n"),
-            asciiname_long[value],
-            samplewhere,
-            tapeposstring
-        );
-}   }
-
-MODULE void tape_wrotecolon(TEXT colon)
-{   gettapepos();
-    zprintf
-    (   TEXTPEN_TAPE,
-        LLL(MSG_WROTESTART, "Wrote start character ('%c') at tape position %d (%s).\n"),
-        colon,
-        samplewhere,
-        tapeposstring
-    );
-}
-
-MODULE void tape_wrotebyte(UBYTE value)
-{   gettapepos();
-    zprintf
-    (   TEXTPEN_TAPE,
-        LLL
-        (   MSG_WROTETAPE,
-            "Wrote $%02X (%s) to tape position %d (%s).\n"
-        ),
-        (int) value,
-        asciiname_short[value],
-        samplewhere,
-        tapeposstring
-    );
-}
-
-MODULE void tape_loaded(void)
-{   gettapepos();
-    zprintf
-    (   TEXTPEN_TAPE,
-        LLL(MSG_TAPEEND, "*** Finished loading file at tape position %d (%s).\n"),
-        samplewhere,
-        tapeposstring
-    );
-}
-
-MODULE void tape_read(UBYTE value)
-{   gettapepos();
-    zprintf
-    (   TEXTPEN_TAPE,
-        LLL(
-            MSG_READTAPE,
-            "Read $%02X (%s) from tape position %d (%s).\n"
-        ),
-        (int) value,
-        asciiname_short[value], // better if we didn't show this for Elektor
-        samplewhere,
-        tapeposstring
-    );
-}
-
-MODULE void tape_rawread(UBYTE value)
-{   gettapepos();
-    zprintf
-    (   TEXTPEN_TAPE,
-        "Finished reading character %s at tape position %d (%s).\n",
-        asciiname_long[value],
-        samplewhere,
-        tapeposstring
-    );
-
-#ifdef VERBOSE
-    if
-    (   machine != PIPBUG
-     || (value >= '0' && value <= '9')
-     || (value >= 'A' && value <= 'F') // lowercase equivalents are illegal
-     || value == ':'
-     || value == ' '
-     || value == CR
-     || value == LF
-     || value == DEL
-    )
-    {   ;
-    } else
-    {   zprintf
-        (   TEXTPEN_VERBOSE,
-            "*** Warning: character %s is out of range!\n",
-            asciiname_long[value]
-        );
-    }
-#endif
-}
-
-MODULE void tape_rawstart(void)
-{   gettapepos();
-    zprintf
-    (   TEXTPEN_TAPE,
-        LLL(MSG_TAPESTART, "Found start bit at tape position %d (%s).\n"),
-        samplewhere,
-        tapeposstring
-    );
-}
-
-MODULE void tape_rawreadbit(void)
-{   gettapepos();
-    if (psu & 0x80)
-    {   zprintf(TEXTPEN_TAPE, "Read %%1 (fast pulses) at tape position %d (%s).\n", samplewhere, tapeposstring);
-    } else
-    {   zprintf(TEXTPEN_TAPE, "Read %%0 (slow pulses) at tape position %d (%s).\n", samplewhere, tapeposstring);
-}   }
-
 EXPORT UBYTE getrandom(int modulo)
 {   UBYTE t;
+
+    // assert(modulo >= 1);
 
     if (recmode == RECMODE_PLAY)
     {   return loadbyte();
@@ -2181,601 +1870,6 @@ EXPORT int getsmallimage2(int thegame, int thememmap)
     return IMAGE_FIRSTGAME + known[thegame].glyph;
 }
 
-EXPORT FLAG getmoncolour(int whichmongad, ULONG* whichemupen, int* whichemubrush)
-{   int addr;
-
-    addr = getmonitoraddr(whichmongad);
-
-    switch (whichmongad)
-    {
-    case  MONGAD_R0:
-    case  MONGAD_SLAVE_R0:
-        if (memflags[addr] & WATCHPOINT)
-        {   *whichemupen   = EMUPEN_ORANGE;
-            *whichemubrush = EMUBRUSH_ORANGE;
-        } else
-        {   *whichemupen   = EMUPEN_GREEN;
-            *whichemubrush = EMUBRUSH_GREEN;
-        }
-    acase MONGAD_R1:
-    case  MONGAD_R2:
-    case  MONGAD_R3:
-        if (memflags[addr] & WATCHPOINT)
-        {   *whichemupen   = EMUPEN_ORANGE;
-            *whichemubrush = EMUBRUSH_ORANGE;
-        } elif
-        (   (whichcpu == 0 && (      psl & PSL_RS))
-         || (whichcpu == 1 && (other_psl & PSL_RS))
-        )
-        {   *whichemupen   = EMUPEN_GREY;
-            *whichemubrush = EMUBRUSH_GREY;
-        } else
-        {   *whichemupen   = EMUPEN_GREEN;
-            *whichemubrush = EMUBRUSH_GREEN;
-        }
-    acase MONGAD_R4:
-    case  MONGAD_R5:
-    case  MONGAD_R6:
-        if (memflags[addr] & WATCHPOINT)
-        {   *whichemupen   = EMUPEN_ORANGE;
-            *whichemubrush = EMUBRUSH_ORANGE;
-        } elif
-        (   (whichcpu == 0 && !(      psl & PSL_RS))
-         || (whichcpu == 1 && !(other_psl & PSL_RS))
-        )
-        {   *whichemupen   = EMUPEN_GREY;
-            *whichemubrush = EMUBRUSH_GREY;
-        } else
-        {   *whichemupen   = EMUPEN_GREEN;
-            *whichemubrush = EMUBRUSH_GREEN;
-        }
-    acase MONGAD_SLAVE_R1:
-    case  MONGAD_SLAVE_R2:
-    case  MONGAD_SLAVE_R3:
-        if (memflags[addr] & WATCHPOINT)
-        {   *whichemupen   = EMUPEN_ORANGE;
-            *whichemubrush = EMUBRUSH_ORANGE;
-        } elif
-        (   (whichcpu == 0 && (other_psl & PSL_RS))
-         || (whichcpu == 1 && (      psl & PSL_RS))
-        )
-        {   *whichemupen   = EMUPEN_GREY;
-            *whichemubrush = EMUBRUSH_GREY;
-        } else
-        {   *whichemupen   = EMUPEN_GREEN;
-            *whichemubrush = EMUBRUSH_GREEN;
-        }
-    acase MONGAD_SLAVE_R4:
-    case  MONGAD_SLAVE_R5:
-    case  MONGAD_SLAVE_R6:
-        if (memflags[addr] & WATCHPOINT)
-        {   *whichemupen   = EMUPEN_ORANGE;
-            *whichemubrush = EMUBRUSH_ORANGE;
-        } elif
-        (   (whichcpu == 0 && !(other_psl & PSL_RS))
-         || (whichcpu == 1 && !(      psl & PSL_RS))
-        )
-        {   *whichemupen   = EMUPEN_GREY;
-            *whichemubrush = EMUBRUSH_GREY;
-        } else
-        {   *whichemupen   = EMUPEN_GREEN;
-            *whichemubrush = EMUBRUSH_GREEN;
-        }
-    acase MONGAD_RAS0:
-    case  MONGAD_RAS1:
-    case  MONGAD_RAS2:
-    case  MONGAD_RAS3:
-    case  MONGAD_RAS4:
-    case  MONGAD_RAS5:
-    case  MONGAD_RAS6:
-    case  MONGAD_RAS7:
-        if
-        (   (whichcpu == 0 && whichmongad - MONGAD_RAS0 == (      psu & PSU_SP))
-         || (whichcpu == 1 && whichmongad - MONGAD_RAS0 == (other_psu & PSU_SP))
-        )
-        {   *whichemupen   = EMUPEN_WHITE;
-            *whichemubrush = EMUBRUSH_WHITE;
-        } else
-        {   *whichemupen   = EMUPEN_GREY;   // grey so that the white one
-            *whichemubrush = EMUBRUSH_GREY; // stands out in comparison
-        }
-    acase MONGAD_SLAVE_RAS0:
-    case  MONGAD_SLAVE_RAS1:
-    case  MONGAD_SLAVE_RAS2:
-    case  MONGAD_SLAVE_RAS3:
-    case  MONGAD_SLAVE_RAS4:
-    case  MONGAD_SLAVE_RAS5:
-    case  MONGAD_SLAVE_RAS6:
-    case  MONGAD_SLAVE_RAS7:
-        if
-        (   (whichcpu == 0 && whichmongad - MONGAD_SLAVE_RAS0 == (other_psu & PSU_SP))
-         || (whichcpu == 1 && whichmongad - MONGAD_SLAVE_RAS0 == (      psu & PSU_SP))
-        )
-        {   *whichemupen   = EMUPEN_WHITE;
-            *whichemubrush = EMUBRUSH_WHITE;
-        } else
-        {   *whichemupen   = EMUPEN_GREY;   // grey so that the white one
-            *whichemubrush = EMUBRUSH_GREY; // stands out in comparison
-        }
-    acase MONGAD_S:
-    case MONGAD_SLAVE_S:
-        *whichemupen       = EMUPEN_BLUE;
-        *whichemubrush     = EMUBRUSH_BLUE;
-    acase MONGAD_IAR:
-    case MONGAD_SLAVE_IAR:
-        *whichemupen       = EMUPEN_YELLOW;
-        *whichemubrush     = EMUBRUSH_YELLOW;
-    acase MONGAD_UF1:
-    case  MONGAD_UF2:
-    case  MONGAD_SLAVE_UF1:
-    case  MONGAD_SLAVE_UF2:
-        if (supercpu)
-        {   *whichemupen   = EMUPEN_GREEN;
-            *whichemubrush = EMUBRUSH_GREEN;
-        } else
-        {   *whichemupen   = EMUPEN_RED;
-            *whichemubrush = EMUBRUSH_RED;
-        }
-    acase MONGAD_F:
-    case  MONGAD_II:
-    case  MONGAD_SP:
-    case  MONGAD_CC:
-    case  MONGAD_IDC:
-    case  MONGAD_RS:
-    case  MONGAD_WC:
-    case  MONGAD_OVF:
-    case  MONGAD_COM:
-    case  MONGAD_C:
-    case  MONGAD_SLAVE_F:
-    case  MONGAD_SLAVE_II:
-    case  MONGAD_SLAVE_SP:
-    case  MONGAD_SLAVE_CC:
-    case  MONGAD_SLAVE_IDC:
-    case  MONGAD_SLAVE_RS:
-    case  MONGAD_SLAVE_WC:
-    case  MONGAD_SLAVE_OVF:
-    case  MONGAD_SLAVE_COM:
-    case  MONGAD_SLAVE_C:
-        *whichemupen       = EMUPEN_GREEN;
-        *whichemubrush     = EMUBRUSH_GREEN;
-    adefault:
-        if (addr == OUTOFRANGE)
-        {   return FALSE;
-        } // implied else
-        if (memflags[addr] & BREAKPOINT)
-        {   *whichemupen   = EMUPEN_CYAN;
-            *whichemubrush = EMUBRUSH_CYAN;
-        } elif (memflags[addr] & WATCHPOINT)
-        {   *whichemupen   = EMUPEN_ORANGE;
-            *whichemubrush = EMUBRUSH_ORANGE;
-        } elif
-        (   mirror_r[addr] != addr
-         || mirror_w[addr] != addr
-        )
-        {   *whichemupen   = EMUPEN_PURPLE;
-            *whichemubrush = EMUBRUSH_PURPLE;
-        } elif (memflags[addr] & NOWRITE)
-        {   if (memflags[addr] & NOREAD)
-            {   *whichemupen   = EMUPEN_RED;
-                *whichemubrush = EMUBRUSH_RED;
-            } else
-            {   *whichemupen   = EMUPEN_BLUE;
-                *whichemubrush = EMUBRUSH_BLUE;
-        }   }
-        elif (memflags[addr] & NOREAD)
-        {   *whichemupen   = EMUPEN_YELLOW;
-            *whichemubrush = EMUBRUSH_YELLOW;\
-        } else
-        {   *whichemupen   = EMUPEN_GREEN;
-            *whichemubrush = EMUBRUSH_GREEN;
-    }   }
-
-    return TRUE;
-}
-
-EXPORT void generate_controlstip(int localkey)
-{   FAST FLAG done;
-    FAST int  thekeypad,
-              whichplayer;
-
-    whichplayer = keyinfo[whichkeyrect][localkey].player;
-    if (whichplayer != -1 && swapped && (machine == ARCADIA || machines[machine].pvis || machine == PONG)) // INSTRUCTOR, etc. don't allow swapping
-    {   whichplayer = whichplayer ? 0 : 1;
-    }
-    thekeypad = keyinfo[whichkeyrect][localkey].to_keypad;
-
-    if (whichplayer == -1) // console keys, etc.
-    {   strcpy((char*) controltip[4], "-");
-
-        if ((machine == ARCADIA && localkey == 48) || (machine == INTERTON && localkey == 40))
-        {   strcpy((char*) controltip[0], LLL(MSG_CARTRIDGESLOT, "Cartridge slot"));
-            strcpy((char*) controltip[1], LLL(MSG_CARTRIDGESLOT, "Cartridge slot"));
-#ifdef WIN32
-            strcpy(        controltip[2], "Ctrl+O");
-#endif
-#ifdef AMIGA
-            strcpy((char*) controltip[2], "Amiga-O");
-#endif
-            strcpy((char*) controltip[3], "-");
-            return;
-        }
-
-        if
-        (   (localkey == 0 && (machine == ARCADIA || machine == INTERTON || machine == ELEKTOR || machine == INSTRUCTOR || machine == PONG))
-         || (localkey == 1 &&  machines[machine].coinop)
-        )
-        {   strcpy((char*) controltip[0], machines[machine].consolekeyname[0]);
-            strcpy((char*) controltip[2], keyname[console[0]].name);
-#ifdef WIN32
-            strcpy((char*) controltip[3], LLL(MSG_START, "START"));
-#endif
-#ifdef AMIGA
-            strcpy((char*) controltip[3], LLL(MSG_KEY_PLAY_LONG, "Play"));
-#endif
-        } elif
-        (   (localkey == 1 && (machine == ARCADIA || machine == INTERTON || machine == ELEKTOR || machine == INSTRUCTOR || machine == PONG))
-         || (localkey == 2 &&  machines[machine].coinop)
-        )
-        {   strcpy((char*) controltip[0], machines[machine].consolekeyname[1]);
-            strcpy((char*) controltip[2], keyname[console[1]].name);
-#ifdef WIN32
-            if (button[0][4] == button[1][4])
-            {   sprintf((char*) controltip[3], "%d", button[0][4]);
-            } else
-            {   sprintf
-                (   (char*) controltip[3],
-                    "%d (%s), %d (%s)", // don't use ampersand!
-                    button[whichplayer][4],
-                    LLL(MSG_1ST, "1st"),
-                    button[whichplayer ? 0 : 1][4],
-                    LLL(MSG_2ND, "2nd")
-                );
-            }
-#endif
-#ifdef AMIGA
-            strcpy((char*) controltip[3], LLL(MSG_REVERSE, "Reverse"));
-#endif
-        } elif (localkey == 2 && (machine == ARCADIA || machine == INTERTON || machine == ELEKTOR || machine == INSTRUCTOR || machine == PONG))
-        {   strcpy((char*) controltip[0], machines[machine].consolekeyname[2]);
-            strcpy((char*) controltip[2], keyname[console[2]].name);
-#ifdef WIN32
-            if (button[0][5] == button[1][5])
-            {   sprintf((char*) controltip[3], "%d", button[0][5]);
-            } else
-            {   sprintf
-                (   (char*) controltip[3],
-                    "%d (%s), %d (%s)", // don't use ampersand!
-                    button[whichplayer][5],
-                    LLL(MSG_1ST, "1st"),
-                    button[whichplayer ? 0 : 1][5],
-                    LLL(MSG_2ND, "2nd")
-                );
-            }
-#endif
-#ifdef AMIGA
-            strcpy((char*) controltip[3], LLL(MSG_FORWARD, "Forward"));
-#endif
-        } elif
-        (   (localkey ==  3 && (machine == ARCADIA || machine == INTERTON || machine == ELEKTOR || machine == INSTRUCTOR || machine == PONG))
-         || (localkey ==  7 && machine == PONG)
-         || (localkey == 49 && machine == ARCADIA)
-         || (localkey == 41 && machine == INTERTON)
-        )
-        {   if (machine == ELEKTOR || machine == INSTRUCTOR || (machine == PONG && localkey == 3))
-            {   strcpy((char*) controltip[0], machines[machine].consolekeyname[3]);
-                strcpy((char*) controltip[2], keyname[console[3]].name);
-                strcpy((char*) controltip[3], "-");
-            } else
-            {   strcpy((char*) controltip[0], LLL(MSG_RESET, "RESET"));
-                strcpy((char*) controltip[2], "F5");
-#ifdef WIN32
-                strcpy(        controltip[3], LLL(MSG_SELECT, "SELECT"));
-#else
-                strcpy((char*) controltip[3], "-");
-#endif
-        }   }
-        elif
-        (   ((machine == ARCADIA || machine == INTERTON || machine == ELEKTOR) && (localkey == 28 || localkey == 32))
-         || ((memmap == MEMMAP_LASERBATTLE || memmap == MEMMAP_LAZARIAN) && localkey == 5)
-         || (machine == MALZAK && localkey == 3)
-        )
-        {   strcpy((char*) controltip[0], LLL(MSG_KEY_UP, "Up"));
-            strcpy((char*) controltip[3], LLL(MSG_KEY_UP, "Up"));
-            strcpy((char*) controltip[2], keyname[keytable[thekeypad].keypads[whichplayer]].name);
-        } elif
-        (   ((machine == ARCADIA || machine == INTERTON || machine == ELEKTOR) && (localkey == 29 || localkey == 33))
-         || (machine == ZACCARIA && localkey == 3)
-         || (machine == MALZAK && localkey == 9)
-        )
-        {   strcpy((char*) controltip[0], LLL(MSG_KEY_LT, "Lt"));
-            strcpy((char*) controltip[3], LLL(MSG_KEY_LT, "Lt"));
-            strcpy((char*) controltip[2], keyname[keytable[thekeypad].keypads[whichplayer]].name);
-        } elif
-        (   ((machine == ARCADIA || machine == INTERTON || machine == ELEKTOR) && (localkey == 30 || localkey == 34))
-         || ((memmap == MEMMAP_LASERBATTLE || memmap == MEMMAP_LAZARIAN) && localkey == 6)
-         || (machine == MALZAK && localkey == 7)
-        )
-        {   strcpy((char*) controltip[0], LLL(MSG_KEY_DN, "Dn"));
-            strcpy((char*) controltip[3], LLL(MSG_KEY_DN, "Dn"));
-            strcpy((char*) controltip[2], keyname[keytable[thekeypad].keypads[whichplayer]].name);
-        } elif
-        (   ((machine == ARCADIA || machine == INTERTON || machine == ELEKTOR) && (localkey == 31 || localkey == 35))
-         || (machine == ZACCARIA && localkey == 4)
-         || (machine == MALZAK && localkey == 5)
-        )
-        {   strcpy((char*) controltip[0], LLL(MSG_KEY_RT, "Rt"));
-            strcpy((char*) controltip[3], LLL(MSG_KEY_RT, "Rt"));
-            strcpy((char*) controltip[2], keyname[keytable[thekeypad].keypads[whichplayer]].name);
-        } elif (machine == MALZAK)
-        {   switch (localkey)
-            {
-            case  4:
-                strcpy((char*) controltip[0], LLL(MSG_UPRIGHT, "UpRt"));
-                strcpy((char*) controltip[3], LLL(MSG_UPRIGHT, "UpRt"));
-                strcpy((char*) controltip[2], keyname[keytable[thekeypad].keypads[whichplayer]].name);
-            acase 6:
-                strcpy((char*) controltip[0], LLL(MSG_DOWNRIGHT, "DnRt"));
-                strcpy((char*) controltip[3], LLL(MSG_DOWNRIGHT, "DnRt"));
-                strcpy((char*) controltip[2], keyname[keytable[thekeypad].keypads[whichplayer]].name);
-            acase 8:
-                strcpy((char*) controltip[0], LLL(MSG_DOWNLEFT, "DnLt"));
-                strcpy((char*) controltip[3], LLL(MSG_DOWNLEFT, "DnLt"));
-                strcpy((char*) controltip[2], keyname[keytable[thekeypad].keypads[whichplayer]].name);
-            acase 10:
-                strcpy((char*) controltip[0], LLL(MSG_UPLEFT, "UpLt"));
-                strcpy((char*) controltip[3], LLL(MSG_UPLEFT, "UpLt"));
-                strcpy((char*) controltip[2], keyname[keytable[thekeypad].keypads[whichplayer]].name);
-        }   }
-        elif (machine == INSTRUCTOR)
-        {   switch (localkey)
-            {
-            case  28:
-            case  29:
-                strcpy((char*) controltip[0], LLL(MSG_DIPSWITCHES, "DIP switches"));
-#ifdef WIN32
-                strcpy((char*) controltip[2], "Ctrl+Shift+2");
-#endif
-#ifdef AMIGA
-                strcpy((char*) controltip[2], "Amiga-@");
-#endif
-                strcpy((char*) controltip[3], "-");
-            acase 30:
-                strcpy((char*) controltip[0], LLL(MSG_TAPEDECK, "Tape deck"));
-#ifdef WIN32
-                strcpy((char*) controltip[2], "Alt,T,T");
-#endif
-#ifdef AMIGA
-                strcpy((char*) controltip[2], "Amiga-Shift-D");
-#endif
-                strcpy((char*) controltip[3], "-");
-            acase 31:
-                strcpy((char*) controltip[0], LLL(MSG_OPCODESHELP, "Opcodes help"));
-#ifdef WIN32
-                strcpy((char*) controltip[2], "Alt,H,O");
-#endif
-#ifdef AMIGA
-                strcpy((char*) controltip[2], "Amiga-Shift-U");
-#endif
-                strcpy((char*) controltip[3], "-");
-        }   }
-        elif (machine == PONG)
-        {   switch (localkey)
-            {
-            case  4:
-                strcpy((char*) controltip[0], LLL(MSG_ANGLES       , "Angles"));
-#ifdef WIN32
-                strcpy((char*) controltip[2], "Ctrl+Shift+2");
-#endif
-#ifdef AMIGA
-                strcpy((char*) controltip[2], "Amiga-@");
-#endif
-            acase 5:
-                strcpy((char*) controltip[0], LLL(MSG_SPEED_MENU   , "Speed"));
-#ifdef WIN32
-                strcpy((char*) controltip[2], "Ctrl+Shift+2");
-#endif
-#ifdef AMIGA
-                strcpy((char*) controltip[2], "Amiga-@");
-#endif
-            acase 6:
-                strcpy((char*) controltip[0], LLL(MSG_SERVING      , "Serving"));
-#ifdef WIN32
-                strcpy((char*) controltip[2], "Ctrl+Shift+2");
-#endif
-#ifdef AMIGA
-                strcpy((char*) controltip[2], "Amiga-@");
-#endif
-            acase 8:
-                strcpy((char*) controltip[0], LLL(MSG_LOCKHORIZAXIS, "Lock horizontal axis?"));
-#ifdef WIN32
-                strcpy((char*) controltip[2], "Ctrl+Shift+2");
-#endif
-#ifdef AMIGA
-                strcpy((char*) controltip[2], "Amiga-@");
-#endif
-            acase 9:
-                strcpy((char*) controltip[0], LLL(MSG_SOUND_MENU, "Sound?"));
-#ifdef WIN32
-                strcpy((char*) controltip[2], "Ctrl+U");
-#endif
-#ifdef AMIGA
-                strcpy((char*) controltip[2], "Amiga-U");
-#endif
-            acase 10:
-                strcpy((char*) controltip[0], LLL(MSG_CONTROLLERS_SWAPPED2, "Controllers swapped?"));
-#ifdef WIN32
-                strcpy((char*) controltip[2], "Ctrl+J");
-#endif
-#ifdef AMIGA
-                strcpy((char*) controltip[2], "Amiga-J");
-#endif
-            }
-            strcpy((char*) controltip[3], "-");
-        } elif
-        (   ((memmap == MEMMAP_ASTROWARS   || memmap == MEMMAP_GALAXIA ) && localkey ==  5)
-         || ((memmap == MEMMAP_LASERBATTLE || memmap == MEMMAP_LAZARIAN) && localkey == 10)
-        )
-        {   strcpy((char*) controltip[0], LLL(MSG_INSTRUCTIONS, "Instructions"));
-#ifdef WIN32
-            strcpy((char*) controltip[2], "Ctrl+Shift+7");
-#endif
-#ifdef AMIGA
-            strcpy((char*) controltip[2], "Amiga-&");
-#endif
-            strcpy((char*) controltip[3], "-");
-        }
-        strcpy((char*) controltip[1], (const char*) controltip[0]);
-    } else // non-console keys/dirs
-    {   if (keytable[thekeypad].overlay[whichplayer] == -1)
-        {   strcpy((char*) controltip[0], machines[machine].keynames[whichplayer][thekeypad]);
-            strcpy((char*) controltip[1], machines[machine].keynames[whichplayer][thekeypad]);
-        } else
-        {   strcpy((char*) controltip[0], overlays[whichoverlay][keytable[thekeypad].overlay[whichplayer]]);
-            strcpy((char*) controltip[1], overlays[memmapinfo[memmap].overlay][keytable[thekeypad].overlay[whichplayer]]);
-        }
-        
-        if (machine == BINBUG)
-        {   strcpy((char*) controltip[2], (const char*) controltip[0]);
-        } else
-        {   strcpy((char*) controltip[2], keyname[keytable[thekeypad].keypads[whichplayer]].name);
-        }
-
-        if
-        (   thekeypad == GUESTKEY_UP
-         || thekeypad == GUESTKEY_DN
-         || thekeypad == GUESTKEY_LT
-         || thekeypad == GUESTKEY_RT
-        )
-        {   strcpy((char*) controltip[3], machines[machine].keynames[whichplayer][thekeypad]);
-            strcpy((char*) controltip[4], "-");
-            return;
-        } // implied else
-        if (thekeypad == GUESTKEY_UPLT)
-        {   strcpy((char*) controltip[3], "Up+Lt");
-            strcpy((char*) controltip[4], "-");
-            return;
-        } // implied else
-        if (thekeypad == GUESTKEY_UPRT)
-        {   strcpy((char*) controltip[3], "Up+Rt");
-            strcpy((char*) controltip[4], "-");
-            return;
-        } // implied else
-        if (thekeypad == GUESTKEY_DNLT)
-        {   strcpy((char*) controltip[3], "Dn+Lt");
-            strcpy((char*) controltip[4], "-");
-            return;
-        } // implied else
-        if (thekeypad == GUESTKEY_DNRT)
-        {   strcpy((char*) controltip[3], "Dn+Rt");
-            strcpy((char*) controltip[4], "-");
-            return;
-        } // implied else
-        if
-        (   key1 != thekeypad
-         && key2 != thekeypad
-         && key3 != thekeypad
-         && key4 != thekeypad
-        )
-        {   strcpy((char*) controltip[3], "-");
-            strcpy((char*) controltip[4], "-");
-            return;
-        }
-
-        if (key1 == thekeypad)
-        {   strcat((char*) controltip[2], ", ");
-            strcat((char*) controltip[2], keyname[keytable[GUESTKEY_1ST].keypads[whichplayer]].name);
-        }
-        if (key2 == thekeypad)
-        {   strcat((char*) controltip[2], ", ");
-            strcat((char*) controltip[2], keyname[keytable[GUESTKEY_2ND].keypads[whichplayer]].name);
-        }
-        if (key3 == thekeypad)
-        {   strcat((char*) controltip[2], ", ");
-            strcat((char*) controltip[2], keyname[keytable[GUESTKEY_3RD].keypads[whichplayer]].name);
-        }
-        if (key4 == thekeypad)
-        {   strcat((char*) controltip[2], ", ");
-            strcat((char*) controltip[2], keyname[keytable[GUESTKEY_4TH].keypads[whichplayer]].name);
-        }
-
-        controltip[3][0] = EOS;
-        done = FALSE;
-        if (key1 == thekeypad)
-        {   done = TRUE;
-#ifdef WIN32
-            sprintf(controltip[3], "%d", button[whichplayer][0]);
-#endif
-#ifdef AMIGA
-            strcpy((char*) controltip[3], LLL(MSG_LABEL_RED, "Red"));
-#endif
-        }
-        if (key2 == thekeypad)
-        {   if (done)
-            {   strcat((char*) controltip[3], ", ");
-            }
-            done = TRUE;
-#ifdef WIN32
-            sprintf(ENDOF(controltip[3]), "%d", button[whichplayer][1]);
-#endif
-#ifdef AMIGA
-            strcat((char*) controltip[3], LLL(MSG_LABEL_BLUE, "Blue"));
-#endif
-        }
-        if (key3 == thekeypad)
-        {   if (done)
-            {   strcat((char*) controltip[3], ", ");
-            }
-            done = TRUE;
-#ifdef WIN32
-            sprintf(ENDOF(controltip[3]), "%d", button[whichplayer][2]);
-#endif
-#ifdef AMIGA
-            strcat((char*) controltip[3], LLL(MSG_LABEL_GREEN, "Green"));
-#endif
-        }
-        if (key4 == thekeypad)
-        {   if (done)
-            {   strcat((char*) controltip[3], ", ");
-            }
-            // done = TRUE;
-#ifdef WIN32
-            sprintf(ENDOF(controltip[3]), "%d", button[whichplayer][3]);
-#endif
-#ifdef AMIGA
-            strcat((char*) controltip[3], LLL(MSG_COLOUR2_YELLOW, "Yellow"));
-#endif
-        }
-
-        if
-        (   key1 != thekeypad
-         && key2 != thekeypad
-         && key3 != thekeypad
-        )
-        {   strcpy((char*) controltip[4], "-");
-            return;
-        }
-
-        controltip[4][0] = EOS;
-        done = FALSE;
-        if (key1 == thekeypad)
-        {   done = TRUE;
-            strcpy((char*) controltip[4], LLL(MSG_LEFT, "Left"));
-        }
-        if (key2 == thekeypad)
-        {   if (done)
-            {   strcat((char*) controltip[4], ", ");
-            }
-            done = TRUE;
-            sprintf((char*) ENDOF(controltip[4]), LLL(MSG_MIDDLE, "Middle"));
-        }
-        if (key3 == thekeypad)
-        {   if (done)
-            {   strcat((char*) controltip[4], ", ");
-            }
-            // done = TRUE;
-            sprintf((char*) ENDOF(controltip[4]), LLL(MSG_RIGHT, "Right"));
-}   }   }
-
 EXPORT FLAG wantellipse(int localkey)
 {   if
     (   machine == BINBUG
@@ -2882,12 +1976,12 @@ EXPORT FLAG enableclearhs(void)
         )
         {   return TRUE;
         } // implied else
-        if   (machine == ARCADIA && i ==  4) if (hiscore[ 4].score !=  8200) return TRUE; // Astro Invader
-        elif (machine == ARCADIA && i == 10) if (hiscore[10].score != 11300) return TRUE; // Cat Trax
-        elif (machine == ARCADIA && i == 16) if (hiscore[16].score !=  1240) return TRUE; // Escape
-        elif (machine == ARCADIA && i == 23) if (hiscore[23].score !=  1740) return TRUE; // Jump Bug
-        elif (machine == ARCADIA && i == 28) if (hiscore[28].score !=  4700) return TRUE; // Nibblemen
-        elif (machine == ARCADIA && i == 40) if (hiscore[40].score !=   320) return TRUE; // Space Squadron
+        if   (machine == ARCADIA && i == known[ASTROINVADERPOS ].hiscore) { if (hiscore[known[ASTROINVADERPOS ].hiscore].score !=  8200) return TRUE; }
+        elif (machine == ARCADIA && i == known[CATTRAXPOS      ].hiscore) { if (hiscore[known[CATTRAXPOS      ].hiscore].score != 11300) return TRUE; }
+        elif (machine == ARCADIA && i == known[ESCAPEPOS       ].hiscore) { if (hiscore[known[ESCAPEPOS       ].hiscore].score !=  1240) return TRUE; }
+        elif (machine == ARCADIA && i == known[JUMPBUG1POS     ].hiscore) { if (hiscore[known[JUMPBUG1POS     ].hiscore].score !=  1740) return TRUE; }
+        elif (machine == ARCADIA && i == known[NIBBLEMENPOS    ].hiscore) { if (hiscore[known[NIBBLEMENPOS    ].hiscore].score !=  4700) return TRUE; }
+        elif (machine == ARCADIA && i == known[SPACESQUADRONPOS].hiscore) { if (hiscore[known[SPACESQUADRONPOS].hiscore].score !=   320) return TRUE; }
         else
 #endif
         {   if (hiscore[machines[machine].firsthiscore + i].score)
@@ -3062,211 +2156,16 @@ EXPORT void fix_keyrects(void)
     acase PONG:
         if (memmap == MEMMAP_8550)
         {   whichkeyrect = KEYRECT_FIRST_8550 + pong8550_viewcontrolsas;
+#ifdef WIN32
+            hostmachines[machine].controls = IDD_CONTROLS_8550;
+#endif
         } else
         {   // assert(memmap == MEMMAP_8600);
             whichkeyrect = KEYRECT_FIRST_8600 + pong8600_viewcontrolsas;
+#ifdef WIN32
+            hostmachines[machine].controls = IDD_CONTROLS_8600;
+#endif
 }   }   }
-
-EXPORT void update_waveform(void)
-{   FAST int    colour,
-                x, y;
-    FAST double scaleby,
-                xf;
-    FAST UBYTE  t, ts;
-
-    ts = 255 - tapeskewage;
-
-    switch (tapemode)
-    {
-    case  TAPEMODE_NONE:   colour = EMURGBPEN_WHITE;
-    acase TAPEMODE_STOP:   colour = EMURGBPEN_GREEN;
-    acase TAPEMODE_PLAY:   colour = EMURGBPEN_CYAN;
-    acase TAPEMODE_RECORD: colour = tapewriteprotect ? EMURGBPEN_YELLOW : EMURGBPEN_RED;
-    }
-
-    for (y = 0; y < WAVEFORMHEIGHT; y++)
-    {   for (x = 0; x < WAVEFORMWIDTH; x++)
-        {   DRAWWAVE(x, WAVEFORMHEIGHT - 1 - y, colour);
-    }   }
-
-    if (tapemode != TAPEMODE_NONE && otl)
-    {   // assert(TapeCopy);
-        scaleby = (double) otl / (double) WAVEFORMWIDTH;
-
-        for (x = 0; x < WAVEFORMWIDTH; x++)
-        {   xf = (double) x * scaleby;
-            t = TapeCopy[(int) xf];
-            if (tapekind == KIND_8SVX || tapekind == KIND_AIFF)
-            {   t ^= 0x80; // convert from signed to unsigned
-            }
-            if (inverttape)
-            {   t ^= 0xFF; // ie. tapebyte = 255 - tapebyte;
-            }
-            if (t < ts)
-            {   for (y = t; y < ts; y += 2)
-                {   DRAWWAVE(x, WAVEFORMHEIGHT - 1 - (y / 2), EMURGBPEN_GREY);
-            }   }
-            elif (t > ts)
-            {   for (y = ts + 1; y <= t; y += 2)
-                {   DRAWWAVE(x, WAVEFORMHEIGHT - 1 - (y / 2), EMURGBPEN_GREY);
-        }   }   }
-
-        xf = samplewhere_f / scaleby;
-        x = (int) xf;
-        if (x >= WAVEFORMWIDTH)
-        {   x = WAVEFORMWIDTH - 1;
-        }
-        for (y = 0; y < WAVEFORMHEIGHT; y++)
-        {   DRAWWAVE(x, y, EMURGBPEN_BLACK);
-    }   }
-
-    for (x = 0; x < WAVEFORMWIDTH; x++)
-    {   DRAWWAVE(x, WAVEFORMHEIGHT - 1 - (ts / 2), EMURGBPEN_BLACK);
-    }
-
-    wpa8(CANVAS_WAVE, 0, 0);
-}
-
-EXPORT void update_roll(int whichunit)
-{   FAST int   colour,
-               x, xx, y, yy;
-    FAST UBYTE thechar;
-FAST const TEXT arrow[10][10 + 1] = {
-"##........",
-"####......",
-"######....",
-"########..",
-"##########",
-"##########",
-"########..",
-"######....",
-"####......",
-"##........",
-}, chad[10][10 + 1] = {
-"....##....",
-"..##--##..",
-".#------#.",
-".#------#.",
-"#--------#",
-"#--------#",
-".#------#.",
-".#------#.",
-"..##--##..",
-"....##....",
-}, sprockethole[6][6 + 1] = {
-"..##..",
-".####.",
-"######",
-"######",
-".####.",
-"..##..",
-};
-
-    switch (papertapemode[whichunit])
-    {
-    case  TAPEMODE_NONE:   colour = EMURGBPEN_WHITE;
-    acase TAPEMODE_STOP:   colour = EMURGBPEN_GREEN;
-    acase TAPEMODE_PLAY:   colour = EMURGBPEN_CYAN;
-    acase TAPEMODE_RECORD: colour = papertapeprotect[whichunit] ? EMURGBPEN_YELLOW : EMURGBPEN_RED;
-    }
-
-    for (y = 0; y < ROLLHEIGHT; y++)
-    {   for (x = 0; x < ROLLWIDTH; x++)
-        {   DRAWROLL(whichunit, x, y, colour);
-    }   }
-    for (y = 0; y < 9; y++)
-    {   if ((int) papertapewhere[whichunit] - 4 + y < 0 || (int) papertapewhere[whichunit] - 4 + y >= (int) papertapelength[whichunit])
-        {
-#ifdef SHOWEDGES
-            for (yy = 0; yy < 20; yy++)
-            {   for (xx = 0; xx < ROLLWIDTH; xx++)
-                {   DRAWROLL(whichunit, xx, (y * 20) + yy, EMURGBPEN_BLACK);
-            }   }
-#else
-            ;
-#endif
-        } else
-        {   thechar = PapertapeBuffer[whichunit][papertapewhere[whichunit] - 4 + y];
-            for (x = 0; x < 8; x++)
-            {   if (thechar & (0x80 >> x)) // punched circle
-                {   for (yy = 0; yy < 10; yy++)
-                    {   for (xx = 0; xx < 10; xx++)
-                        {   if (chad[yy][xx] == '#' || chad[yy][xx] == '-')
-                            {
-#ifdef PAPERTAPESPROCKETS
-                                DRAWROLL(whichunit, (x * 20) + ((x >= 5) ? 46 : 26) + xx, (y * 20) + 6 + yy, EMURGBPEN_BLACK);
-#else
-                                DRAWROLL(whichunit, (x * 20) +                  26  + xx, (y * 20) + 6 + yy, EMURGBPEN_BLACK);
-#endif
-                }   }   }   }
-                else // hollow circle
-                {   for (yy = 0; yy < 10; yy++)
-                    {   for (xx = 0; xx < 10; xx++)
-                        {   if (chad[yy][xx] == '#')
-                            {
-#ifdef PAPERTAPESPROCKETS
-                                DRAWROLL(whichunit, (x * 20) + ((x >= 5) ? 46 : 26) + xx, (y * 20) + 6 + yy, EMURGBPEN_GREY);
-#else
-                                DRAWROLL(whichunit, (x * 20) +                  26  + xx, (y * 20) + 6 + yy, EMURGBPEN_GREY);
-#endif
-            }   }   }   }   }
-
-            thechar &= 0x7F;
-            if (thechar < ' ' || thechar > 'z')
-            {   thechar = 0x3B; // solid block
-            } else
-            {   thechar -= 0x20;
-            }
-            for (yy = 0; yy < 7; yy++)
-            {   for (xx = 0; xx < 5; xx++)
-                {   if (tr_chars[thechar][yy] & (0x80 >> xx))
-                    {
-#ifdef PAPERTAPESPROCKETS
-                        DRAWROLL(whichunit, 208 + (xx * 2), (y * 20) + 4 + (yy * 2), EMURGBPEN_BLACK);
-                        DRAWROLL(whichunit, 209 + (xx * 2), (y * 20) + 4 + (yy * 2), EMURGBPEN_BLACK);
-                        DRAWROLL(whichunit, 208 + (xx * 2), (y * 20) + 5 + (yy * 2), EMURGBPEN_BLACK);
-                        DRAWROLL(whichunit, 209 + (xx * 2), (y * 20) + 5 + (yy * 2), EMURGBPEN_BLACK);
-#else
-                        DRAWROLL(whichunit, 188 + (xx * 2), (y * 20) + 4 + (yy * 2), EMURGBPEN_BLACK);
-                        DRAWROLL(whichunit, 189 + (xx * 2), (y * 20) + 4 + (yy * 2), EMURGBPEN_BLACK);
-                        DRAWROLL(whichunit, 188 + (xx * 2), (y * 20) + 5 + (yy * 2), EMURGBPEN_BLACK);
-                        DRAWROLL(whichunit, 189 + (xx * 2), (y * 20) + 5 + (yy * 2), EMURGBPEN_BLACK);
-#endif
-            }   }   }
-
-#ifdef PAPERTAPESPROCKETS
-            for (yy = 0; yy < 6; yy++)
-            {   for (xx = 0; xx < 6; xx++)
-                {   if (sprockethole[yy][xx] == '#')
-                    {   DRAWROLL(whichunit, 128 + xx, (y * 20) + 8 + yy, EMURGBPEN_BLACK);
-            }   }   }
-#endif
-        }
-
-#ifdef SHOWEDGES
-        colour = (papertapewhere[whichunit] >= 0 && papertapewhere[whichunit] < papertapelength[whichunit]) ? EMURGBPEN_BLACK : EMURGBPEN_WHITE;
-#else
-        colour = EMURGBPEN_BLACK;
-#endif
-        for (yy = 0; yy < 10; yy++)
-        {   for (xx = 0; xx < 10; xx++)
-            {   if (arrow[yy][xx] == '#')
-                {   DRAWROLL(whichunit, 8 + xx, 86 + yy, colour);
-    }   }   }   }
-
-#ifndef SHOWEDGES
-    if (papertapewhere[whichunit] < 4)
-    {   for (x = 0; x < ROLLWIDTH; x += 2)
-        {   DRAWROLL(whichunit, x, ((                               4 - (int) papertapewhere[whichunit]    ) * 20) + 1, EMURGBPEN_BLACK);
-    }   }
-    if (papertapewhere[whichunit] + 4 >= papertapelength[whichunit])
-    {   for (x = 0; x < ROLLWIDTH; x += 2)
-        {   DRAWROLL(whichunit, x, (((int) papertapelength[whichunit] - (int) papertapewhere[whichunit] + 4) * 20) + 1, EMURGBPEN_BLACK);
-    }   }
-#endif
-
-    redraw_roll(whichunit);
-}
 
 #ifdef WIN32
 EXPORT void handle_keydown(UINT code)
@@ -3299,7 +2198,6 @@ EXPORT void handle_keydown(UWORD code)
     if
     (   showsidebars[wsm]
      && foundgames
-     && !crippled
      && ctrl()
     )
     {   switch (code)
@@ -3505,11 +2403,8 @@ EXPORT void handle_keydown(UWORD code)
     {
     case SCAN_ESCAPE:
         if (confirm())
-        {   if (crippled)
-            {   cleanexit(EXIT_SUCCESS);
-            } else
-            {   pending |= PENDING_QUIT;
-        }   }
+        {   pending |= PENDING_QUIT;
+        }
     acase SCAN_APOSTROPHE:
         KeyMatrix[SCAN_APOSTROPHE / 8] |= (1 << (SCAN_APOSTROPHE % 8)); // needed for calc_wait()
     acase SCAN_P: // paused
@@ -3559,7 +2454,7 @@ EXPORT void handle_keydown(UWORD code)
             } else
             {   if (size != 5) pending |= PENDING_5XSIZE;
         }   }
-        elif (!crippled)
+        else
         {   project_reset(FALSE);
         }
     acase SCAN_F6:
@@ -3599,7 +2494,6 @@ EXPORT void handle_keydown(UWORD code)
         (   ctrl()
          && showsidebars[wsm]
          && foundgames
-         && !crippled
          && ((struct IntuitionBase*) IntuitionBase)->ActiveWindow == MainWindowPtr // we should probably Lock/UnlockIBase()
         )
         {   pending |= PENDING_SIDEBARUP;
@@ -3608,7 +2502,6 @@ EXPORT void handle_keydown(UWORD code)
         if
         (   showsidebars[wsm]
          && foundgames
-         && !crippled
         )
         {   pending |= PENDING_SIDEBARUP;
         }
@@ -3618,7 +2511,6 @@ EXPORT void handle_keydown(UWORD code)
         (   ctrl()
          && showsidebars[wsm]
          && foundgames
-         && !crippled
          && ((struct IntuitionBase*) IntuitionBase)->ActiveWindow == MainWindowPtr // we should probably Lock/UnlockIBase()
         )
         {   pending |= PENDING_SIDEBARDOWN;
@@ -3627,7 +2519,6 @@ EXPORT void handle_keydown(UWORD code)
         if
         (   showsidebars[wsm]
          && foundgames
-         && !crippled
         )
         {   pending |= PENDING_SIDEBARDOWN;
         }
@@ -3693,7 +2584,7 @@ EXPORT void handle_keyup(UWORD code)
 #endif
 {   code = scan_to_scan((int) code);
 
-    KeyMatrix[code / 8] &= (255 - (1 << (code % 8)));
+    KeyMatrix[code / 8] &= ~(1 << (code % 8));
     keyframes[code] = 0;
 
 #ifdef AMIGA
@@ -3801,27 +2692,19 @@ EXPORT void update_memory(FLAG force)
         TAG_DONE); // this autorefreshes
         regionstart = (int) (regionlevel * MEMGADGETS);
     }
-    if ((int) regionlevel != oldregionlevel || force)
+    if (force)
     {   sprintf((char*) gtempstring, "%04X..%04X", regionstart, regionstart + MEMGADGETS - 1);
         SetGadgetAttrs(gadgets[GID_ME_ST1], subwin[SUBWINDOW_MEMORY].hwnd, NULL, STRINGA_TextVal, gtempstring, TAG_DONE); // this autorefreshes
         for (i = 0; i < MEMGADGETS / 16; i++)
         {   sprintf((char*) gtempstring, "$%03Xx:", (regionstart / 16) + i);
             SetGadgetAttrs(gadgets[GID_FIRSTMEMROWGAD + i], subwin[SUBWINDOW_MEMORY].hwnd, NULL, STRINGA_TextVal, gtempstring, TAG_DONE); // this autorefreshes
-    }   }
-    if (force)
-    {   update_memory_system();
+        }
+        update_memory_system();
     }
 #endif
 
     for (i = 0; i < MEMGADGETS; i++)
-    {   if
-        (   mirror_r[regionstart + i] != regionstart + i
-         && mirror_w[regionstart + i] != regionstart + i
-        )
-        {   t = memory[mirror_r[regionstart + i]];
-        } else
-        {   t = memory[         regionstart + i ];
-        }
+    {   t = memory[mirror_r[regionstart + i]];
         if (t != memorycontents[i] || force)
         {   memorycontents[i] = t;
             if (viewmemas == 0)
@@ -3844,7 +2727,8 @@ EXPORT void update_memory(FLAG force)
 #endif
 
     if (force || viewmemas2 != 1) // contents or coverage
-    {   switch (viewmemas2)
+    {   // assert(MEMMAPWIDTH * MEMMAPHEIGHT == 32 * KILOBYTE);
+        switch (viewmemas2)
         {
         case 0: // contents
             for (y = 0; y < MEMMAPHEIGHT; y++)

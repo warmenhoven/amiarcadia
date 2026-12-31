@@ -745,18 +745,18 @@ EXPORT void tr_serialize_cos(void)
 {   int i;
 
     serialize_byte((UBYTE*) &tr_gameletter);
-    serialize_byte_int(&stage             );
-    serialize_byte_int(&tr_class          );
-    serialize_byte_int(&tr_game           );
-    serialize_byte_int(&tr_level          );
-    serialize_byte_int(&tr_lives          );
-    serialize_byte_int(&tr_screencursor   );
-    serialize_byte_int(&tr_accuracy       );
-    serialize_long((ULONG*) &tr_remaining );
-    serialize_long((ULONG*) &tr_score     );
-    serialize_long((ULONG*) &tr_errors    );
-    serialize_long((ULONG*) &tr_textcursor);
-    serialize_long((ULONG*) &tr_wpm       );
+    serialize_byte_int(&stage          );
+    serialize_byte_int(&tr_class       );
+    serialize_byte_int(&tr_game        );
+    serialize_byte_int(&tr_level       );
+    serialize_byte_int(&tr_lives       );
+    serialize_byte_int(&tr_screencursor);
+    serialize_byte_int(&tr_accuracy    );
+    serialize_int(     &tr_remaining   );
+    serialize_int(     &tr_score       );
+    serialize_int(     &tr_errors      );
+    serialize_int(     &tr_textcursor  );
+    serialize_int(     &tr_wpm         );
     for (i = 0; i < 8; i++)
     {   serialize_byte((UBYTE*) &tr_digits[i]);
         serialize_byte((UBYTE*) &tr_underline[i]);

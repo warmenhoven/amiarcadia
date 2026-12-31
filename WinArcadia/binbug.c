@@ -1958,9 +1958,9 @@ EXPORT void binbug_serialize_cos(void)
     binbug_changebaud();
     serialize_byte_int(&tt_kybdstate);
     serialize_byte(    &tt_kybdcode);
-    serialize_long(    &tt_kybdtill);
+    serialize_ulong(   &tt_kybdtill);
     temp = 0;
-    serialize_byte_int(&temp);
+    serialize_byte_int(&temp); // spare
     if (serializemode == SERIALIZE_READ)
     {   calc_margins(); // because vdu might have changed
         for (whichdrive = 0; whichdrive < machines[machine].drives; whichdrive++)
@@ -1973,7 +1973,7 @@ EXPORT void binbug_serialize_cos(void)
     }
     serialize_byte_int(&binbug_dosver);
     temp = 0;
-    serialize_byte_int(&temp);
+    serialize_byte_int(&temp); // spare
     for (whichdrive = 0; whichdrive < 2; whichdrive++)
     {   serialize_byte((UBYTE*) &drive[whichdrive].inserted);
         if (drive[whichdrive].inserted)
@@ -1982,7 +1982,7 @@ EXPORT void binbug_serialize_cos(void)
         }   }
         serialize_byte(&drive[whichdrive].track);
         serialize_byte(&drive[whichdrive].sector);
-        serialize_long((ULONG*) &drive[whichdrive].blockoffset);
+        serialize_int(&drive[whichdrive].blockoffset);
         serialize_byte_int((int*) &drive[whichdrive].writeprotect);
     }
     serialize_byte_int((int*) &curdrive);
@@ -2008,7 +2008,7 @@ EXPORT void binbug_serialize_cos(void)
     serialize_byte((UBYTE*) &paperreaderenabled);
     serialize_byte((UBYTE*) &paperpunchenabled);
     serialize_byte_int(&belling[0]);
-    serialize_long((ULONG*) &timeoutat);
+    serialize_ulong(&timeoutat);
 
     if (serializemode == SERIALIZE_READ)
     {   for (whichdrive = 0; whichdrive < 2; whichdrive++)

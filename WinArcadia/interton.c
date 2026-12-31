@@ -39,7 +39,6 @@ IMPORT struct MachineStruct machines[MACHINES];
 EXPORT void interton_setmemmap(void)
 {   int i, address;
 
-    // assert(!crippled);
     // assert(!inframe);
     bangercharging = FALSE;
 

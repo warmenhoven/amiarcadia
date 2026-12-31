@@ -168,7 +168,6 @@ IMPORT int                      aifffile,
                                 apnganims,
                                 bitrate,
                                 colourset,
-                                crippled,
                                 esvxfile,
                                 fujinet,
                                 game,
@@ -217,6 +216,7 @@ IMPORT UBYTE                    banked,
                                 SilenceBuffer8[MAXSAMPLERATE],
                                 tapebyte,
                                 vdu[MAX_VDUCOLUMNS][MAX_VDUROWS];
+IMPORT UWORD                    oldiar;
 IMPORT ULONG                    cycles_2650,
                                 cycles_prev,
                                 frames,
@@ -233,6 +233,7 @@ IMPORT FILE                    *DisHandle,
                                *MacroHandle;
 IMPORT struct ChannelStruct     channel[TOTALCHANNELS];
 IMPORT struct HostMachineStruct hostmachines[MACHINES];
+IMPORT struct IOPortStruct      ioport[258];
 IMPORT struct KindStruct        filekind[KINDS];
 IMPORT struct MachineStruct     machines[MACHINES];
 IMPORT struct MemMapInfoStruct  memmapinfo[MEMMAPS];
@@ -242,6 +243,8 @@ IMPORT struct SampleStruct      samp[SAMPLES];
 IMPORT const TEXT               arcadia_chars[64 + 1],
                                 cd2650_chars[128 + 1],
                                 led_chars[128 + 1];
+IMPORT const STRPTR             bcd_to_ascii;
+
 #ifdef AMIGA
     IMPORT struct Catalog*      CatalogPtr;
 #endif
@@ -4479,11 +4482,20 @@ DONE:
 #endif
                     ProjectBuffer[i++] = LF;
             }   }
-            for (j = 0; j < 6; j++)
-            {   ProjectBuffer[i++] = led_chars[digitleds[j] & 0x7F];
-                if (digitleds[j] & 0x80)
-                {   ProjectBuffer[i++] = '.';
-            }   }
+
+            if (memory[oldiar] == 0x40)           ProjectBuffer[i++] = '.';
+                                                  ProjectBuffer[i++] = bcd_to_ascii[(ioport[0x10].contents & 0xF0) >> 4];
+            if ((ioport[0x13].contents & 7) == 1) ProjectBuffer[i++] = '.';
+                                                  ProjectBuffer[i++] = bcd_to_ascii[ ioport[0x10].contents & 0x0F      ];
+            if ((ioport[0x13].contents & 7) == 2) ProjectBuffer[i++] = '.';
+                                                  ProjectBuffer[i++] = bcd_to_ascii[(ioport[0x11].contents & 0xF0) >> 4];
+            if ((ioport[0x13].contents & 7) == 3) ProjectBuffer[i++] = '.';
+                                                  ProjectBuffer[i++] = bcd_to_ascii[ ioport[0x11].contents & 0x0F      ];
+            if ((ioport[0x13].contents & 7) == 4) ProjectBuffer[i++] = '.';
+                                                  ProjectBuffer[i++] = bcd_to_ascii[(ioport[0x12].contents & 0xF0) >> 4];
+            if ((ioport[0x13].contents & 7) == 5) ProjectBuffer[i++] = '.';
+                                                  ProjectBuffer[i++] = bcd_to_ascii[ ioport[0x12].contents & 0x0F      ];
+            if ((ioport[0x13].contents & 7) == 6) ProjectBuffer[i++] = '.';
 #ifdef WIN32
             ProjectBuffer[i++] = CR;
 #endif
@@ -5112,7 +5124,7 @@ EXPORT void macro_restartplayback(void)
 }
 
 EXPORT void project_save(int kind)
-{   if (crippled || (machine == ARCADIA && fujinet))
+{   if (machine == ARCADIA && fujinet)
     {   return;
     }
 

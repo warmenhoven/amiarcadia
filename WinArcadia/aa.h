@@ -1,10 +1,10 @@
-#define DECIMALVERSION       "37.12"
-#define INTEGERVERSION       "37.12"
+#define DECIMALVERSION       "37.13"
+#define INTEGERVERSION       "37.13"
 #define MAJORVERSION         0x37
-#define MINORVERSION         0x12
-#define VERSIONSTRING        "\0$VER: AmiArcadia " INTEGERVERSION " (24.12.2026)" // d.m.yyyy format
-#define RELEASEDATE          "24-12-26" // dd-mm-yy format. Year *must* be only 2 digits!
-#define LONGDATE             "24 December 2026" // full month and year
+#define MINORVERSION         0x13
+#define VERSIONSTRING        "\0$VER: AmiArcadia " INTEGERVERSION " (31.12.2026)" // d.m.yyyy format
+#define RELEASEDATE          "31-12-26" // dd-mm-yy format. Year *must* be only 2 digits!
+#define LONGDATE             "31 December 2026" // full month and year
 #define COPYRIGHT            "© 2006-2026 James Jacobs of Amigan Software"
 // VERSIONSTRING needs a leading NUL for OS4 to correctly find it
 #define NEWERCONFIGVERSION   "37.1"  // V37.1     +
@@ -127,9 +127,6 @@ aa:
 
 // #define ADVENTURETRAINER
 // whether to enable unlimited time (oil) and level skip (teleport) cheats for (BINBUG) Microbyte Adventure
-
-// #define KEYCLICKS
-// whether to make a click for every keypress (currently only implemented for PIPBUG and BINBUG)
 
 #define PAPERTAPESPROCKETS
 // whether to show the sprocket column on the papertape
@@ -2153,9 +2150,9 @@ typedef UWORD MEMFLAG;
 #define MIKIT_OVERLAY        209
 #define GALAXIA_OVERLAY      231
 #define TYPERIGHT_OVERLAY    236
-#define OVERLAYS            (295 + 1)
+#define OVERLAYS            (305 + 1)
 
-#define KNOWNGAMES          (879 + 1)
+#define KNOWNGAMES          (890 + 1)
 #define LARGESTKNOWN       59796 // size of largest known game in bytes (AOF version of Pattern)
 
 // Arcadia                           0..  29
@@ -2744,6 +2741,7 @@ typedef UWORD MEMFLAG;
 #define CL_C2001  8 // Compiler 2001 aka Lightning BASIC (Arcadia)
 #define CL_8KB13  9 // 8K BASIC 1.3 (CD2650). Nothing known that uses 8K BASIC 1.0
 #define CL_TCT   10 // TCT BASIC (PIPBUG)
+#define CL_ZUG   11 // Zug (compiled language)
 #define CL_DATA  CL_MISC
 
 #define UBANKSIZE   0x800
@@ -4354,8 +4352,6 @@ EXPORT ULONG crc32_cont(UBYTE* address, int thesize, ULONG oldcrc);
 EXPORT void crc64(UBYTE* address, int thesize);
 EXPORT void generate_crc32table(void);
 // emu control
-EXPORT void cripple(void);
-EXPORT void uncripple(void);
 EXPORT void emu_pause(void); // unistd.h has a pause() function!
 EXPORT void emu_unpause(void);
 EXPORT void emulate(void);
@@ -4377,11 +4373,6 @@ EXPORT int guest_to_host_joy(int guestjoy);
 EXPORT int scan_to_scan(int code);
 EXPORT UBYTE get_guest_key(void);
 EXPORT UWORD specialshift(UWORD code);
-// monitor
-EXPORT int getmonitoraddr(int whichgad);
-EXPORT void ghostmonitor(void);
-EXPORT void monchange(int which);
-EXPORT void setmonused(void);
 // mouse
 EXPORT void domouse(void);
 EXPORT void music_mousedown(int whichbutton, int mousex, int mousey);
@@ -4400,8 +4391,6 @@ EXPORT void playsound(FLAG force);
 EXPORT void close_subwindows(FLAG all);
 EXPORT void reopen_subwindow(int which);
 EXPORT void reopen_subwindows(void);
-EXPORT void update_roll(int whichunit);
-EXPORT void update_waveform(void);
 // update
 EXPORT void update_capslock(void);
 EXPORT void update_speed(void);
@@ -4476,7 +4465,8 @@ EXPORT void serialize_cos(void);
 EXPORT void serialize_byte(UBYTE* var);
 EXPORT void serialize_byte_int(int* var);
 EXPORT void serialize_byte_ulong(ULONG* var);
-EXPORT void serialize_long(ULONG* var);
+EXPORT void serialize_int(int* var);
+EXPORT void serialize_ulong(ULONG* var);
 EXPORT void serialize_word(UWORD* var);
 EXPORT void serialize_word_int(int* var);
 // sprite logging
@@ -4494,7 +4484,7 @@ EXPORT void make_monitortip(int address, STRPTR stringptr);
 EXPORT void make_opcodetip(int i, STRPTR stringptr);
 // zips
 EXPORT FLAG IsZip(STRPTR filename);
-EXPORT FLAG loadzip(STRPTR passedname, FLAG auditing, FLAG quiet);
+EXPORT int loadzip(STRPTR passedname, FLAG quiet);
 
 // engine3.c
 // misc
@@ -4510,8 +4500,6 @@ EXPORT void zstrncpy(char* to, const char* from, size_t n);
 EXPORT void configure(void);
 // cpu monitor
 EXPORT void expect_cpu(int expected);
-EXPORT FLAG getmoncolour(int whichmongad, ULONG* whichemupen, int* whichemubrush);
-EXPORT void update_monitor_cpu(FLAG force);
 // floppy disk
 EXPORT void dir_disk(FLAG quiet, int whichdrive);
 EXPORT void get_disk_byte(int whichdrive, UBYTE whichtrack, UBYTE whichsector, int whichoffset, int* rc_diskbyte, int* rc_diskcluster);
@@ -4542,17 +4530,8 @@ EXPORT void dosprcolour(int newcolour);
 EXPORT void makesprstring(int which);
 EXPORT int spritebutton(int x, int y, int operation);
 EXPORT void update_spriteeditor(FLAG force);
-// cassette tape deck
-EXPORT void gettapepos(void);
-EXPORT void tapedeck_settitle(void);
-EXPORT void verbosetape_load(void);
-EXPORT void verbosetape_save(void);
-// papertape unit
-EXPORT void papertape_settitle(void);
 // timing
 EXPORT FLAG is_drawable(void);
-// tips
-EXPORT void generate_controlstip(int localkey);
 // update
 EXPORT void update_monitor(FLAG force);
 EXPORT void update_monitor_psgs(FLAG force);
@@ -4660,21 +4639,37 @@ EXPORT void updatemenu(int which);
 EXPORT void updatemenus(void);
 EXPORT void updatesmlgad(int which, ULONG state, FLAG now);
 
+// monitor.c
+EXPORT FLAG getmoncolour(int whichmongad, ULONG* whichemupen, int* whichemubrush);
+EXPORT int getmonitoraddr(int whichgad);
+EXPORT void ghostmonitor(void);
+EXPORT void monchange(int which);
+EXPORT void setmonused(void);
+EXPORT void update_monitor_cpu(FLAG force);
+
 // periph.c
 EXPORT int getdiskbytecolour(int viewingbyte);
 EXPORT int getdiskclustercolour(int viewingbyte);
 EXPORT int getdiskmodecolour(void);
+EXPORT void gettapepos(void);
 EXPORT void ghost_dips(BOOL state);
+EXPORT void papertape_settitle(void);
 EXPORT void redraw_roll(int whichunit);
+EXPORT void tapedeck_settitle(void);
 EXPORT void update_floppydrive(FLAG force, int whichdrive);
 EXPORT void update_papertape(int whichunit, FLAG force, FLAG interim);
 EXPORT void update_tapedeck(FLAG force);
+EXPORT void update_roll(int whichunit);
+EXPORT void update_waveform(void);
+EXPORT void verbosetape_load(void);
+EXPORT void verbosetape_save(void);
 
 // controls.c
 EXPORT int controls_getkey(int mousex, int mousey);
 EXPORT void controls_mousedown(int whichkey);
 EXPORT void controls_mouseup(void);
 EXPORT void domouse(void);
+EXPORT void generate_controlstip(int localkey);
 EXPORT void update_controls(void);
 EXPORT void update_controlstip(FLAG force);
 

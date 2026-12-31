@@ -53,21 +53,31 @@ EXPORT     int            diskblocksize;
 
 // IMPORTED VARIABLES-----------------------------------------------------
 
-IMPORT     TEXT           fn_tape[4][MAX_PATH + 1],
+IMPORT     TEXT           asciiname_short[259][3 + 1],
+                          asciiname_long[259][9 + 1],
+                          fn_tape[4][MAX_PATH + 1],
                           gtempstring[1024],
                           papertapetitlestring[40 + MAX_PATH + 1],
                           tapeposstring[13 + 1],
                           tapetitlestring[40 + MAX_PATH + 1];
-IMPORT     UBYTE          tapebyte,
+IMPORT     UBYTE          memory[32 * KILOBYTE],
+                          PapertapeBuffer[2][PAPERTAPEMAX],
+                          psu,
+                          r[7],
+                          tapebyte,
                           tapeskewage;
+IMPORT     UWORD          iar,
+                          oldiar;
 IMPORT     ULONG          curdrive,
+                          inverttape,
                           papertapeprotect[2],
                           samplewhere,
                           tapelength,
                           tape_hz,
                           tapewriteprotect,
                           viewdiskas;
-IMPORT     int            drive_mode,
+IMPORT     int            binbug_biosver,
+                          drive_mode,
                           machine,
                           mdcrblock,
                           mdcrblocks,
@@ -77,14 +87,21 @@ IMPORT     int            drive_mode,
                           mdcrlength,
                           mdcrpos,
                           memmap,
+                          otl,
                           papertapemode[2],
+                          pipbug_biosver,
                           pipbug_vdu,
                           showstatusbars[2],
                           tapeframe,
+                          tapekind,
                           tapemode,
                           viewingdrive,
                           wsm;
+IMPORT       UBYTE*           TapeCopy;
+IMPORT       double           samplewhere_f;
+IMPORT const UBYTE            tr_chars[91][7];
 IMPORT const UWORD            fileoffset[78];
+IMPORT struct CanvasStruct    canvas[CANVASES];
 IMPORT struct DriveStruct     drive[DRIVES_MAX];
 IMPORT struct KeyNameStruct   keyname[SCANCODES];
 IMPORT struct MachineStruct   machines[MACHINES];
@@ -132,11 +149,18 @@ MODULE const STRPTR mdcrstatestr[5] = {
 ": B number",      // 3 MDCRREVSTATE_BNUM
 };
 
-/* MODULE FUNCTIONS-------------------------------------------------------
+// MODULE FUNCTIONS-------------------------------------------------------
 
-(None)
+MODULE void tape_foundcolon(UBYTE value);
+MODULE void tape_loaded(void);
+MODULE void tape_read(UBYTE value);
+MODULE void tape_rawread(UBYTE value);
+MODULE void tape_rawstart(void);
+MODULE void tape_rawreadbit(void);
+MODULE void tape_wrotecolon(TEXT colon);
+MODULE void tape_wrotebyte(UBYTE value);
 
-CODE------------------------------------------------------------------- */
+// CODE-------------------------------------------------------------------
 
 EXPORT void update_tapedeck(FLAG force)
 {   PERSIST UBYTE oldtapebyte;
@@ -1170,4 +1194,513 @@ EXPORT void redraw_roll(int whichunit)
 {   if   (whichunit == 0) wpa8(CANVAS_ROLL1, 0, 0);
     elif (whichunit == 1) wpa8(CANVAS_ROLL2, 0, 0);
     // else panic
+}
+
+EXPORT void tapedeck_settitle(void)
+{   int i,
+        length,
+        where;
+
+    if (machine == PHUNSY)
+    {   strcpy((char*) tapetitlestring, LLL(MSG_HAIL_TAPEDECKS, "Cassette Tape Decks"));
+    } else
+    {   strcpy((char*) tapetitlestring, LLL(MSG_HAIL_TAPEDECK,  "Cassette Tape Deck" ));
+    }
+    if (tapemode != TAPEMODE_NONE)
+    {   length = (int) strlen((const char*) fn_tape[0]);
+        // assert(length >= 1);
+        where = -1;
+        for (i = 0; i < length; i++)
+        {   if
+            (   fn_tape[0][i] == ':'
+             || fn_tape[0][i] == '\\'
+             || fn_tape[0][i] == '/'
+            )
+            {   where = i;
+                // don't break, we want the LAST component, not the FIRST
+        }   }
+        strcat((char*) tapetitlestring, ": ");
+        strcat((char*) tapetitlestring, (const char*) &fn_tape[0][where + 1]);
+}   }
+
+EXPORT void papertape_settitle(void)
+{   int i, j, k,
+        length;
+
+    if (machine == TWIN)
+    {   strcpy((char*) papertapetitlestring, LLL(MSG_HAIL_PAPERTAPES, "Papertape Units"));
+    } else
+    {   strcpy((char*) papertapetitlestring, LLL(MSG_HAIL_PAPERTAPE,  "Papertape Unit" ));
+    }
+
+    for (k = 0; k < ((machine == TWIN) ? 2 : 1); k++) // these parentheses are needed!
+    {   if (papertapemode[k] != TAPEMODE_NONE && fn_tape[2 + k])
+        {   length = (int) strlen(fn_tape[2 + k]);
+            j = 0;
+            for (i = length - 1; i >= 0; i--)
+            {   if (fn_tape[2 + k][i] == '\\' || fn_tape[2 + k][i] == '/' || fn_tape[2 + k][i] == ':')
+                {   j = i + 1;
+                    break;
+            }   }
+            if (k == 0 || papertapemode[0] == TAPEMODE_NONE || fn_tape[2][0] == EOS) // first
+            {   strcat(papertapetitlestring, ": ");
+            } else
+            {   strcat(papertapetitlestring, " & ");
+            }
+            strcat(papertapetitlestring, &fn_tape[2 + k][j]);
+}   }   }
+
+EXPORT void gettapepos(void)
+{   FAST float rem,
+               totalsecs_f;
+    FAST int   mins,
+               totalsecs;
+
+    // Ideally we should format this string according to the user's locale.
+
+    // assert(tape_hz > 0.0);
+    totalsecs_f = (float) samplewhere_f / (float) tape_hz;
+    totalsecs   = (int) totalsecs_f;
+    mins        = totalsecs / 60;
+    rem         = totalsecs_f - (float) (mins * 60.0);
+    if (mins >= 0 && mins <= 999)
+    {   if (rem < 10.0)
+        {   sprintf((char*) tapeposstring, "%d:0%6f", mins, rem);
+        } else
+        {   sprintf((char*) tapeposstring, "%d:%6f", mins, rem);
+    }   }
+    else
+    {   sprintf((char*) tapeposstring, "###:##.######");
+}   }
+
+EXPORT void verbosetape_load(void)
+{   // assert(verbosetape);
+
+    switch (machine)
+    {
+    case ELEKTOR:
+        if (iar == 0xD4)
+        {   if (oldiar == 0x26A)
+            {   zprintf(TEXTPEN_TAPE, LLL(MSG_VERBOSETAPE1, "BIOS has finished loading from tape.\n"));
+        }   }
+        elif (iar == 0x722)
+        {   gettapepos();
+            zprintf
+            (   TEXTPEN_TAPE,
+                "Read bit %d as %d at tape position %d (%s).\n",
+                memory[0x89B] - 1,
+                memory[0x89C] & 1,
+                samplewhere,
+                tapeposstring
+            );
+        } elif (iar == 0x72F)
+        {   tape_read(r[1]); // $8AA
+        }
+    acase PIPBUG:
+        if (pipbug_biosver == PIPBUG_PIPBUG1BIOS)
+        {   switch (iar)
+            {
+            case  0x292: tape_rawstart();
+            acase 0x29B: tape_rawreadbit();
+            acase 0x2A7: tape_rawread(r[0]);
+            acase 0x3B8: tape_foundcolon(r[0]);
+            acase 0x3D1: tape_loaded();
+            acase 0x3F0: tape_read(r[0]); // $42C
+        }   }
+    acase BINBUG:
+        if (binbug_biosver == BINBUG_61)
+        {   if (iar == 0x63CB)
+            {   tape_read(r[0]); // -1
+            } elif (iar == 0x63FD)
+            {   do_postamble();
+        }   }
+    acase CD2650:
+        switch (iar)
+        {
+        case  0x249: tape_loaded();
+        acase 0x2F1: tape_rawstart();
+        acase 0x2FB: tape_rawreadbit();
+        acase 0x29B: tape_foundcolon(r[3]);
+        acase 0x303: tape_rawread(r[3]);
+        acase 0x30E: tape_read(r[3]); // $17F9
+}   }   }
+
+EXPORT void verbosetape_save(void)
+{   switch (machine)
+    {
+    case ELEKTOR:
+        if (iar == 0xD4)
+        {   if (oldiar == 0x6E9)
+            {   zprintf(TEXTPEN_TAPE, LLL(MSG_VERBOSETAPE2, "BIOS has finished saving to tape.\n"));
+        }   }
+        elif (iar == 0x6D3)
+        {   gettapepos();
+            zprintf
+            (   TEXTPEN_TAPE,
+                LLL
+                (   MSG_WROTETAPE,
+                    "Wrote $%02X (%s) to tape position %d (%s).\n"
+                ),
+                (int) r[0],
+                asciiname_short[r[0]],
+                samplewhere,
+                tapeposstring
+            );
+        } elif (iar == 0x6EC || iar == 0x6F0)
+        {   gettapepos();
+            zprintf
+            (   TEXTPEN_TAPE,
+                "Writing bit %d as %d at tape position %d (%s).\n",
+                r[5] - 1,
+                (iar == 0x6EC) ? 1 : 0,
+                samplewhere,
+                tapeposstring
+            );
+        }
+    acase PIPBUG:
+        if (pipbug_biosver == PIPBUG_PIPBUG1BIOS)
+        {   switch (iar)
+            {
+            case  0x2D4: tape_wrotebyte(r[0]);
+            acase 0x334: tape_wrotecolon(':');
+            acase 0x358: zprintf(TEXTPEN_TAPE, LLL(MSG_VERBOSETAPE1, "BIOS has finished saving to tape.\n"));
+        }   }
+    acase BINBUG:
+        if (binbug_biosver == BINBUG_61)
+        {   if (iar == 0x6323)
+            {   tape_wrotebyte(r[0]);
+            } elif (iar == 0x6384)
+            {   do_postamble();
+        }   }
+    acase CD2650:
+        switch (iar)
+        {
+        case  0x217: tape_wrotecolon(':');
+        acase 0x24C: zprintf(TEXTPEN_TAPE, LLL(MSG_VERBOSETAPE2, "BIOS has finished saving to tape.\n"));
+        acase 0x26E: tape_wrotebyte(r[3]);
+}   }   }
+
+MODULE void tape_foundcolon(UBYTE value)
+{   gettapepos();
+    if (value == ':')
+    {   zprintf
+        (   TEXTPEN_TAPE,
+            LLL(MSG_TAPEFOUND1, "Found start character (':') at tape position %d (%s).\n"),
+            samplewhere,
+            tapeposstring
+        );
+    } else
+    {   zprintf
+        (   TEXTPEN_TAPE,
+            LLL(MSG_TAPEFOUND2, "Searching for start character (':'), instead found %s at tape position %d (%s).\n"),
+            asciiname_long[value],
+            samplewhere,
+            tapeposstring
+        );
+}   }
+
+MODULE void tape_wrotecolon(TEXT colon)
+{   gettapepos();
+    zprintf
+    (   TEXTPEN_TAPE,
+        LLL(MSG_WROTESTART, "Wrote start character ('%c') at tape position %d (%s).\n"),
+        colon,
+        samplewhere,
+        tapeposstring
+    );
+}
+
+MODULE void tape_wrotebyte(UBYTE value)
+{   gettapepos();
+    zprintf
+    (   TEXTPEN_TAPE,
+        LLL
+        (   MSG_WROTETAPE,
+            "Wrote $%02X (%s) to tape position %d (%s).\n"
+        ),
+        (int) value,
+        asciiname_short[value],
+        samplewhere,
+        tapeposstring
+    );
+}
+
+MODULE void tape_loaded(void)
+{   gettapepos();
+    zprintf
+    (   TEXTPEN_TAPE,
+        LLL(MSG_TAPEEND, "*** Finished loading file at tape position %d (%s).\n"),
+        samplewhere,
+        tapeposstring
+    );
+}
+
+MODULE void tape_read(UBYTE value)
+{   gettapepos();
+    zprintf
+    (   TEXTPEN_TAPE,
+        LLL(
+            MSG_READTAPE,
+            "Read $%02X (%s) from tape position %d (%s).\n"
+        ),
+        (int) value,
+        asciiname_short[value], // better if we didn't show this for Elektor
+        samplewhere,
+        tapeposstring
+    );
+}
+
+MODULE void tape_rawread(UBYTE value)
+{   gettapepos();
+    zprintf
+    (   TEXTPEN_TAPE,
+        "Finished reading character %s at tape position %d (%s).\n",
+        asciiname_long[value],
+        samplewhere,
+        tapeposstring
+    );
+
+#ifdef VERBOSE
+    if
+    (   machine != PIPBUG
+     || (value >= '0' && value <= '9')
+     || (value >= 'A' && value <= 'F') // lowercase equivalents are illegal
+     || value == ':'
+     || value == ' '
+     || value == CR
+     || value == LF
+     || value == DEL
+    )
+    {   ; // OK
+    } else
+    {   zprintf
+        (   TEXTPEN_VERBOSE,
+            "*** Warning: character %s is out of range!\n",
+            asciiname_long[value]
+        );
+    }
+#endif
+}
+
+MODULE void tape_rawstart(void)
+{   gettapepos();
+    zprintf
+    (   TEXTPEN_TAPE,
+        LLL(MSG_TAPESTART, "Found start bit at tape position %d (%s).\n"),
+        samplewhere,
+        tapeposstring
+    );
+}
+
+MODULE void tape_rawreadbit(void)
+{   gettapepos();
+    if (psu & 0x80)
+    {   zprintf(TEXTPEN_TAPE, "Read %%1 (fast pulses) at tape position %d (%s).\n", samplewhere, tapeposstring);
+    } else
+    {   zprintf(TEXTPEN_TAPE, "Read %%0 (slow pulses) at tape position %d (%s).\n", samplewhere, tapeposstring);
+}   }
+
+EXPORT void update_waveform(void)
+{   FAST int    colour,
+                x, y;
+    FAST double scaleby,
+                xf;
+    FAST UBYTE  t, ts;
+
+    ts = 255 - tapeskewage;
+
+    switch (tapemode)
+    {
+    case  TAPEMODE_NONE:   colour = EMURGBPEN_WHITE;
+    acase TAPEMODE_STOP:   colour = EMURGBPEN_GREEN;
+    acase TAPEMODE_PLAY:   colour = EMURGBPEN_CYAN;
+    acase TAPEMODE_RECORD: colour = tapewriteprotect ? EMURGBPEN_YELLOW : EMURGBPEN_RED;
+    }
+
+    for (y = 0; y < WAVEFORMHEIGHT; y++)
+    {   for (x = 0; x < WAVEFORMWIDTH; x++)
+        {   DRAWWAVE(x, WAVEFORMHEIGHT - 1 - y, colour);
+    }   }
+
+    if (tapemode != TAPEMODE_NONE && otl)
+    {   // assert(TapeCopy);
+        scaleby = (double) otl / (double) WAVEFORMWIDTH;
+
+        for (x = 0; x < WAVEFORMWIDTH; x++)
+        {   xf = (double) x * scaleby;
+            t = TapeCopy[(int) xf];
+            if (tapekind == KIND_8SVX || tapekind == KIND_AIFF)
+            {   t ^= 0x80; // convert from signed to unsigned
+            }
+            if (inverttape)
+            {   t ^= 0xFF; // ie. tapebyte = 255 - tapebyte;
+            }
+            if (t < ts)
+            {   for (y = t; y < ts; y += 2)
+                {   DRAWWAVE(x, WAVEFORMHEIGHT - 1 - (y / 2), EMURGBPEN_GREY);
+            }   }
+            elif (t > ts)
+            {   for (y = ts + 1; y <= t; y += 2)
+                {   DRAWWAVE(x, WAVEFORMHEIGHT - 1 - (y / 2), EMURGBPEN_GREY);
+        }   }   }
+
+        xf = samplewhere_f / scaleby;
+        x = (int) xf;
+        // assert(x >= 0);
+        if (x >= WAVEFORMWIDTH)
+        {   x = WAVEFORMWIDTH - 1;
+        }
+        for (y = 0; y < WAVEFORMHEIGHT; y++)
+        {   DRAWWAVE(x, y, EMURGBPEN_BLACK);
+    }   }
+
+    for (x = 0; x < WAVEFORMWIDTH; x++)
+    {   DRAWWAVE(x, WAVEFORMHEIGHT - 1 - (ts / 2), EMURGBPEN_BLACK);
+    }
+
+    wpa8(CANVAS_WAVE, 0, 0);
+}
+
+EXPORT void update_roll(int whichunit)
+{   FAST int   colour,
+               x, xx, y, yy;
+    FAST UBYTE thechar;
+FAST const TEXT arrow[10][10 + 1] = {
+"##........",
+"####......",
+"######....",
+"########..",
+"##########",
+"##########",
+"########..",
+"######....",
+"####......",
+"##........",
+}, chad[10][10 + 1] = {
+"....##....",
+"..##--##..",
+".#------#.",
+".#------#.",
+"#--------#",
+"#--------#",
+".#------#.",
+".#------#.",
+"..##--##..",
+"....##....",
+}, sprockethole[6][6 + 1] = {
+"..##..",
+".####.",
+"######",
+"######",
+".####.",
+"..##..",
+};
+
+    switch (papertapemode[whichunit])
+    {
+    case  TAPEMODE_NONE:   colour = EMURGBPEN_WHITE;
+    acase TAPEMODE_STOP:   colour = EMURGBPEN_GREEN;
+    acase TAPEMODE_PLAY:   colour = EMURGBPEN_CYAN;
+    acase TAPEMODE_RECORD: colour = papertapeprotect[whichunit] ? EMURGBPEN_YELLOW : EMURGBPEN_RED;
+    }
+
+    for (y = 0; y < ROLLHEIGHT; y++)
+    {   for (x = 0; x < ROLLWIDTH; x++)
+        {   DRAWROLL(whichunit, x, y, colour);
+    }   }
+    for (y = 0; y < 9; y++)
+    {   if
+        (   (int) papertapewhere[whichunit] - 4 + y <  0
+         || (int) papertapewhere[whichunit] - 4 + y >= (int) papertapelength[whichunit]
+        )
+        {
+#ifdef SHOWEDGES
+            for (yy = 0; yy < 20; yy++)
+            {   for (xx = 0; xx < ROLLWIDTH; xx++)
+                {   DRAWROLL(whichunit, xx, (y * 20) + yy, EMURGBPEN_BLACK);
+            }   }
+#else
+            ;
+#endif
+        } else
+        {   thechar = PapertapeBuffer[whichunit][papertapewhere[whichunit] - 4 + y];
+            for (x = 0; x < 8; x++)
+            {   if (thechar & (0x80 >> x)) // punched circle
+                {   for (yy = 0; yy < 10; yy++)
+                    {   for (xx = 0; xx < 10; xx++)
+                        {   if (chad[yy][xx] == '#' || chad[yy][xx] == '-')
+                            {
+#ifdef PAPERTAPESPROCKETS
+                                DRAWROLL(whichunit, (x * 20) + ((x >= 5) ? 46 : 26) + xx, (y * 20) + 6 + yy, EMURGBPEN_BLACK);
+#else
+                                DRAWROLL(whichunit, (x * 20) +                  26  + xx, (y * 20) + 6 + yy, EMURGBPEN_BLACK);
+#endif
+                }   }   }   }
+                else // hollow circle
+                {   for (yy = 0; yy < 10; yy++)
+                    {   for (xx = 0; xx < 10; xx++)
+                        {   if (chad[yy][xx] == '#')
+                            {
+#ifdef PAPERTAPESPROCKETS
+                                DRAWROLL(whichunit, (x * 20) + ((x >= 5) ? 46 : 26) + xx, (y * 20) + 6 + yy, EMURGBPEN_GREY);
+#else
+                                DRAWROLL(whichunit, (x * 20) +                  26  + xx, (y * 20) + 6 + yy, EMURGBPEN_GREY);
+#endif
+            }   }   }   }   }
+
+            thechar &= 0x7F;
+            if (thechar < ' ' || thechar > 'z')
+            {   thechar = 0x3B; // solid block
+            } else
+            {   thechar -= 0x20;
+            }
+            for (yy = 0; yy < 7; yy++)
+            {   for (xx = 0; xx < 5; xx++)
+                {   if (tr_chars[thechar][yy] & (0x80 >> xx))
+                    {
+#ifdef PAPERTAPESPROCKETS
+                        DRAWROLL(whichunit, 208 + (xx * 2), (y * 20) + 4 + (yy * 2), EMURGBPEN_BLACK);
+                        DRAWROLL(whichunit, 209 + (xx * 2), (y * 20) + 4 + (yy * 2), EMURGBPEN_BLACK);
+                        DRAWROLL(whichunit, 208 + (xx * 2), (y * 20) + 5 + (yy * 2), EMURGBPEN_BLACK);
+                        DRAWROLL(whichunit, 209 + (xx * 2), (y * 20) + 5 + (yy * 2), EMURGBPEN_BLACK);
+#else
+                        DRAWROLL(whichunit, 188 + (xx * 2), (y * 20) + 4 + (yy * 2), EMURGBPEN_BLACK);
+                        DRAWROLL(whichunit, 189 + (xx * 2), (y * 20) + 4 + (yy * 2), EMURGBPEN_BLACK);
+                        DRAWROLL(whichunit, 188 + (xx * 2), (y * 20) + 5 + (yy * 2), EMURGBPEN_BLACK);
+                        DRAWROLL(whichunit, 189 + (xx * 2), (y * 20) + 5 + (yy * 2), EMURGBPEN_BLACK);
+#endif
+            }   }   }
+
+#ifdef PAPERTAPESPROCKETS
+            for (yy = 0; yy < 6; yy++)
+            {   for (xx = 0; xx < 6; xx++)
+                {   if (sprockethole[yy][xx] == '#')
+                    {   DRAWROLL(whichunit, 128 + xx, (y * 20) + 8 + yy, EMURGBPEN_BLACK);
+            }   }   }
+#endif
+    }   }
+
+#ifdef SHOWEDGES
+    colour = (papertapewhere[whichunit] < papertapelength[whichunit]) ? EMURGBPEN_BLACK : EMURGBPEN_WHITE;
+#else
+    colour = EMURGBPEN_BLACK;
+#endif
+    for (yy = 0; yy < 10; yy++)
+    {   for (xx = 0; xx < 10; xx++)
+        {   if (arrow[yy][xx] == '#')
+            {   DRAWROLL(whichunit, 8 + xx, 86 + yy, colour);
+    }   }   }
+
+#ifndef SHOWEDGES
+    if (papertapewhere[whichunit] < 4)
+    {   for (x = 0; x < ROLLWIDTH; x += 2)
+        {   DRAWROLL(whichunit, x, ((                               4 - (int) papertapewhere[whichunit]    ) * 20) + 1, EMURGBPEN_BLACK);
+    }   }
+    if (papertapewhere[whichunit] + 4 >= papertapelength[whichunit])
+    {   for (x = 0; x < ROLLWIDTH; x += 2)
+        {   DRAWROLL(whichunit, x, (((int) papertapelength[whichunit] - (int) papertapewhere[whichunit] + 4) * 20) + 1, EMURGBPEN_BLACK);
+    }   }
+#endif
+
+    redraw_roll(whichunit);
 }

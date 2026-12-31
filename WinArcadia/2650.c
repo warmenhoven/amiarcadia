@@ -1422,10 +1422,12 @@ MODULE __inline void cpu_emu(void)
             if (after & 0x20)
             {   psl |= PSL_IDC;
             }
-            if ((before & 0x80) != (after & 0x80) && before <= 0x7F)
+            if (!(before & 0x80) && (after & 0x80))
             {   psl |= PSL_OVF;
-        }   }
-        else
+            } // else already cleared above
+            /* SI50 User's Guide p. 9-7 says "The Overflow bit is set whenever the sign bit (bit 7) 
+            of the rotated register changes from a 0 to a 1 and is cleared otherwise." */
+        } else
         {   if (before & 1)
             {   after |= 0x80;
             }
@@ -2283,10 +2285,12 @@ MODULE __inline void cpu_emu(void)
             if (after & 0x20)
             {   psl |= PSL_IDC;
             }
-            if ((before & 0x80) != (after & 0x80) && (before <= 0x7F || before >= 0xC0))
+            if (!(before & 0x80) && (after & 0x80))
             {   psl |= PSL_OVF;
-        }   }
-        else
+            } // else already cleared above
+            /* SI50 User's Guide p. 9-7 says "The Overflow bit is set whenever the sign bit (bit 7) 
+            of the rotated register changes from a 0 to a 1 and is cleared otherwise." */
+        } else
         {   if (before & 0x80)
             {   after |= 1;
             }

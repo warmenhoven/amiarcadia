@@ -10,6 +10,7 @@
     #include <commctrl.h>
 #endif
 #ifdef AMIGA
+    #include <proto/locale.h>
     #include "amiga.h"
 #endif
 #include "aa.h"
@@ -1326,8 +1327,10 @@ EXPORT const struct KeyInfoStruct keyinfo[KEYINFOS][KEYS] = {
 IMPORT FLAG                   capslock;
 IMPORT TEXT                   controltip[5][64 + 1],
                               thequeue[QUEUESIZE];
-IMPORT UBYTE                  keys_column[7],
+IMPORT UBYTE                  button[2][8],
+                              keys_column[7],
                               memory[32 * KILOBYTE];
+IMPORT UWORD                  console[4];
 IMPORT ULONG                  sound;
 IMPORT int                    angles,
                               ax[2], ay[4],
@@ -1347,6 +1350,10 @@ IMPORT int                    angles,
                               console_a,
                               console_b,
                               console_reset,
+                              key1,
+                              key2,
+                              key3,
+                              key4,
                               lockhoriz,
                               lowercase,
                               machine,
@@ -1360,17 +1367,23 @@ IMPORT int                    angles,
                               queuepos,
                               serving,
                               wheremouse,
-                              whichkeyrect;
+                              whichkeyrect,
+                              whichoverlay;
 IMPORT signed int             dx[2], dy[2];
+IMPORT const STRPTR           overlays[OVERLAYS][33];
 IMPORT struct KeyNameStruct   keyname[SCANCODES];
+IMPORT struct KeyTableStruct  keytable[NUMKEYS];
 IMPORT struct MachineStruct   machines[MACHINES];
+IMPORT struct MemMapInfoStruct memmapinfo[MEMMAPS];
 IMPORT struct SubWindowStruct subwin[SUBWINDOWS];
 #ifdef WIN32
+    IMPORT int                CatalogPtr; // APTR doesn't work
     IMPORT HDC                ControlsRastPtr1,
                               ControlsRastPtr2;
 #endif
 #ifdef AMIGA
     IMPORT int                whichimagery;
+    IMPORT struct Catalog*    CatalogPtr;
     IMPORT struct Image*      images[IMAGES];
 #endif
 
@@ -2645,4 +2658,421 @@ EXPORT void domouse(void)
         case MIKIT:
         case PHUNSY:
             keys_column[selbst_keyemul[wheremouse].address] |= selbst_keyemul[wheremouse].mask;
+}   }   }
+
+EXPORT void generate_controlstip(int localkey)
+{   FAST int thekeypad,
+             whichplayer;
+#ifdef WIN32
+    FAST int firstplayer;
+#endif
+
+    whichplayer = keyinfo[whichkeyrect][localkey].player;
+    if
+    (   whichplayer != -1 // ie. it belongs to a certain player
+     && swapped
+     && (machine == ARCADIA || machines[machine].pvis || machine == PONG) // INSTRUCTOR, etc. don't allow swapping
+    )
+    {   whichplayer = whichplayer ? 0 : 1;
+    }
+    thekeypad = keyinfo[whichkeyrect][localkey].to_keypad;
+
+    if (whichplayer == -1) // console keys, etc.
+    {
+#ifdef WIN32
+        if
+        (   swapped
+         && (machine == ARCADIA || machines[machine].pvis || machine == PONG) // INSTRUCTOR, etc. don't allow swapping
+        )
+        {   firstplayer = 1;
+        } else
+        {   firstplayer = 0;
+        }
+#endif
+
+        strcpy((char*) controltip[4], "-");
+
+        if ((machine == ARCADIA && localkey == 48) || (machine == INTERTON && localkey == 40))
+        {   strcpy((char*) controltip[0], LLL(MSG_CARTRIDGESLOT, "Cartridge slot"));
+            strcpy((char*) controltip[1], LLL(MSG_CARTRIDGESLOT, "Cartridge slot"));
+#ifdef WIN32
+            strcpy(        controltip[2], "Ctrl+O");
+#endif
+#ifdef AMIGA
+            strcpy((char*) controltip[2], "Amiga-O");
+#endif
+            strcpy((char*) controltip[3], "-");
+            return;
+        }
+
+        if // START
+        (   (localkey == 0 && (machine == ARCADIA || machine == INTERTON || machine == ELEKTOR || machine == INSTRUCTOR || machine == PONG))
+         || (localkey == 1 &&  machines[machine].coinop)
+        )
+        {   strcpy((char*) controltip[0], machines[machine].consolekeyname[0]);
+            strcpy((char*) controltip[2], keyname[console[0]].name);
+#ifdef WIN32
+            strcpy((char*) controltip[3], LLL(MSG_START, "START"));
+#endif
+#ifdef AMIGA
+            strcpy((char*) controltip[3], LLL(MSG_KEY_PLAY_LONG, "Play"));
+#endif
+        } elif // A
+        (   (localkey == 1 && (machine == ARCADIA || machine == INTERTON || machine == ELEKTOR || machine == INSTRUCTOR || machine == PONG))
+         || (localkey == 2 &&  machines[machine].coinop)
+        )
+        {   strcpy((char*) controltip[0], machines[machine].consolekeyname[1]);
+            strcpy((char*) controltip[2], keyname[console[1]].name);
+#ifdef WIN32
+            if (button[0][4] == button[1][4])
+            {   sprintf((char*) controltip[3], "%d", button[0][4]);
+            } else
+            {   sprintf
+                (   (char*) controltip[3],
+                    "%d (%s), %d (%s)", // don't use ampersand!
+                    button[firstplayer][4],
+                    LLL(MSG_1ST, "1st"),
+                    button[firstplayer ? 0 : 1][4],
+                    LLL(MSG_2ND, "2nd")
+                );
+            }
+#endif
+#ifdef AMIGA
+            strcpy((char*) controltip[3], LLL(MSG_REVERSE, "Reverse"));
+#endif
+        } elif // B
+        (   localkey == 2 && (machine == ARCADIA || machine == INTERTON || machine == ELEKTOR || machine == INSTRUCTOR || machine == PONG)
+        )
+        {   strcpy((char*) controltip[0], machines[machine].consolekeyname[2]);
+            strcpy((char*) controltip[2], keyname[console[2]].name);
+#ifdef WIN32
+            if (button[0][5] == button[1][5])
+            {   sprintf((char*) controltip[3], "%d", button[0][5]);
+            } else
+            {   sprintf
+                (   (char*) controltip[3],
+                    "%d (%s), %d (%s)", // don't use ampersand!
+                    button[firstplayer][5],
+                    LLL(MSG_1ST, "1st"),
+                    button[firstplayer ? 0 : 1][5],
+                    LLL(MSG_2ND, "2nd")
+                );
+            }
+#endif
+#ifdef AMIGA
+            strcpy((char*) controltip[3], LLL(MSG_FORWARD, "Forward"));
+#endif
+        } elif // RESET
+        (   (localkey ==  3 && (machine == ARCADIA || machine == INTERTON || machine == ELEKTOR || machine == INSTRUCTOR || machine == PONG))
+         || (localkey ==  7 && machine == PONG)
+         || (localkey == 49 && machine == ARCADIA)
+         || (localkey == 41 && machine == INTERTON)
+        )
+        {   if (machine == ELEKTOR || machine == INSTRUCTOR || (machine == PONG && localkey == 3))
+            {   strcpy((char*) controltip[0], machines[machine].consolekeyname[3]);
+                strcpy((char*) controltip[2], keyname[console[3]].name);
+                strcpy((char*) controltip[3], "-");
+            } else
+            {   strcpy((char*) controltip[0], LLL(MSG_RESET, "RESET"));
+                strcpy((char*) controltip[2], "F5");
+#ifdef WIN32
+                strcpy(        controltip[3], LLL(MSG_SELECT, "SELECT"));
+#else
+                strcpy((char*) controltip[3], "-");
+#endif
+        }   }
+        elif
+        (   ((machine == ARCADIA || machine == INTERTON || machine == ELEKTOR) && (localkey == 28 || localkey == 32))
+         || ((memmap == MEMMAP_LASERBATTLE || memmap == MEMMAP_LAZARIAN) && localkey == 5)
+         || (machine == MALZAK && localkey == 3)
+        )
+        {   strcpy((char*) controltip[0], LLL(MSG_KEY_UP, "Up"));
+            strcpy((char*) controltip[3], LLL(MSG_KEY_UP, "Up"));
+            strcpy((char*) controltip[2], keyname[keytable[thekeypad].keypads[whichplayer]].name);
+        } elif
+        (   ((machine == ARCADIA || machine == INTERTON || machine == ELEKTOR) && (localkey == 29 || localkey == 33))
+         || (machine == ZACCARIA && localkey == 3)
+         || (machine == MALZAK && localkey == 9)
+        )
+        {   strcpy((char*) controltip[0], LLL(MSG_KEY_LT, "Lt"));
+            strcpy((char*) controltip[3], LLL(MSG_KEY_LT, "Lt"));
+            strcpy((char*) controltip[2], keyname[keytable[thekeypad].keypads[whichplayer]].name);
+        } elif
+        (   ((machine == ARCADIA || machine == INTERTON || machine == ELEKTOR) && (localkey == 30 || localkey == 34))
+         || ((memmap == MEMMAP_LASERBATTLE || memmap == MEMMAP_LAZARIAN) && localkey == 6)
+         || (machine == MALZAK && localkey == 7)
+        )
+        {   strcpy((char*) controltip[0], LLL(MSG_KEY_DN, "Dn"));
+            strcpy((char*) controltip[3], LLL(MSG_KEY_DN, "Dn"));
+            strcpy((char*) controltip[2], keyname[keytable[thekeypad].keypads[whichplayer]].name);
+        } elif
+        (   ((machine == ARCADIA || machine == INTERTON || machine == ELEKTOR) && (localkey == 31 || localkey == 35))
+         || (machine == ZACCARIA && localkey == 4)
+         || (machine == MALZAK && localkey == 5)
+        )
+        {   strcpy((char*) controltip[0], LLL(MSG_KEY_RT, "Rt"));
+            strcpy((char*) controltip[3], LLL(MSG_KEY_RT, "Rt"));
+            strcpy((char*) controltip[2], keyname[keytable[thekeypad].keypads[whichplayer]].name);
+        } elif (machine == MALZAK)
+        {   switch (localkey)
+            {
+            case  4:
+                strcpy((char*) controltip[0], LLL(MSG_UPRIGHT, "UpRt"));
+                strcpy((char*) controltip[3], LLL(MSG_UPRIGHT, "UpRt"));
+                strcpy((char*) controltip[2], keyname[keytable[thekeypad].keypads[whichplayer]].name);
+            acase 6:
+                strcpy((char*) controltip[0], LLL(MSG_DOWNRIGHT, "DnRt"));
+                strcpy((char*) controltip[3], LLL(MSG_DOWNRIGHT, "DnRt"));
+                strcpy((char*) controltip[2], keyname[keytable[thekeypad].keypads[whichplayer]].name);
+            acase 8:
+                strcpy((char*) controltip[0], LLL(MSG_DOWNLEFT, "DnLt"));
+                strcpy((char*) controltip[3], LLL(MSG_DOWNLEFT, "DnLt"));
+                strcpy((char*) controltip[2], keyname[keytable[thekeypad].keypads[whichplayer]].name);
+            acase 10:
+                strcpy((char*) controltip[0], LLL(MSG_UPLEFT, "UpLt"));
+                strcpy((char*) controltip[3], LLL(MSG_UPLEFT, "UpLt"));
+                strcpy((char*) controltip[2], keyname[keytable[thekeypad].keypads[whichplayer]].name);
+        }   }
+        elif (machine == INSTRUCTOR)
+        {   switch (localkey)
+            {
+            case  28:
+            case  29:
+                strcpy((char*) controltip[0], LLL(MSG_DIPSWITCHES, "DIP switches"));
+#ifdef WIN32
+                strcpy((char*) controltip[2], "Ctrl+Shift+2");
+#endif
+#ifdef AMIGA
+                strcpy((char*) controltip[2], "Amiga-@");
+#endif
+                strcpy((char*) controltip[3], "-");
+            acase 30:
+                strcpy((char*) controltip[0], LLL(MSG_TAPEDECK, "Tape deck"));
+#ifdef WIN32
+                strcpy((char*) controltip[2], "Alt,T,T");
+#endif
+#ifdef AMIGA
+                strcpy((char*) controltip[2], "Amiga-Shift-D");
+#endif
+                strcpy((char*) controltip[3], "-");
+            acase 31:
+                strcpy((char*) controltip[0], LLL(MSG_OPCODESHELP, "Opcodes help"));
+#ifdef WIN32
+                strcpy((char*) controltip[2], "Alt,H,O");
+#endif
+#ifdef AMIGA
+                strcpy((char*) controltip[2], "Amiga-Shift-U");
+#endif
+                strcpy((char*) controltip[3], "-");
+        }   }
+        elif (machine == PONG)
+        {   switch (localkey)
+            {
+            case  4:
+                strcpy((char*) controltip[0], LLL(MSG_ANGLES       , "Angles"));
+#ifdef WIN32
+                strcpy((char*) controltip[2], "Ctrl+Shift+2");
+#endif
+#ifdef AMIGA
+                strcpy((char*) controltip[2], "Amiga-@");
+#endif
+            acase 5:
+                strcpy((char*) controltip[0], LLL(MSG_SPEED_MENU   , "Speed"));
+#ifdef WIN32
+                strcpy((char*) controltip[2], "Ctrl+Shift+2");
+#endif
+#ifdef AMIGA
+                strcpy((char*) controltip[2], "Amiga-@");
+#endif
+            acase 6:
+                strcpy((char*) controltip[0], LLL(MSG_SERVING      , "Serving"));
+#ifdef WIN32
+                strcpy((char*) controltip[2], "Ctrl+Shift+2");
+#endif
+#ifdef AMIGA
+                strcpy((char*) controltip[2], "Amiga-@");
+#endif
+            acase 8:
+                strcpy((char*) controltip[0], LLL(MSG_LOCKHORIZAXIS, "Lock horizontal axis?"));
+#ifdef WIN32
+                strcpy((char*) controltip[2], "Ctrl+Shift+2");
+#endif
+#ifdef AMIGA
+                strcpy((char*) controltip[2], "Amiga-@");
+#endif
+            acase 9:
+                strcpy((char*) controltip[0], LLL(MSG_SOUND_MENU, "Sound?"));
+#ifdef WIN32
+                strcpy((char*) controltip[2], "Ctrl+U");
+#endif
+#ifdef AMIGA
+                strcpy((char*) controltip[2], "Amiga-U");
+#endif
+            acase 10:
+                strcpy((char*) controltip[0], LLL(MSG_CONTROLLERS_SWAPPED2, "Controllers swapped?"));
+#ifdef WIN32
+                strcpy((char*) controltip[2], "Ctrl+J");
+#endif
+#ifdef AMIGA
+                strcpy((char*) controltip[2], "Amiga-J");
+#endif
+            }
+            strcpy((char*) controltip[3], "-");
+        } elif
+        (   ((memmap == MEMMAP_ASTROWARS   || memmap == MEMMAP_GALAXIA ) && localkey ==  5)
+         || ((memmap == MEMMAP_LASERBATTLE || memmap == MEMMAP_LAZARIAN) && localkey == 10)
+        )
+        {   strcpy((char*) controltip[0], LLL(MSG_INSTRUCTIONS, "Instructions"));
+#ifdef WIN32
+            strcpy((char*) controltip[2], "Ctrl+Shift+7");
+#endif
+#ifdef AMIGA
+            strcpy((char*) controltip[2], "Amiga-&");
+#endif
+            strcpy((char*) controltip[3], "-");
+        }
+        strcpy((char*) controltip[1], (const char*) controltip[0]);
+    } else // non-console keys/dirs
+    {   if (keytable[thekeypad].overlay[whichplayer] == -1)
+        {   strcpy((char*) controltip[0], machines[machine].keynames[whichplayer][thekeypad]);
+            strcpy((char*) controltip[1], machines[machine].keynames[whichplayer][thekeypad]);
+        } else
+        {   strcpy((char*) controltip[0], overlays[whichoverlay][keytable[thekeypad].overlay[whichplayer]]);
+            strcpy((char*) controltip[1], overlays[memmapinfo[memmap].overlay][keytable[thekeypad].overlay[whichplayer]]);
+        }
+        
+        if (machine == BINBUG)
+        {   strcpy((char*) controltip[2], (const char*) controltip[0]);
+        } else
+        {   strcpy((char*) controltip[2], keyname[keytable[thekeypad].keypads[whichplayer]].name);
+        }
+
+        if
+        (   thekeypad == GUESTKEY_UP
+         || thekeypad == GUESTKEY_DN
+         || thekeypad == GUESTKEY_LT
+         || thekeypad == GUESTKEY_RT
+        )
+        {   strcpy((char*) controltip[3], machines[machine].keynames[whichplayer][thekeypad]);
+            strcpy((char*) controltip[4], "-");
+            return;
+        } // implied else
+        if (thekeypad == GUESTKEY_UPLT)
+        {   strcpy((char*) controltip[3], "Up+Lt");
+            strcpy((char*) controltip[4], "-");
+            return;
+        } // implied else
+        if (thekeypad == GUESTKEY_UPRT)
+        {   strcpy((char*) controltip[3], "Up+Rt");
+            strcpy((char*) controltip[4], "-");
+            return;
+        } // implied else
+        if (thekeypad == GUESTKEY_DNLT)
+        {   strcpy((char*) controltip[3], "Dn+Lt");
+            strcpy((char*) controltip[4], "-");
+            return;
+        } // implied else
+        if (thekeypad == GUESTKEY_DNRT)
+        {   strcpy((char*) controltip[3], "Dn+Rt");
+            strcpy((char*) controltip[4], "-");
+            return;
+        } // implied else
+        if
+        (   key1 != thekeypad
+         && key2 != thekeypad
+         && key3 != thekeypad
+         && key4 != thekeypad
+        )
+        {   strcpy((char*) controltip[3], "-");
+            strcpy((char*) controltip[4], "-");
+            return;
+        }
+
+        if (key1 == thekeypad)
+        {   strcat((char*) controltip[2], ", ");
+            strcat((char*) controltip[2], keyname[keytable[GUESTKEY_1ST].keypads[whichplayer]].name);
+        }
+        if (key2 == thekeypad)
+        {   strcat((char*) controltip[2], ", ");
+            strcat((char*) controltip[2], keyname[keytable[GUESTKEY_2ND].keypads[whichplayer]].name);
+        }
+        if (key3 == thekeypad)
+        {   strcat((char*) controltip[2], ", ");
+            strcat((char*) controltip[2], keyname[keytable[GUESTKEY_3RD].keypads[whichplayer]].name);
+        }
+        if (key4 == thekeypad)
+        {   strcat((char*) controltip[2], ", ");
+            strcat((char*) controltip[2], keyname[keytable[GUESTKEY_4TH].keypads[whichplayer]].name);
+        }
+
+        controltip[3][0] = EOS;
+        if (key1 == thekeypad)
+        {
+#ifdef WIN32
+            sprintf(controltip[3], "%d", button[whichplayer][0]);
+#endif
+#ifdef AMIGA
+            strcpy((char*) controltip[3], LLL(MSG_LABEL_RED, "Red"));
+#endif
+        }
+        if (key2 == thekeypad)
+        {   if (controltip[3][0] != EOS)
+            {   strcat((char*) controltip[3], ", ");
+            }
+#ifdef WIN32
+            sprintf(ENDOF(controltip[3]), "%d", button[whichplayer][1]);
+#endif
+#ifdef AMIGA
+            strcat((char*) controltip[3], LLL(MSG_LABEL_BLUE, "Blue"));
+#endif
+        }
+        if (key3 == thekeypad)
+        {   if (controltip[3][0] != EOS)
+            {   strcat((char*) controltip[3], ", ");
+            }
+#ifdef WIN32
+            sprintf(ENDOF(controltip[3]), "%d", button[whichplayer][2]);
+#endif
+#ifdef AMIGA
+            strcat((char*) controltip[3], LLL(MSG_LABEL_GREEN, "Green"));
+#endif
+        }
+        if (key4 == thekeypad)
+        {   if (controltip[3][0] != EOS)
+            {   strcat((char*) controltip[3], ", ");
+            }
+#ifdef WIN32
+            sprintf(ENDOF(controltip[3]), "%d", button[whichplayer][3]);
+#endif
+#ifdef AMIGA
+            strcat((char*) controltip[3], LLL(MSG_COLOUR2_YELLOW, "Yellow"));
+#endif
+        }
+
+        // The 3 host mouse buttons are mapped to key1..3; none are mapped to key4.
+
+        if
+        (   key1 != thekeypad
+         && key2 != thekeypad
+         && key3 != thekeypad
+        )
+        {   strcpy((char*) controltip[4], "-");
+            return;
+        }
+
+        controltip[4][0] = EOS;
+        if (key1 == thekeypad)
+        {   strcpy((char*) controltip[4], LLL(MSG_LEFT, "Left"));
+        }
+        if (key2 == thekeypad)
+        {   if (controltip[4][0] != EOS)
+            {   strcat((char*) controltip[4], ", ");
+            }
+            strcat((char*) controltip[4], LLL(MSG_MIDDLE, "Middle"));
+        }
+        if (key3 == thekeypad)
+        {   if (controltip[4][0] != EOS)
+            {   strcat((char*) controltip[4], ", ");
+            }
+            strcat((char*) controltip[4], LLL(MSG_RIGHT, "Right"));
 }   }   }

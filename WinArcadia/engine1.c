@@ -130,7 +130,6 @@ EXPORT int    autosave                 = TRUE,
               console_reset            = 0,
               cpux,
               cpuy,
-              crippled                 = FALSE,
               editscreen               = FALSE,
               emuid                    = TRUE,
               erasedel                 = TRUE,
@@ -174,7 +173,7 @@ EXPORT int    autosave                 = TRUE,
               viewingsprite            = VERBOSITY_MAXIMUM,
               viewspeedas              = VIEWAS_PERCENTS,
               wheremouse               = -1,
-              wheremusicmouse[2]       = { -2, - 2 }, // -2 means button is not down, -1 means button is down but not on a valid note
+              wheremusicmouse[2]       = { -2, -2 }, // -2 means button is not down, -1 means button is down but not on a valid note
               whichgame                = -1,
               wide                     = 2,
               wsm                      = 0; // windowed
@@ -231,15 +230,9 @@ EXPORT struct MemMapInfoStruct memmapinfo[MEMMAPS] = {                          
 { ARCADIA   , "Emerson Arcadia 2001, type \"G\" (Emerson)"    ,     0,     ARCADIA_OVERLAY, ""                         , {1,1,1,0}, FALSE, MENUOPT_ARCADIA     , {1,0,0,0,0,0,0,0,0, 1,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0,0}, { 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1 } }, //  6 MEMMAP_G
 { ARCADIA   , "Emerson Arcadia 2001, type \"H\" (Tele-Fever)" ,     0,     ARCADIA_OVERLAY, ""                         , {1,1,1,0}, FALSE, MENUOPT_ARCADIA     , {1,0,0,0,0,0,0,0,0, 1,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0,0}, { 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1 } }, //  7 MEMMAP_H
 { ARCADIA   , "Emerson Arcadia 2001, type \"I\" (Palladium)"  ,     0,     ARCADIA_OVERLAY, ""                         , {1,1,1,0}, FALSE, MENUOPT_ARCADIA     , {1,0,0,0,0,0,0,0,0, 1,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0,0}, { 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1 } }, //  8 MEMMAP_I
-#ifdef KEYCLICKS
 { PIPBUG    , "PIPBUG 1-based machine"                        ,     0,      PIPBUG_OVERLAY, ""                         , {0,0,0,0}, FALSE, MENUOPT_PIPBUG      , {1,1,1,0,0,0,0,0,0, 0,0,0,0,0,0,0, 0,0,0,0,1,1,0,0,0,1}, { 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 } }, //  9 MEMMAP_PIPBUG1
 { PIPBUG    , "PIPBUG 2-based machine (modified ABC1500)"     ,     0,      PIPBUG_OVERLAY, ""                         , {0,0,0,0}, FALSE, MENUOPT_PIPBUG      , {0,1,1,0,0,0,0,0,0, 0,0,0,0,0,0,0, 0,0,0,0,1,1,0,0,0,1}, { 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 } }, // 10 MEMMAP_PIPBUG2
 { BINBUG    , "BINBUG-based machine"                          ,     0,      BINBUG_OVERLAY, ""                         , {0,0,0,0}, FALSE, MENUOPT_BINBUG      , {0,1,0,0,0,0,0,0,0, 0,0,0,0,0,0,0, 0,0,0,0,1,1,0,1,1,1}, { 0,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,1,1,1,1,0,0,0,1,1,1,1 } }, // 11 MEMMAP_BINBUG
-#else
-{ PIPBUG    , "PIPBUG 1-based machine"                        ,     0,      PIPBUG_OVERLAY, ""                         , {0,0,0,0}, FALSE, MENUOPT_PIPBUG      , {1,1,0,0,0,0,0,0,0, 0,0,0,0,0,0,0, 0,0,0,0,1,0,0,0,0,1}, { 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 } }, //  9 MEMMAP_PIPBUG1
-{ PIPBUG    , "PIPBUG 2-based machine (modified ABC1500)"     ,     0,      PIPBUG_OVERLAY, ""                         , {0,0,0,0}, FALSE, MENUOPT_PIPBUG      , {0,1,0,0,0,0,0,0,0, 0,0,0,0,0,0,0, 0,0,0,0,1,0,0,0,0,1}, { 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 } }, // 10 MEMMAP_PIPBUG2
-{ BINBUG    , "BINBUG-based machine"                          ,     0,      BINBUG_OVERLAY, ""                         , {0,0,0,0}, FALSE, MENUOPT_BINBUG      , {0,1,0,0,0,0,0,0,0, 0,0,0,0,0,0,0, 0,0,0,0,1,0,0,1,1,1}, { 0,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,1,1,1,1,0,0,0,1,1,1,1 } }, // 11 MEMMAP_BINBUG
-#endif
 { TWIN      , "Signetics TWIN"                                ,     0,      QWERTY_OVERLAY, ""                         , {0,0,0,0}, FALSE, MENUOPT_TWIN        , {0,1,1,0,0,0,0,0,0, 0,0,0,0,0,0,0, 0,0,0,0,1,0,1,1,1,1}, { 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 } }, // 12 MEMMAP_TWIN
 { PIPBUG    , "Artemis"                                       ,     0,      QWERTY_OVERLAY, ""                         , {0,0,0,0}, FALSE, MENUOPT_PIPBUG      , {0,1,0,0,0,0,0,0,0, 0,0,0,0,0,0,0, 0,0,0,0,1,0,0,0,0,1}, { 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 } }, // 13 MEMMAP_ARTEMIS
 { INSTRUCTOR, "Signetics Instructor 50 (basic)"               ,     0,        SI50_OVERLAY, ""                         , {1,1,1,1}, FALSE, MENUOPT_INSTRUCTOR  , {1,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0,0}, { 0,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 } }, // 14 MEMMAP_N
@@ -453,7 +446,6 @@ IMPORT       int                      angles,
                                       score[2],
                                       slice_2650,
                                       speedup,
-                                      step,
                                       useff[2],
                                       vdu_rows_total,
                                       vdu_x, vdu_y,
@@ -723,9 +715,6 @@ EXPORT void poke_end(FLAG quiet, FLAG doke)
 EXPORT void emu_pause(void)
 {   if ((!rexx && !paused) || forcepause)
     {   paused = TRUE;
-        if (inframe && !crippled)
-        {   cripple();
-        }
         clearruntos();
         sound_off(FALSE);
         updatesmlgad(GADPOS_PAUSED, paused, TRUE);
@@ -778,17 +767,6 @@ EXPORT void emu_unpause(void)
 #endif
 }   }
 
-EXPORT void cripple(void)
-{   crippled = TRUE;
-    updatemenus();
-    update_toolbar();
-}
-EXPORT void uncripple(void)
-{   crippled = FALSE;
-    updatemenus();
-    update_toolbar();
-}
-
 EXPORT void fixextension(STRPTR extension, STRPTR passedfn, FLAG force, STRPTR suffix)
 {   FLAG   found = FALSE;
     int    i;
@@ -806,9 +784,10 @@ EXPORT void fixextension(STRPTR extension, STRPTR passedfn, FLAG force, STRPTR s
     {   if (length >= 1)
         {   // find extension
             for (i = (int) (length - 1); i >= 0; i--)
-            {   /* if (passedfn[i] == '/' || passedfn[i] == '\\' || passedfn[i] == ':')
+            {   if (passedfn[i] == '/' || passedfn[i] == '\\' || passedfn[i] == ':')
                 {   break;
-                } else */ if (passedfn[i] == '.')
+                } // implied else
+                if (passedfn[i] == '.')
                 {   found = TRUE;
                     break;
             }   }
@@ -1092,10 +1071,6 @@ EXPORT void project_open(void)
          length,
          rc;
 
-    if (crippled)
-    {   return;
-    }
-
     macro_stop();
     // asl() turns sound off and on for us
     strcpy((char*) paths[PATHS_GAMES].temppath, (const char*) paths[PATHS_GAMES].path);
@@ -1119,9 +1094,17 @@ EXPORT void project_open(void)
 
     length = (int) strlen((const char*) paths[PATHS_GAMES].filename);
     found = FALSE;
-    if (length)
-    {   for (i = 0; i < length; i++)
-        {   if (paths[PATHS_GAMES].filename[i] == '.')
+    if (length >= 1)
+    {   // find extension
+        for (i = (int) (length - 1); i >= 0; i--)
+        {   if
+            (   paths[PATHS_GAMES].filename[i] == '/'
+             || paths[PATHS_GAMES].filename[i] == '\\'
+             || paths[PATHS_GAMES].filename[i] == ':'
+            )
+            {   break;
+            } // implied else
+            if (paths[PATHS_GAMES].filename[i] == '.')
             {   found = TRUE;
                 break;
     }   }   }
@@ -1138,7 +1121,7 @@ EXPORT void project_open(void)
             fixextension(filekind[KIND_TVC].extension[0], (STRPTR) paths[PATHS_GAMES].filename, FALSE, "");
             if (!((rc = engine_load(FALSE))))
             {   fixextension(filekind[KIND_ZIP].extension[0], (STRPTR) paths[PATHS_GAMES].filename, TRUE, "");
-                if (!engine_load(FALSE))
+                if (!((rc = engine_load(FALSE))))
                 {   beep();
                     return;
             }   }
@@ -1150,7 +1133,7 @@ EXPORT void project_open(void)
             fixextension(filekind[KIND_AOF].extension[0], (STRPTR) paths[PATHS_GAMES].filename, FALSE, "");
             if (!((rc = engine_load(FALSE))))
             {   fixextension(filekind[KIND_ZIP].extension[0], (STRPTR) paths[PATHS_GAMES].filename, TRUE, "");
-                if (!engine_load(FALSE))
+                if (!((rc = engine_load(FALSE))))
                 {   beep();
                     return;
             }   }
@@ -1158,7 +1141,7 @@ EXPORT void project_open(void)
             fixextension(filekind[KIND_BIN].extension[0], (STRPTR) paths[PATHS_GAMES].filename, FALSE, "");
             if (!((rc = engine_load(FALSE))))
             {   fixextension(filekind[KIND_ZIP].extension[0], (STRPTR) paths[PATHS_GAMES].filename, TRUE, "");
-                if (!engine_load(FALSE))
+                if (!((rc = engine_load(FALSE))))
                 {   beep();
                     return;
     }   }   }   }
@@ -1314,6 +1297,8 @@ EXPORT void music_mousedown(int whichbutton, int mousex, int mousey)
     }
 
     // assert(subwin[SUBWINDOW_MUSIC].hwnd);
+    // assert(whichbutton >= 0);
+    // assert(whichbutton <= 1);
 
 #ifdef WIN32
     thepoint.x = mousex;
@@ -1382,7 +1367,15 @@ EXPORT void music_mousedown(int whichbutton, int mousex, int mousey)
 }
 
 EXPORT void music_mouseup(int whichbutton)
-{   if (wheremusicmouse[whichbutton] != -2)
+{   if (recmode == RECMODE_PLAY)
+    {   return;
+    }
+
+    // assert(subwin[SUBWINDOW_MUSIC].hwnd);
+    // assert(whichbutton >= 0);
+    // assert(whichbutton <= 1);
+
+    if (wheremusicmouse[whichbutton] != -2)
     {   if (whichbutton == 0) // LMB
         {   if (machine == ARCADIA)
             {   memory[A_VOLUME] &= 0xF7; // turn tone off
@@ -1879,6 +1872,7 @@ EXPORT void playsound(FLAG force)
                         {   hertz = 800.0;
                         } else
                         {   // assert(i == TONE_3RDXVI);
+                            // assert(machine == PIPBUG || machine == TWIN);
                             if (machine == TWIN) // C306C printer bell
                             {   hertz = 2000.0; // guess
                             } elif (machine == PIPBUG) // robot horn
@@ -1972,8 +1966,9 @@ EXPORT void playsound(FLAG force)
             (   memmapinfo[memmap].channelused[i]
              && (   oldguestpitch[i]  != guestpitch[i]
                  || oldguestvolume[i] != guestvolume[i]
+                 || (guestpitch[i] && guestvolume[i] && !midiplaying[i])
             )   )
-            {   if (guestpitch[i])
+            {   if (guestpitch[i] && guestvolume[i])
                 {   length = variablelength(frames - miditime[i], MIDIBuffer);
                     DISCARD fwrite(MIDIBuffer, length, 1, MIDITrackHandle[i]);
                     mtrk[i] += length;
@@ -1987,7 +1982,7 @@ EXPORT void playsound(FLAG force)
                     }   }
 #endif
 
-                    if (oldguestpitch[i] && midiplaying[i]) // we were already playing a note, so we need to insert a rest (and a zero delay) first
+                    if (oldguestpitch[i] && oldguestvolume[i] && midiplaying[i]) // we were already playing a note, so we need to insert a rest (and a zero delay) first
                     {   MIDIBuffer[0] = 0x80 + i; // note off
                         if (memmap == MEMMAP_LASERBATTLE || memmap == MEMMAP_LAZARIAN)
                         {   if (i == TONE_1STLB1 || i == TONE_1STLB2)
@@ -2339,7 +2334,7 @@ EXPORT void updatehiscores(int resolved)
                 if
                 (   (memory[hiscore[resolved].hipos[i] + 1] & 0x3F) >= 0x10 // '0'
                  && (memory[hiscore[resolved].hipos[i] + 1] & 0x3F) <= 0x19 // '9'
-                )
+                ) // ie. if score is 2 digits
                 {   newscore = (((memory[hiscore[resolved].hipos[i]    ] & 0x3F) - 0x10) * 10)
                              +  ((memory[hiscore[resolved].hipos[i] + 1] & 0x3F) - 0x10);
                 } else
@@ -2451,7 +2446,9 @@ EXPORT void loadhiscores(void)
 
             DISCARD fclose(TheLocalHandle);
             // TheLocalHandle = NULL;
-}   }   }
+    }   }
+    // else complain to the user
+}
 
 MODULE void readhiscore(int src, int dest)
 {   int i;
@@ -2512,7 +2509,6 @@ EXPORT void engine_quit(void)
     if
     (   !upgrade
      && autosave
-     && !crippled
 #ifdef _WIN64
      && (!fujinet || machine != ARCADIA)
 #endif
@@ -2699,21 +2695,6 @@ EXPORT void update_speed(void)
     reset_fps();
 }
 
-EXPORT int getmonitoraddr(int whichgad)
-{   int whichaddr;
-
-    whichaddr = monitor[whichgad].addr;
-    if
-    (   (whichgad >= PVI1ST_FIRSTMONGAD && whichgad <= PVI1ST_LASTMONGAD)
-     || (whichgad >= PVI2ND_FIRSTMONGAD && whichgad <= PVI2ND_LASTMONGAD)
-     || (whichgad >= PVI3RD_FIRSTMONGAD && whichgad <= PVI3RD_LASTMONGAD)
-    )
-    {   whichaddr += pvibase;
-    }
-
-    return whichaddr;
-}
-
 EXPORT void update_capslock(void)
 {   if (machine == TYPERIGHT)
     {   tr_update_capslock();
@@ -2743,58 +2724,6 @@ EXPORT void update_capslock(void)
     SendMessage(hStatusBar, SB_SETTEXT, 8, (LPARAM) StatusText[3]);
 #endif
 }
-
-EXPORT void setmonused(void)
-{   int i;
-
-    // Only the XVI monitor uses this.
-
-    for (i = XVI_FIRSTMONGAD; i <= XVI_LASTMONGAD; i++)
-    {   monitor[i].used = FALSE;
-    }
-
-    if (machines[machine].pvis >= 1)
-    {   for (i = PVI1ST_FIRSTMONGAD; i <= PVI1ST_LASTMONGAD; i++)
-        {   monitor[i].used = TRUE;
-        }
-        if (machines[machine].pvis >= 2)
-        {   for (i = PVI2ND_FIRSTMONGAD; i <= PVI2ND_LASTMONGAD; i++)
-            {   monitor[i].used = TRUE;
-            }
-            if (machines[machine].pvis >= 3)
-            {   for (i = PVI3RD_FIRSTMONGAD; i <= PVI3RD_LASTMONGAD; i++)
-                {   monitor[i].used = TRUE;
-    }   }   }   }
-
-    switch (machine)
-    {
-    case ARCADIA:
-        for (i = ARCADIA_FIRSTMONGAD; i <= ARCADIA_LASTMONGAD; i++)
-        {   monitor[i].used = TRUE;
-        }
-    acase INTERTON:
-        for (i = INTERTON_FIRSTMONGAD; i <= INTERTON_LASTMONGAD; i++)
-        {   monitor[i].used = TRUE;
-        }
-    acase ELEKTOR:
-        for (i = ELEKTOR_FIRSTMONGAD; i <= ELEKTOR_LASTMONGAD; i++)
-        {   monitor[i].used = TRUE;
-}   }   }
-
-EXPORT void monchange(int which)
-{   int  address;
-    TEXT tempstring[40 + 1]; // shorten
-
-    address = getmonitoraddr(which);
-    sprintf((char*) tempstring, "$%X", address);
-    debug_edit((STRPTR) tempstring, TRUE, FALSE);
-}
-
-EXPORT void ghostmonitor(void)
-{   if (machine != TYPERIGHT)
-    {   ghostmonitorbutton(SUBWINDOW_MONITOR_CPU, monitor[MONGAD_UF1].gadget, supercpu ? FALSE : TRUE);
-        ghostmonitorbutton(SUBWINDOW_MONITOR_CPU, monitor[MONGAD_UF2].gadget, supercpu ? FALSE : TRUE);
-}   }
 
 EXPORT void close_subwindows(FLAG all)
 {   int i;
@@ -2894,15 +2823,11 @@ EXPORT void settitle_engine(void)
 
     if (paused)
     {   strcat((char*) titlebartext, " (");
-        if (crippled)
-        {   strcat((char*) titlebartext, LLL(MSG_PAUSEDDURINGFRAME, "paused during frame"));
-        } else
-        {   strcat((char*) titlebartext, LLL(MSG_PAUSED           , "paused"             ));
-        }
+        strcat((char*) titlebartext, LLL(MSG_PAUSED, "paused"));
         strcat((char*) titlebartext, ")");
     } elif (turbo)
     {   strcat((char*) titlebartext, " (");
-        strcat((char*) titlebartext, LLL(MSG_TURBO    , "turbo"   ));
+        strcat((char*) titlebartext, LLL(MSG_TURBO, "turbo"));
         strcat((char*) titlebartext, ")");
     }
 
@@ -2912,7 +2837,9 @@ EXPORT void settitle_engine(void)
 }   }
 
 EXPORT void settapespeed(void)
-{   switch (machine)
+{   // assert(tape_hz > 0.0);
+
+    switch (machine)
     {
     case  ELEKTOR:    tapespeed =                          870350  / (double) tape_hz;
     acase PIPBUG:     tapespeed = (fastpipbug ? 2000000 : 1000000) / (double) tape_hz;

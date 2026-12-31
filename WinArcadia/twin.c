@@ -1613,7 +1613,7 @@ EXPORT void twin_serialize_cos(void)
     for (i = 0; i < 4; i++)
     {   serialize_byte(&drive[i].track);
         serialize_byte(&drive[i].sector);
-        serialize_long((ULONG*) &drive[i].blockoffset);
+        serialize_int(&drive[i].blockoffset);
         serialize_byte_int((int*) &drive[i].writeprotect);
     }
 
@@ -1639,7 +1639,7 @@ EXPORT void twin_serialize_cos(void)
     {   serialize_byte(&other_r[i]);
     }
     serialize_byte(&other_ininterrupt);
-    serialize_long((ULONG*) &other_slice);
+    serialize_int(&other_slice);
     serialize_byte((UBYTE*) &twin_escaped);
     for (i = 0; i < 32; i++)
     {   serialize_byte((UBYTE*) &priflag[i]);
